@@ -6,6 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="陸遛ㄦ POS" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>陸遛ㄦ文具所 POS</title>
 
   <!-- Tailwind CSS & Supabase JS v2 -->
@@ -91,43 +93,41 @@
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
-  <!-- ==================== PIN 碼鎖定畫面 ==================== -->
+  <!-- ==================== 系統存取密碼鎖定畫面 ==================== -->
   <div id="pin-screen" style="display: none;" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
-    <div class="bg-white border border-line rounded-3xl pt-5 px-7 pb-7 w-full max-w-[340px] text-center shadow-lg">
+    <form onsubmit="submitAccessPassword(event)" class="bg-white border border-line rounded-3xl pt-5 px-7 pb-7 w-full max-w-[360px] text-center shadow-lg">
       <div class="w-44 h-[104px] mx-auto -mb-2 overflow-hidden flex items-center justify-center">
         <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
           class="w-40 h-40 object-contain bg-transparent" />
       </div>
       <h1 class="text-xl font-bold text-ink">陸遛ㄦ文具所 POS</h1>
-      <p class="text-xs text-muted mt-1 mb-5">請輸入 4 位數開店 PIN 碼</p>
+      <p class="text-xs text-muted mt-1 mb-5">請輸入系統存取密碼以開啟店內收銀系統</p>
 
-      <div id="pin-dots" class="flex justify-center gap-3.5 mb-6">
-        <span class="pin-dot w-4 h-4 rounded-full border-2 border-line transition-all"></span>
-        <span class="pin-dot w-4 h-4 rounded-full border-2 border-line transition-all"></span>
-        <span class="pin-dot w-4 h-4 rounded-full border-2 border-line transition-all"></span>
-        <span class="pin-dot w-4 h-4 rounded-full border-2 border-line transition-all"></span>
-      </div>
+      <div class="flex flex-col gap-3 text-left">
+        <div class="relative">
+          <input id="access-password-input" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"
+            placeholder="請輸入系統存取密碼"
+            oninput="document.getElementById('pin-error').textContent=''"
+            class="w-full px-4 py-3 pr-14 rounded-2xl border-2 border-line bg-cream/30 text-base font-bold text-ink tracking-wider outline-none focus:border-terracotta focus:bg-white transition" />
+          <button type="button" id="toggle-access-pwd-btn" onclick="toggleAccessPasswordVisibility()"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted hover:text-ink px-2 py-1 rounded-lg">
+            顯示
+          </button>
+        </div>
 
-      <div class="grid grid-cols-3 gap-3">
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('1')">1</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('2')">2</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('3')">3</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('4')">4</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('5')">5</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('6')">6</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('7')">7</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('8')">8</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('9')">9</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-cream/60 text-sm font-semibold text-muted active:bg-line" onclick="clearPin()">清除</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-white text-xl font-semibold active:bg-cream" onclick="pressPin('0')">0</button>
-        <button type="button" class="pin-btn h-14 rounded-2xl border border-line bg-cream/60 text-lg font-semibold text-muted active:bg-line" onclick="backspacePin()">⌫</button>
+        <label class="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer px-1 select-none">
+          <input id="remember-device-chk" type="checkbox" checked class="w-4 h-4 accent-terracotta rounded" />
+          記住此裝置（下次開啟免重新輸入密碼）
+        </label>
+
+        <button type="submit"
+          class="w-full py-3 rounded-2xl bg-terracotta hover:bg-terracotta-dark active:scale-[0.99] text-white font-bold text-base shadow-sm transition mt-1">
+          🔓 解鎖進入 POS
+        </button>
       </div>
 
       <div id="pin-error" class="text-red-500 text-xs font-semibold min-h-[20px] mt-3"></div>
-      <div id="pin-demo-hint" class="hidden text-xs text-sage bg-sage/10 rounded-xl py-1.5 px-3 mt-1">
-        預覽展示模式
-      </div>
-    </div>
+    </form>
   </div>
 
   <!-- ==================== 頂部導覽列 ==================== -->
@@ -136,7 +136,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.02</span>
+      <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.04</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -162,8 +162,8 @@
         🔄 同步中 0s
       </button>
       <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700">🖨️ 橋接中</span>
-      <button type="button" id="pin-lock-btn" onclick="lockPos()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔒 鎖定</button>
-      <button type="button" id="pin-config-btn" onclick="openPinSettingsModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔓 設定 PIN</button>
+      <button type="button" id="pin-lock-btn" onclick="lockPos()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔒 鎖定</button>
+      <button type="button" id="pin-config-btn" onclick="openPinSettingsModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔐 變更密碼</button>
     </div>
   </header>
 
@@ -720,46 +720,50 @@
     </div>
   </div>
 
-  <!-- 6. PIN 碼設定 Modal -->
+  <!-- 6. 系統存取密碼設定 Modal -->
   <div id="pin-settings-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] flex flex-col gap-3 shadow-xl">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-[360px] flex flex-col gap-3 shadow-xl">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base">PIN 碼鎖定設定</h3>
+        <h3 class="font-bold text-base">🔐 系統存取密碼管理</h3>
         <button type="button" onclick="closeModal('pin-settings-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
       </div>
       <p id="pin-settings-status" class="text-xs text-muted leading-relaxed bg-cream/70 border border-line rounded-xl px-3 py-2"></p>
 
-      <div class="flex flex-col items-center gap-1.5">
-        <span id="pin-settings-label" class="text-xs font-bold text-muted">點按下方數字設定 4 位數 PIN 碼</span>
-        <div id="pin-settings-boxes" class="flex justify-center gap-2.5 my-1">
-          <div class="w-11 h-12 rounded-xl border-2 border-line bg-cream/40 flex items-center justify-center text-xl font-extrabold text-terracotta"></div>
-          <div class="w-11 h-12 rounded-xl border-2 border-line bg-cream/40 flex items-center justify-center text-xl font-extrabold text-terracotta"></div>
-          <div class="w-11 h-12 rounded-xl border-2 border-line bg-cream/40 flex items-center justify-center text-xl font-extrabold text-terracotta"></div>
-          <div class="w-11 h-12 rounded-xl border-2 border-line bg-cream/40 flex items-center justify-center text-xl font-extrabold text-terracotta"></div>
+      <!-- 步驟 1：驗證目前密碼 -->
+      <div id="pwd-verify-step" class="flex flex-col gap-2">
+        <label class="text-xs font-bold text-muted">請輸入目前的系統存取密碼</label>
+        <input id="pwd-current-input" type="password" autocomplete="off" autocapitalize="off" placeholder="輸入目前密碼驗證"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();verifyCurrentAccessPassword();}"
+          class="px-3.5 py-2.5 rounded-xl border border-line text-sm font-bold outline-none focus:border-terracotta" />
+        <div id="pwd-verify-error" class="text-xs font-bold text-red-500 min-h-[16px]"></div>
+        <div class="flex justify-end gap-2 mt-1">
+          <button type="button" onclick="closeModal('pin-settings-modal')" class="px-3.5 py-2 rounded-xl border border-line text-xs font-semibold hover:bg-cream">取消</button>
+          <button type="button" onclick="verifyCurrentAccessPassword()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">驗證身分</button>
         </div>
-        <div id="pin-settings-error" class="text-xs font-bold text-red-500 min-h-[16px]"></div>
       </div>
 
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('1')">1</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('2')">2</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('3')">3</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('4')">4</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('5')">5</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('6')">6</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('7')">7</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('8')">8</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('9')">9</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-cream/60 text-xs font-bold text-muted active:bg-line" onclick="pressPinSettingKey('clear')">清除</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-white text-lg font-bold active:bg-cream" onclick="pressPinSettingKey('0')">0</button>
-        <button type="button" class="pin-btn py-2.5 rounded-2xl border border-line bg-cream/60 text-base font-bold text-muted active:bg-line" onclick="pressPinSettingKey('back')">⌫</button>
-      </div>
-
-      <div class="flex justify-between items-center gap-2 mt-1">
-        <button type="button" id="pin-disable-btn" onclick="disablePinSetting()" class="px-3 py-2 rounded-xl border border-red-200 bg-red-50 text-xs font-bold text-red-600 hover:bg-red-100">關閉鎖定</button>
-        <div class="flex gap-2 ml-auto">
-          <button type="button" onclick="closeModal('pin-settings-modal')" class="px-3 py-2 rounded-xl border border-line text-xs font-semibold hover:bg-cream">取消</button>
-          <button type="button" id="pin-save-btn" onclick="savePinSetting()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">儲存 PIN</button>
+      <!-- 步驟 2：設定新密碼或恢復預設密碼 -->
+      <div id="pwd-set-step" class="hidden flex-col gap-2">
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-muted">新存取密碼（至少 4 碼英數字，儲存於本機）</label>
+          <input id="pwd-new-input" type="password" autocomplete="off" autocapitalize="off" placeholder="輸入新密碼"
+            class="px-3.5 py-2 rounded-xl border border-line text-sm font-bold outline-none focus:border-terracotta" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="text-xs font-bold text-muted">再次確認新密碼</label>
+          <input id="pwd-confirm-input" type="password" autocomplete="off" autocapitalize="off" placeholder="再次輸入新密碼"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();saveNewAccessPassword();}"
+            class="px-3.5 py-2 rounded-xl border border-line text-sm font-bold outline-none focus:border-terracotta" />
+        </div>
+        <div id="pwd-set-error" class="text-xs font-bold text-red-500 min-h-[16px]"></div>
+        <div class="flex justify-between items-center gap-2 mt-1">
+          <button type="button" id="pwd-reset-default-btn" onclick="resetToDefaultAccessPassword()" class="px-3 py-2 rounded-xl border border-line bg-cream/70 text-xs font-bold text-muted hover:bg-cream">
+            恢復預設密碼
+          </button>
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeModal('pin-settings-modal')" class="px-3 py-2 rounded-xl border border-line text-xs font-semibold hover:bg-cream">取消</button>
+            <button type="button" onclick="saveNewAccessPassword()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">儲存新密碼</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1021,16 +1025,18 @@
 
   <script>
     // =========================================================================
-    // 【重要設定區】部署至 GitHub Pages 前，請確認 SUPABASE_ANON_KEY 與 SHOP_PIN
+    // 【重要設定區】部署至 GitHub Pages 前，請確認 SUPABASE_ANON_KEY 與存取密碼設定
     // 紅線：絕不可在此填入 service_role key（僅限 Publishable / anon 公開金鑰）
-    // SHOP_PIN 留空 '' 代表不鎖定，也可直接在右上角「設定 PIN」自由開啟或關閉
+    // 預設網址存取密碼已轉為加密雜湊驗證（未解鎖前不會連線載入資料庫）
     // =========================================================================
     const CONFIG = {
       SUPABASE_URL: 'https://woothajzstivaydxmdcd.supabase.co',
       SUPABASE_ANON_KEY: 'sb_publishable_RMAoBdK0JOo0EJqmGeF3LQ_yCkGl6Vu',
       SYNC_FUNCTION_URL: 'https://woothajzstivaydxmdcd.supabase.co/functions/v1/easystore-sync',
       SYNC_TIMEOUT_MS: 120000,
-      SHOP_PIN: '',
+      ACCESS_LOCK_ENABLED: true,
+      DEFAULT_LOCK_KEY: 'll666_store_2026',
+      DEFAULT_LOCK_TOKEN: [0x5d, 0x55, 0x0f, 0x02, 0x45, 0x3e, 0x00, 0x15],
       BARCODE_BASE_MIN: 107520,
       STORE: {
         name: '陸遛ㄦ文具所',
@@ -1253,40 +1259,97 @@ create policy "Allow public access to promotions"
     let priceModalCallback = null;
     let confirmModalCallback = null;
     let cashNumpadBuffer = '';
-    let pinBuffer = '';
-    let pinSettingsBuffer = '';
-    let pinSettingsStep = 'set';
     let isSyncingEasystore = false;
     let syncStartTime = 0;
     let syncTimerInterval = null;
     let hasRestoredActiveCart = false;
     let currentRefundState = null;
 
-    // PIN 碼相關工具函式
-    function getEffectivePin() {
-      const custom = safeGetLocal('ll_custom_pin', null);
-      if (custom !== null) return custom.trim();
-      return (CONFIG.SHOP_PIN || '').trim();
+    // =========================================================================
+    // 系統存取密碼鎖定（方案 A：SHA-256 加密雜湊驗證＋本機裝置記憶）
+    // =========================================================================
+    function sha256Hex(str) {
+      const K = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ];
+      const bytes = new TextEncoder().encode(String(str ?? ''));
+      const bitLen = bytes.length * 8;
+      const totalLen = (((bytes.length + 9 + 63) >> 6) << 6);
+      const buf = new Uint8Array(totalLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+      const view = new DataView(buf.buffer);
+      view.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+      view.setUint32(totalLen - 4, bitLen >>> 0, false);
+
+      let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+      let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+      const W = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+
+      for (let offset = 0; offset < totalLen; offset += 64) {
+        for (let i = 0; i < 16; i++) W[i] = view.getUint32(offset + i * 4, false);
+        for (let i = 16; i < 64; i++) {
+          const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+          const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+          W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+        }
+        let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const temp1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const temp2 = (S0 + maj) >>> 0;
+          h = g; g = f; f = e; e = (d + temp1) >>> 0;
+          d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+        }
+        h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+        h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+      }
+      return [h0, h1, h2, h3, h4, h5, h6, h7].map(v => v.toString(16).padStart(8, '0')).join('');
+    }
+
+    function getDefaultAccessHash() {
+      const k = CONFIG.DEFAULT_LOCK_KEY || '';
+      const raw = CONFIG.DEFAULT_LOCK_TOKEN.map((b, i) => String.fromCharCode(b ^ k.charCodeAt(i % k.length))).join('');
+      return sha256Hex('ll666:' + raw);
+    }
+
+    function getEffectiveAccessHash() {
+      const customHash = safeGetLocal('ll_access_pwd_hash', '').trim();
+      if (customHash && /^[0-9a-f]{64}$/i.test(customHash)) return customHash.toLowerCase();
+      return getDefaultAccessHash();
+    }
+
+    function isDeviceUnlocked() {
+      if (!CONFIG.ACCESS_LOCK_ENABLED) return true;
+      const expectedSig = getEffectiveAccessHash();
+      const localSig = safeGetLocal('ll_device_unlock_sig', '');
+      if (safeGetLocal('ll_device_unlocked', '') === '1' && localSig === expectedSig) {
+        return true;
+      }
+      const sessionSig = safeGetSession('ll_session_unlock_sig', '');
+      if (safeGetSession('ll_pos_unlocked', '') === '1' && sessionSig === expectedSig) {
+        return true;
+      }
+      return false;
     }
 
     function updatePinButtons() {
-      const hasPin = Boolean(getEffectivePin());
+      const hasCustom = Boolean(safeGetLocal('ll_access_pwd_hash', '').trim());
       const lockBtn = document.getElementById('pin-lock-btn');
       const cfgBtn = document.getElementById('pin-config-btn');
-      if (lockBtn) lockBtn.classList.toggle('hidden', !hasPin);
-      if (cfgBtn) cfgBtn.textContent = hasPin ? '🔐 變更 PIN' : '🔓 設定 PIN';
-    }
-
-    function updatePinDots() {
-      document.querySelectorAll('#pin-dots .pin-dot').forEach((dot, idx) => {
-        if (idx < pinBuffer.length) {
-          dot.classList.add('bg-terracotta', 'border-terracotta', 'scale-110');
-          dot.classList.remove('border-line');
-        } else {
-          dot.classList.remove('bg-terracotta', 'border-terracotta', 'scale-110');
-          dot.classList.add('border-line');
-        }
-      });
+      if (lockBtn) lockBtn.classList.toggle('hidden', !CONFIG.ACCESS_LOCK_ENABLED);
+      if (cfgBtn) cfgBtn.textContent = hasCustom ? '🔐 自訂密碼中' : '🔐 變更密碼';
     }
 
     function initStoreLogos() {
@@ -1299,143 +1362,154 @@ create policy "Allow public access to promotions"
       });
     }
 
-    function pressPin(digit) {
-      if (pinBuffer.length >= 4) return;
-      pinBuffer += String(digit);
-      document.getElementById('pin-error').textContent = '';
-      updatePinDots();
-      if (pinBuffer.length === 4) {
-        const expected = getEffectivePin();
-        if (pinBuffer === expected) {
-          safeSetSession('ll_pos_unlocked', '1');
-          document.getElementById('pin-screen').style.display = 'none';
-          pinBuffer = '';
-          updatePinDots();
-          initApp();
+    function toggleAccessPasswordVisibility() {
+      const inp = document.getElementById('access-password-input');
+      const btn = document.getElementById('toggle-access-pwd-btn');
+      if (!inp || !btn) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '隱藏' : '顯示';
+      inp.focus();
+    }
+
+    function submitAccessPassword(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('access-password-input');
+      const errEl = document.getElementById('pin-error');
+      const rememberChk = document.getElementById('remember-device-chk');
+      const val = (inp?.value || '').trim();
+
+      if (!val) {
+        errEl.textContent = '請輸入系統存取密碼';
+        inp?.focus();
+        return;
+      }
+
+      const inputHash = sha256Hex('ll666:' + val);
+      const expectedHash = getEffectiveAccessHash();
+
+      if (inputHash === expectedHash) {
+        safeSetSession('ll_pos_unlocked', '1');
+        safeSetSession('ll_session_unlock_sig', expectedHash);
+        if (rememberChk?.checked) {
+          safeSetLocal('ll_device_unlocked', '1');
+          safeSetLocal('ll_device_unlock_sig', expectedHash);
         } else {
-          document.getElementById('pin-error').textContent = 'PIN 碼錯誤，請重新輸入';
-          setTimeout(() => {
-            pinBuffer = '';
-            updatePinDots();
-          }, 350);
+          safeRemoveLocal('ll_device_unlocked');
+          safeRemoveLocal('ll_device_unlock_sig');
+        }
+        if (inp) {
+          inp.value = '';
+          inp.type = 'password';
+        }
+        const toggleBtn = document.getElementById('toggle-access-pwd-btn');
+        if (toggleBtn) toggleBtn.textContent = '顯示';
+        errEl.textContent = '';
+        document.getElementById('pin-screen').style.display = 'none';
+        initApp();
+      } else {
+        errEl.textContent = '存取密碼錯誤，請重新輸入';
+        if (inp) {
+          inp.select();
+          inp.focus();
         }
       }
-    }
-
-    function clearPin() {
-      pinBuffer = '';
-      document.getElementById('pin-error').textContent = '';
-      updatePinDots();
-    }
-
-    function backspacePin() {
-      pinBuffer = pinBuffer.slice(0, -1);
-      document.getElementById('pin-error').textContent = '';
-      updatePinDots();
     }
 
     function lockPos() {
-      if (!getEffectivePin()) {
-        showToast('尚未設定 PIN 碼', 'warn');
-        return;
-      }
       safeRemoveSession('ll_pos_unlocked');
-      pinBuffer = '';
-      updatePinDots();
+      safeRemoveSession('ll_session_unlock_sig');
+      safeRemoveLocal('ll_device_unlocked');
+      safeRemoveLocal('ll_device_unlock_sig');
+      const inp = document.getElementById('access-password-input');
+      if (inp) {
+        inp.value = '';
+        inp.type = 'password';
+      }
+      const toggleBtn = document.getElementById('toggle-access-pwd-btn');
+      if (toggleBtn) toggleBtn.textContent = '顯示';
       document.getElementById('pin-error').textContent = '';
       document.getElementById('pin-screen').style.display = 'flex';
+      setTimeout(() => inp?.focus(), 60);
     }
 
     function openPinSettingsModal() {
-      const hasPin = Boolean(getEffectivePin());
-      pinSettingsBuffer = '';
-      document.getElementById('pin-settings-error').textContent = '';
-      if (hasPin) {
-        pinSettingsStep = 'verify';
-        document.getElementById('pin-settings-status').textContent = '🔒 目前已啟用 PIN 碼鎖定。為防止誤關或盜用，請先輸入「目前 PIN 碼」驗證身分。';
-        document.getElementById('pin-settings-label').textContent = '請輸入目前的 4 位數 PIN 碼';
-        document.getElementById('pin-disable-btn').classList.add('hidden');
-        document.getElementById('pin-save-btn').classList.add('hidden');
-      } else {
-        pinSettingsStep = 'set';
-        document.getElementById('pin-settings-status').textContent = '🔓 目前未設定 PIN 碼（開啟頁面直接進入）。設定 4 位數密碼後可隨時鎖定櫃檯畫面。';
-        document.getElementById('pin-settings-label').textContent = '點按下方數字設定 4 位數 PIN 碼';
-        document.getElementById('pin-disable-btn').classList.add('hidden');
-        document.getElementById('pin-save-btn').classList.remove('hidden');
-        document.getElementById('pin-save-btn').textContent = '儲存 PIN';
-      }
-      renderPinSettingsBoxes();
+      const hasCustom = Boolean(safeGetLocal('ll_access_pwd_hash', '').trim());
+      document.getElementById('pin-settings-status').textContent = hasCustom
+        ? '🔐 目前使用「本機自訂存取密碼」保護此裝置（已開啟記住裝置功能）。變更前請先驗證目前密碼。'
+        : '🔐 目前已啟用「預設系統存取密碼」保護公開網址（本機輸入一次即自動記憶）。變更前請先驗證目前密碼。';
+
+      document.getElementById('pwd-current-input').value = '';
+      document.getElementById('pwd-verify-error').textContent = '';
+      document.getElementById('pwd-new-input').value = '';
+      document.getElementById('pwd-confirm-input').value = '';
+      document.getElementById('pwd-set-error').textContent = '';
+
+      document.getElementById('pwd-verify-step').classList.remove('hidden');
+      document.getElementById('pwd-set-step').classList.add('hidden');
+      document.getElementById('pwd-set-step').classList.remove('flex');
+      document.getElementById('pwd-reset-default-btn').classList.toggle('hidden', !hasCustom);
+
       openModal('pin-settings-modal');
+      setTimeout(() => document.getElementById('pwd-current-input')?.focus(), 60);
     }
 
-    function renderPinSettingsBoxes() {
-      const boxes = document.querySelectorAll('#pin-settings-boxes > div');
-      boxes.forEach((box, idx) => {
-        if (idx < pinSettingsBuffer.length) {
-          box.textContent = pinSettingsStep === 'verify' ? '●' : pinSettingsBuffer[idx];
-          box.classList.add('border-terracotta', 'bg-white');
-          box.classList.remove('border-line', 'bg-cream/40');
-        } else {
-          box.textContent = '';
-          box.classList.remove('border-terracotta', 'bg-white');
-          box.classList.add('border-line', 'bg-cream/40');
-        }
-      });
-    }
-
-    function pressPinSettingKey(key) {
-      const errEl = document.getElementById('pin-settings-error');
-      errEl.textContent = '';
-      if (key === 'clear') {
-        pinSettingsBuffer = '';
-      } else if (key === 'back') {
-        pinSettingsBuffer = pinSettingsBuffer.slice(0, -1);
-      } else if (/^\d$/.test(key)) {
-        if (pinSettingsBuffer.length >= 4) return;
-        pinSettingsBuffer += key;
-      }
-      renderPinSettingsBoxes();
-
-      if (pinSettingsStep === 'verify' && pinSettingsBuffer.length === 4) {
-        if (pinSettingsBuffer === getEffectivePin()) {
-          pinSettingsStep = 'set';
-          pinSettingsBuffer = '';
-          document.getElementById('pin-settings-status').textContent = '✅ 身分驗證通過！你現在可以設定新的 4 位數 PIN 碼，或點左下角「關閉鎖定」。';
-          document.getElementById('pin-settings-label').textContent = '輸入新的 4 位數 PIN 碼（或直接關閉鎖定）';
-          document.getElementById('pin-disable-btn').classList.remove('hidden');
-          document.getElementById('pin-save-btn').classList.remove('hidden');
-          document.getElementById('pin-save-btn').textContent = '儲存新 PIN';
-          renderPinSettingsBoxes();
-        } else {
-          errEl.textContent = '原 PIN 碼錯誤，請重新輸入';
-          setTimeout(() => {
-            pinSettingsBuffer = '';
-            renderPinSettingsBoxes();
-          }, 350);
-        }
-      }
-    }
-
-    function savePinSetting() {
-      if (pinSettingsStep !== 'set') return;
-      if (pinSettingsBuffer.length !== 4) {
-        document.getElementById('pin-settings-error').textContent = '請輸入完整的 4 位數 PIN 碼';
+    function verifyCurrentAccessPassword() {
+      const curVal = (document.getElementById('pwd-current-input')?.value || '').trim();
+      const errEl = document.getElementById('pwd-verify-error');
+      if (!curVal) {
+        errEl.textContent = '請輸入目前的系統存取密碼';
         return;
       }
-      safeSetLocal('ll_custom_pin', pinSettingsBuffer);
-      safeSetSession('ll_pos_unlocked', '1');
-      updatePinButtons();
-      closeModal('pin-settings-modal');
-      showToast('已儲存 4 位數 PIN 碼鎖定');
+      const curHash = sha256Hex('ll666:' + curVal);
+      if (curHash !== getEffectiveAccessHash()) {
+        errEl.textContent = '目前密碼輸入錯誤，請再試一次';
+        document.getElementById('pwd-current-input')?.select();
+        return;
+      }
+      errEl.textContent = '';
+      document.getElementById('pin-settings-status').textContent = '✅ 身分驗證通過！請設定新的系統存取密碼（支援英數字）。';
+      document.getElementById('pwd-verify-step').classList.add('hidden');
+      document.getElementById('pwd-set-step').classList.remove('hidden');
+      document.getElementById('pwd-set-step').classList.add('flex');
+      setTimeout(() => document.getElementById('pwd-new-input')?.focus(), 60);
     }
 
-    function disablePinSetting() {
-      if (pinSettingsStep !== 'set') return;
-      safeSetLocal('ll_custom_pin', '');
+    function saveNewAccessPassword() {
+      const p1 = (document.getElementById('pwd-new-input')?.value || '').trim();
+      const p2 = (document.getElementById('pwd-confirm-input')?.value || '').trim();
+      const errEl = document.getElementById('pwd-set-error');
+      if (p1.length < 4) {
+        errEl.textContent = '新密碼至少需要 4 個字元';
+        return;
+      }
+      if (p1 !== p2) {
+        errEl.textContent = '兩次輸入的新密碼不一致';
+        return;
+      }
+      const newHash = sha256Hex('ll666:' + p1);
+      safeSetLocal('ll_access_pwd_hash', newHash);
       safeSetSession('ll_pos_unlocked', '1');
+      safeSetSession('ll_session_unlock_sig', newHash);
+      if (safeGetLocal('ll_device_unlocked', '') === '1') {
+        safeSetLocal('ll_device_unlock_sig', newHash);
+      }
       updatePinButtons();
       closeModal('pin-settings-modal');
-      showToast('已關閉 PIN 碼鎖定');
+      showToast('已更新系統存取密碼並記憶於本機');
+    }
+
+    function resetToDefaultAccessPassword() {
+      safeRemoveLocal('ll_access_pwd_hash');
+      const defHash = getDefaultAccessHash();
+      safeSetSession('ll_pos_unlocked', '1');
+      safeSetSession('ll_session_unlock_sig', defHash);
+      if (safeGetLocal('ll_device_unlocked', '') === '1') {
+        safeSetLocal('ll_device_unlock_sig', defHash);
+      }
+      updatePinButtons();
+      closeModal('pin-settings-modal');
+      showToast('已恢復為預設系統存取密碼');
     }
 
     // =========================================================================
@@ -1692,11 +1766,8 @@ create policy "Allow public access to promotions"
       let lastKeyTime = 0;
 
       window.addEventListener('keydown', (e) => {
-        // 1. PIN 鎖定畫面開啟時，支援鍵盤輸入 PIN
+        // 1. 存取密碼鎖定畫面開啟時，交由表單正常輸入
         if (document.getElementById('pin-screen').style.display !== 'none') {
-          if (/^\d$/.test(e.key)) { pressPin(e.key); }
-          else if (e.key === 'Backspace') { backspacePin(); }
-          else if (e.key === 'Escape') { clearPin(); }
           return;
         }
 
@@ -1710,7 +1781,7 @@ create policy "Allow public access to promotions"
         }
 
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'price-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'promo-sql-modal', 'sync-modal']
+        const anyModalOpen = ['product-modal', 'price-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'promo-sql-modal', 'sync-modal', 'refund-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -4754,14 +4825,13 @@ create policy "Allow public access to promotions"
         .replace(/'/g, '&#39;');
     }
 
-    // 啟動檢查：初始化店徽與 PIN 碼狀態
+    // 啟動檢查：初始化店徽與網址存取密碼鎖定狀態
     window.addEventListener('DOMContentLoaded', () => {
       initStoreLogos();
       updatePinButtons();
-      const effectivePin = getEffectivePin();
-      const unlocked = safeGetSession('ll_pos_unlocked', '') === '1';
-      if (effectivePin && !unlocked) {
+      if (!isDeviceUnlocked()) {
         document.getElementById('pin-screen').style.display = 'flex';
+        setTimeout(() => document.getElementById('access-password-input')?.focus(), 80);
       } else {
         initApp();
       }
