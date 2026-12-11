@@ -177,7 +177,7 @@
         <div class="bg-white border border-line rounded-2xl p-2.5 shadow-sm flex items-center gap-2 shrink-0">
           <span class="pl-1.5 text-muted">🔍</span>
           <input id="pos-scan-input" type="text" autocomplete="off"
-            placeholder="掃描條碼或輸入品名／款式搜尋..."
+            placeholder="掃描本店／原廠條碼或輸入品名／款式搜尋..."
             class="flex-1 text-base bg-transparent outline-none py-1.5 text-ink placeholder:text-muted/70" />
           <button type="button" onclick="clearPosSearch()" class="px-3 py-1.5 rounded-xl border border-line text-xs font-semibold hover:bg-cream">清除</button>
         </div>
@@ -350,7 +350,7 @@
     <!-- TAB 2: 商品管理 (Products) -->
     <section id="tab-products" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-hidden">
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <input id="prod-search" type="text" placeholder="搜尋品名、款式、條碼、SKU、分類..." oninput="prodPage=1; renderProductsTable()"
+        <input id="prod-search" type="text" placeholder="搜尋品名、款式、本店／原廠條碼、SKU、分類..." oninput="prodPage=1; renderProductsTable()"
           class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-line bg-white text-sm outline-none focus:border-terracotta" />
         <select id="prod-collection-filter" onchange="selectProdCollection(this.value)"
           class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta max-w-[180px]">
@@ -362,6 +362,8 @@
           <option value="pinned">📌 已釘選</option>
           <option value="published">上架中</option>
           <option value="unpublished">未上架</option>
+          <option value="has_factory">有原廠條碼</option>
+          <option value="no_factory">未填原廠條碼</option>
           <option value="zero_stock">庫存 ≤ 0</option>
           <option value="zero_price">售價 = 0</option>
         </select>
@@ -380,12 +382,13 @@
         <table class="w-full text-left border-collapse text-sm">
           <thead class="bg-cream sticky top-0 z-10 text-xs text-muted border-b border-line">
             <tr>
-              <th class="py-2.5 px-3 font-bold">條碼</th>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">本店條碼</th>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">原廠條碼</th>
               <th class="py-2.5 px-3 font-bold">品名 / 款式 / SKU</th>
-              <th class="py-2.5 px-3 font-bold">售價</th>
-              <th class="py-2.5 px-3 font-bold">庫存</th>
-              <th class="py-2.5 px-3 font-bold">狀態（點擊切換）</th>
-              <th class="py-2.5 px-3 font-bold w-56">操作</th>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">售價</th>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">庫存</th>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap">狀態（點擊切換）</th>
+              <th class="py-2.5 px-3 font-bold w-60">操作</th>
             </tr>
           </thead>
           <tbody id="prod-table-body" class="divide-y divide-line/70"></tbody>
@@ -525,7 +528,7 @@
           <p class="text-xs text-muted mb-3">
             搜尋商品加入待印清單並設定張數，匯出 UTF-8 CSV 後以 Brother P-touch Editor 批次套版列印。
           </p>
-          <input id="label-search" type="text" placeholder="輸入品名或條碼搜尋加入標籤清單..." oninput="renderLabelSearch()"
+          <input id="label-search" type="text" placeholder="輸入品名或本店／原廠條碼搜尋加入標籤清單..." oninput="renderLabelSearch()"
             class="w-full px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta mb-2" />
           <div id="label-search-results" class="max-h-36 overflow-y-auto mb-3 divide-y divide-line/60"></div>
 
@@ -561,9 +564,18 @@
           <input id="pm-variant" type="text" placeholder="例如：霧灰 0.5mm" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta" />
         </div>
         <div class="flex flex-col gap-1">
-          <label class="text-xs font-bold text-muted">條碼（留空自動編碼）</label>
+          <label class="text-xs font-bold text-muted">本店條碼（留空自動編碼）</label>
           <input id="pm-barcode" type="text" placeholder="從 107521 接續" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta" />
         </div>
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="flex justify-between items-center">
+          <label for="pm-factory-barcode" class="text-xs font-bold text-muted">原廠條碼（選填，可用掃碼槍直接刷入）</label>
+          <button type="button" onclick="clearFactoryBarcodeInput()" class="text-[11px] font-semibold text-muted hover:text-terracotta">清除</button>
+        </div>
+        <input id="pm-factory-barcode" type="text" autocomplete="off" placeholder="點此後直接用掃碼槍刷原廠條碼（如 4902506...）"
+          onkeydown="handleFactoryBarcodeKeydown(event)"
+          class="px-3 py-2 rounded-xl border border-line bg-cream/30 text-sm font-mono outline-none focus:border-terracotta focus:bg-white" />
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex flex-col gap-1">
@@ -909,7 +921,7 @@
         尚未在本裝置執行過手動同步
       </div>
 
-      <!-- 密鑰輸入區（方案 A：不寫死於程式碼，可勾選記住於本機裝置） -->
+      <!-- 密鑰輸入區（不寫死於程式碼，可勾選記住於本機裝置） -->
       <div class="flex flex-col gap-1.5">
         <div class="flex justify-between items-center">
           <label for="sync-secret-input" class="text-xs font-bold text-muted">同步密鑰（x-sync-secret）</label>
@@ -982,23 +994,23 @@
       }
     };
 
-    // 預覽模式專用：15 款文具範例（含未上架 100013、庫存0 100014、負庫存 100012、售價0 100015）
+    // 預覽模式專用：15 款文具範例（含原廠條碼範例、未上架 100013、庫存0 100014、負庫存 100012、售價0 100015）
     const DEMO_PRODUCTS_SEED = [
-      { id: 'd1', barcode: '100001', name: 'Pentel 飛龍自動鉛筆 0.5mm', variant_name: '奶油白', price: 65, inventory: 24, sku: 'PT-05-CW', collection: '書寫工具', published: true, enabled: true },
-      { id: 'd2', barcode: '100002', name: 'Pentel 飛龍自動鉛筆 0.5mm', variant_name: '霧霾藍', price: 65, inventory: 18, sku: 'PT-05-MB', collection: '書寫工具', published: true, enabled: true },
-      { id: 'd3', barcode: '100003', name: 'UNI-BALL ONE 中性筆 0.38mm', variant_name: '焦糖拿鐵', price: 45, inventory: 32, sku: 'UNI-38-CL', collection: '書寫工具', published: true, enabled: true },
-      { id: 'd4', barcode: '100004', name: '和紙紙膠帶 15mm', variant_name: '小熊散步日常', price: 85, inventory: 15, sku: 'MT-15-BR', collection: '紙膠帶', published: true, enabled: true },
-      { id: 'd5', barcode: '100005', name: '和紙紙膠帶 15mm', variant_name: '復古郵票拼貼', price: 90, inventory: 9, sku: 'MT-15-ST', collection: '紙膠帶', published: true, enabled: true },
-      { id: 'd6', barcode: '100006', name: 'MD Notebook 方格筆記本 A5', variant_name: '方眼 5mm', price: 320, inventory: 7, sku: 'MD-A5-GR', collection: '筆記本', published: true, enabled: true },
-      { id: 'd7', barcode: '100007', name: '透明造型貼紙包（40入）', variant_name: '森林野餐', price: 75, inventory: 20, sku: 'STK-40-FP', collection: '貼紙', published: true, enabled: true },
-      { id: 'd8', barcode: '100008', name: '木頭印章 3×3cm', variant_name: '謝謝你來玩', price: 140, inventory: 6, sku: 'STMP-33-TH', collection: '印章', published: true, enabled: true },
-      { id: 'd9', barcode: '100009', name: '復古黃銅書籤夾', variant_name: '鋼筆造型', price: 110, inventory: 12, sku: 'BRS-BM-FP', collection: '文具小物', published: true, enabled: true },
-      { id: 'd10', barcode: '100010', name: 'Tombow 雙頭淡色螢光筆', variant_name: '莫蘭迪灰', price: 55, inventory: 19, sku: 'TB-HL-GR', collection: '書寫工具', published: true, enabled: true },
-      { id: 'd11', barcode: '100011', name: '手作帆布筆袋', variant_name: '燕麥色', price: 280, inventory: 5, sku: 'PC-CV-OT', collection: '收納袋', published: true, enabled: true },
-      { id: 'd12', barcode: '100012', name: '韓國進口明信片', variant_name: '午後咖啡館（負庫存測試）', price: 40, inventory: -2, sku: 'PC-KR-CF', collection: '明信片', published: true, enabled: true },
-      { id: 'd13', barcode: '100013', name: '季節限定聖誕貼紙組', variant_name: '未上架測試商品', price: 95, inventory: 10, sku: 'XMAS-01', collection: '限定商品', published: false, enabled: true },
-      { id: 'd14', barcode: '100014', name: '可愛造型便利貼', variant_name: '吐司貓咪（零庫存測試）', price: 60, inventory: 0, sku: 'MEMO-CAT', collection: '便利貼', published: true, enabled: true },
-      { id: 'd15', barcode: '100015', name: '店內客製包裝／自由加價品項', variant_name: '現場填價測試', price: 0, inventory: 99, sku: 'CUSTOM-0', collection: '其他', published: true, enabled: true }
+      { id: 'd1', barcode: '100001', factory_barcode: '4902506314017', name: 'Pentel 飛龍自動鉛筆 0.5mm', variant_name: '奶油白', price: 65, inventory: 24, sku: 'PT-05-CW', collection: '書寫工具', published: true, enabled: true },
+      { id: 'd2', barcode: '100002', factory_barcode: null, name: 'Pentel 飛龍自動鉛筆 0.5mm', variant_name: '霧霾藍', price: 65, inventory: 18, sku: 'PT-05-MB', collection: '書寫工具', published: true, enabled: true },
+      { id: 'd3', barcode: '100003', factory_barcode: null, name: 'UNI-BALL ONE 中性筆 0.38mm', variant_name: '焦糖拿鐵', price: 45, inventory: 32, sku: 'UNI-38-CL', collection: '書寫工具', published: true, enabled: true },
+      { id: 'd4', barcode: '100004', factory_barcode: '4971910188125', name: '和紙紙膠帶 15mm', variant_name: '小熊散步日常', price: 85, inventory: 15, sku: 'MT-15-BR', collection: '紙膠帶', published: true, enabled: true },
+      { id: 'd5', barcode: '100005', factory_barcode: null, name: '和紙紙膠帶 15mm', variant_name: '復古郵票拼貼', price: 90, inventory: 9, sku: 'MT-15-ST', collection: '紙膠帶', published: true, enabled: true },
+      { id: 'd6', barcode: '100006', factory_barcode: null, name: 'MD Notebook 方格筆記本 A5', variant_name: '方眼 5mm', price: 320, inventory: 7, sku: 'MD-A5-GR', collection: '筆記本', published: true, enabled: true },
+      { id: 'd7', barcode: '100007', factory_barcode: null, name: '透明造型貼紙包（40入）', variant_name: '森林野餐', price: 75, inventory: 20, sku: 'STK-40-FP', collection: '貼紙', published: true, enabled: true },
+      { id: 'd8', barcode: '100008', factory_barcode: null, name: '木頭印章 3×3cm', variant_name: '謝謝你來玩', price: 140, inventory: 6, sku: 'STMP-33-TH', collection: '印章', published: true, enabled: true },
+      { id: 'd9', barcode: '100009', factory_barcode: null, name: '復古黃銅書籤夾', variant_name: '鋼筆造型', price: 110, inventory: 12, sku: 'BRS-BM-FP', collection: '文具小物', published: true, enabled: true },
+      { id: 'd10', barcode: '100010', factory_barcode: null, name: 'Tombow 雙頭淡色螢光筆', variant_name: '莫蘭迪灰', price: 55, inventory: 19, sku: 'TB-HL-GR', collection: '書寫工具', published: true, enabled: true },
+      { id: 'd11', barcode: '100011', factory_barcode: null, name: '手作帆布筆袋', variant_name: '燕麥色', price: 280, inventory: 5, sku: 'PC-CV-OT', collection: '收納袋', published: true, enabled: true },
+      { id: 'd12', barcode: '100012', factory_barcode: null, name: '韓國進口明信片', variant_name: '午後咖啡館（負庫存測試）', price: 40, inventory: -2, sku: 'PC-KR-CF', collection: '明信片', published: true, enabled: true },
+      { id: 'd13', barcode: '100013', factory_barcode: null, name: '季節限定聖誕貼紙組', variant_name: '未上架測試商品', price: 95, inventory: 10, sku: 'XMAS-01', collection: '限定商品', published: false, enabled: true },
+      { id: 'd14', barcode: '100014', factory_barcode: null, name: '可愛造型便利貼', variant_name: '吐司貓咪（零庫存測試）', price: 60, inventory: 0, sku: 'MEMO-CAT', collection: '便利貼', published: true, enabled: true },
+      { id: 'd15', barcode: '100015', factory_barcode: null, name: '店內客製包裝／自由加價品項', variant_name: '現場填價測試', price: 0, inventory: 99, sku: 'CUSTOM-0', collection: '其他', published: true, enabled: true }
     ];
 
     // 預覽模式預設促銷規則（滿額折 / 買 N 送 M / 第二件打 X 折）
@@ -1088,16 +1100,12 @@ create policy "Allow public access to promotions"
     // 內建彩色店徽 SVG（去背透明、無圓框、無文字，當 ./store-logo.png 尚未放入時的預覽備援）
     const FALLBACK_STORE_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 52 162 104">
-        <!-- 底部米色紙膠帶捲 -->
         <path d="M66 116 L66 138 C66 149 134 149 134 138 L134 116 Z" fill="#d9c3ae" stroke="#766e68" stroke-width="2.6" stroke-linejoin="round"/>
         <ellipse cx="100" cy="116" rx="34" ry="11" fill="#f3ede6" stroke="#766e68" stroke-width="2.6"/>
-        <!-- 上層灰綠色紙膠帶捲 -->
         <path d="M64 95 L64 118 C64 129 136 129 136 118 L136 95 Z" fill="#c3cec0" stroke="#766e68" stroke-width="2.6" stroke-linejoin="round"/>
         <ellipse cx="100" cy="95" rx="36" ry="12" fill="#e8e5df" stroke="#766e68" stroke-width="2.6"/>
         <ellipse cx="100" cy="95" rx="18" ry="6" fill="#ffffff" stroke="#766e68" stroke-width="2.2"/>
-        <!-- 展開垂下的紙膠帶 -->
         <path d="M64 96 L44 108 L49 132 L68 122 Z" fill="#dfe4dc" stroke="#766e68" stroke-width="2.4" stroke-linejoin="round"/>
-        <!-- 中間人物（粉棕長髮與灰色上衣） -->
         <path d="M84 95 C83 84 85 60 100 57 C115 60 118 82 116 95 Z" fill="#cfa19e" stroke="#766e68" stroke-width="2.4" stroke-linejoin="round"/>
         <path d="M88 97 L90 83 L110 83 L112 97 Z" fill="#909295" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
         <ellipse cx="100" cy="73" rx="9" ry="10.5" fill="#fbf8f5" stroke="#766e68" stroke-width="2.2"/>
@@ -1105,24 +1113,19 @@ create policy "Allow public access to promotions"
         <circle cx="96.5" cy="73" r="1.3" fill="#5e5752"/>
         <circle cx="103.5" cy="73" r="1.3" fill="#5e5752"/>
         <path d="M98 78 Q100 80 102 78" fill="none" stroke="#5e5752" stroke-width="1.6" stroke-linecap="round"/>
-        <!-- 雙手扶膠帶邊 -->
         <ellipse cx="92" cy="97" rx="4.2" ry="3" fill="#fbf8f5" stroke="#766e68" stroke-width="2"/>
         <ellipse cx="108" cy="97" rx="4.2" ry="3" fill="#fbf8f5" stroke="#766e68" stroke-width="2"/>
-        <!-- 右上方漂浮小膠帶 -->
         <path d="M133 74 L126 78 L128 84 L135 80 Z" fill="#ebd9c5" stroke="#766e68" stroke-width="2.2" stroke-linejoin="round"/>
         <ellipse cx="144" cy="76" rx="11" ry="6.5" fill="#ebd9c5" stroke="#766e68" stroke-width="2.2"/>
         <ellipse cx="144" cy="75" rx="4.8" ry="2.6" fill="#ffffff" stroke="#766e68" stroke-width="2"/>
-        <!-- 左側柴犬（咬膠帶） -->
         <path d="M22 117 C24 106 37 104 46 109 L52 124 L48 137 L42 137 L42 126 L32 126 L30 137 L25 137 L26 123 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
         <path d="M35 103 L38 95 L43 101 L49 95 L51 104 C53 108 50 114 43 114 C36 114 33 108 35 103 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
         <ellipse cx="43" cy="110" rx="6.5" ry="4" fill="#fbf8f5"/>
         <circle cx="40.5" cy="106.5" r="1.3" fill="#5e5752"/>
         <circle cx="46" cy="106.5" r="1.3" fill="#5e5752"/>
         <circle cx="43.2" cy="109" r="1.4" fill="#5e5752"/>
-        <!-- 左下角小膠帶 -->
         <circle cx="30" cy="144" r="9" fill="#9ea3a8" stroke="#766e68" stroke-width="2.2"/>
         <circle cx="30" cy="144" r="3.6" fill="#ffffff" stroke="#766e68" stroke-width="1.8"/>
-        <!-- 右側坐著的柴犬 -->
         <path d="M142 112 C142 104 159 104 166 116 C172 126 171 138 164 140 L158 140 L156 127 L151 127 L151 142 L145 142 L145 127 L141 140 L136 140 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
         <path d="M144 114 C147 112 153 112 155 116 L154 129 L144 129 Z" fill="#fbf8f5"/>
         <path d="M138 99 L140 89 L147 95 L154 89 L157 99 C159 106 155 113 147.5 113 C140 113 136 106 138 99 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
@@ -1390,7 +1393,6 @@ create policy "Allow public access to promotions"
     }
 
     function openConnectionModal() {
-      const key = getEffectiveAnonKey();
       document.getElementById('conn-anon-input').value = safeGetLocal('ll_custom_anon_key', '') || '';
       document.getElementById('conn-mode-desc').textContent = isDemoMode
         ? `目前為「預覽展示模式」（使用內建 15 款範例商品）。若要連線正式資料庫（${CONFIG.SUPABASE_URL}），請填入公開的 Anon / Publishable Key。`
@@ -1495,8 +1497,11 @@ create policy "Allow public access to promotions"
       productIdMap = new Map();
       for (const p of allProducts) {
         productIdMap.set(String(p.id), p);
-        if (p.barcode) {
+        if (p.barcode && String(p.barcode).trim()) {
           barcodeMap.set(String(p.barcode).trim(), p);
+        }
+        if (p.factory_barcode && String(p.factory_barcode).trim()) {
+          barcodeMap.set(String(p.factory_barcode).trim(), p);
         }
       }
       migrateLegacyPinnedBarcodes();
@@ -1754,6 +1759,7 @@ create policy "Allow public access to promotions"
       if (!q) return [];
       return allProducts.filter(p =>
         (p.barcode && String(p.barcode).toLowerCase().includes(q)) ||
+        (p.factory_barcode && String(p.factory_barcode).toLowerCase().includes(q)) ||
         (p.name && p.name.toLowerCase().includes(q)) ||
         (p.variant_name && p.variant_name.toLowerCase().includes(q)) ||
         (p.sku && p.sku.toLowerCase().includes(q)) ||
@@ -1973,7 +1979,6 @@ create policy "Allow public access to promotions"
       const previewEl = document.getElementById('cart-discount-preview');
       if (previewEl) previewEl.textContent = `- NT$ ${formatNum(manualDiscount)}`;
 
-      // 更新自動促銷區塊
       const promoBox = document.getElementById('cart-promo-box');
       const promoHintEl = document.getElementById('cart-promo-hint');
       if (promoBox) {
@@ -2185,7 +2190,6 @@ create policy "Allow public access to promotions"
       heldOrders.splice(idx, 1);
       persistHeldOrders();
 
-      // 盡可能對應最新商品資料（保留最新庫存），若找不到則使用掛單快照
       cart = record.items.map(it => {
         const fresh = allProducts.find(p => String(p.id) === String(it.productId)) ||
           (it.barcode ? barcodeMap.get(String(it.barcode).trim()) : null);
@@ -2285,12 +2289,10 @@ create policy "Allow public access to promotions"
     function getCartTotals() {
       const subtotal = cart.reduce((s, x) => s + x.unitPrice * x.qty, 0);
 
-      // 1. 評估自動促銷規則（取最優惠 1 項，不疊加）
       const { best: promoApplied, nearHint: promoHint } = evaluateCartPromotions();
       const promoDiscount = (autoPromoEnabled && promoApplied) ? Math.min(promoApplied.discount, subtotal) : 0;
       const afterPromo = Math.max(0, subtotal - promoDiscount);
 
-      // 2. 手動整單折扣（折抵 $ 或 折數%）
       let manualDiscount = 0;
       let manualDiscountLabel = '折扣';
 
@@ -2358,13 +2360,14 @@ create policy "Allow public access to promotions"
           .split(/[,，、\s]+/)
           .map(s => s.trim())
           .filter(Boolean);
-        return codes.includes(String(product.barcode || '').trim());
+        const ownCode = String(product.barcode || '').trim();
+        const factoryCode = String(product.factory_barcode || '').trim();
+        return (ownCode && codes.includes(ownCode)) || (factoryCode && codes.includes(factoryCode));
       }
       return false;
     }
 
     function evaluateSinglePromotion(promo) {
-      // 收集符合範圍的每一「件」商品單價
       const eligibleUnits = [];
       let eligibleSubtotal = 0;
       for (const item of cart) {
@@ -3135,6 +3138,8 @@ create policy "Allow public access to promotions"
         if (filter === 'pinned' && !isProductPinned(p)) return false;
         if (filter === 'published' && (!p.published || !p.enabled)) return false;
         if (filter === 'unpublished' && (p.published && p.enabled)) return false;
+        if (filter === 'has_factory' && !(p.factory_barcode && String(p.factory_barcode).trim())) return false;
+        if (filter === 'no_factory' && (p.factory_barcode && String(p.factory_barcode).trim())) return false;
         if (filter === 'zero_stock' && p.inventory > 0) return false;
         if (filter === 'zero_price' && Number(p.price) !== 0) return false;
 
@@ -3142,13 +3147,14 @@ create policy "Allow public access to promotions"
           const cats = parseProductCollections(p);
           if (colFilter === '__uncategorized__') {
             if (cats.length > 0) return false;
-          } else if (!cats.includes(colFilter)) {
-            return false;
+          } else {
+            if (!cats.includes(colFilter)) return false;
           }
         }
 
         if (!q) return true;
-        return (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        return (p.barcode && String(p.barcode).toLowerCase().includes(q)) ||
+          (p.factory_barcode && String(p.factory_barcode).toLowerCase().includes(q)) ||
           (p.name && p.name.toLowerCase().includes(q)) ||
           (p.variant_name && p.variant_name.toLowerCase().includes(q)) ||
           (p.sku && p.sku.toLowerCase().includes(q)) ||
@@ -3157,116 +3163,91 @@ create policy "Allow public access to promotions"
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / PROD_PAGE_SIZE));
       if (prodPage > totalPages) prodPage = totalPages;
-      const start = (prodPage - 1) * PROD_PAGE_SIZE;
-      const slice = filtered.slice(start, start + PROD_PAGE_SIZE);
+      if (prodPage < 1) prodPage = 1;
 
-      document.getElementById('prod-page-info').textContent =
-        `顯示 ${filtered.length === 0 ? 0 : start + 1}–${Math.min(start + PROD_PAGE_SIZE, filtered.length)} / 共 ${filtered.length} 筆（第 ${prodPage} / ${totalPages} 頁）`;
+      const slice = filtered.slice((prodPage - 1) * PROD_PAGE_SIZE, prodPage * PROD_PAGE_SIZE);
+      document.getElementById('prod-page-info').textContent = `共 ${filtered.length} 件商品｜第 ${prodPage} / ${totalPages} 頁`;
 
-      document.getElementById('prod-table-body').innerHTML = slice.map(p => {
+      const tbody = document.getElementById('prod-table-body');
+      if (slice.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-muted text-sm">沒有符合篩選條件的商品</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = slice.map(p => {
         const isPub = p.published && p.enabled;
         const pinned = isProductPinned(p);
         const encodedId = encodeURIComponent(String(p.id));
-        const pinBtnStyle = pinned
-          ? 'bg-terracotta/15 text-terracotta border-terracotta/50 shadow-sm'
-          : 'bg-white text-muted border-line opacity-45 grayscale hover:opacity-85 hover:bg-cream';
         const cats = parseProductCollections(p);
-        const catBadges = cats.length > 0
-          ? cats.map(c => `<span class="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sage/10 text-sage mr-1">${escapeHtml(c)}</span>`).join('')
-          : '';
+        const catBadges = cats.map(c =>
+          `<button type="button" onclick="selectProdCollection(decodeURIComponent('${encodeURIComponent(c)}'))"
+            class="inline-block px-1.5 py-0.5 rounded bg-cream border border-line text-[11px] text-muted hover:border-terracotta hover:text-terracotta transition">
+            ${escapeHtml(c)}
+          </button>`
+        ).join(' ');
+
         return `
         <tr class="hover:bg-cream/40">
-          <td class="py-2.5 px-3 font-mono text-xs">${escapeHtml(p.barcode)}</td>
+          <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">${escapeHtml(p.barcode)}</td>
+          <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">
+            ${p.factory_barcode
+              ? `<span class="text-sage font-semibold">${escapeHtml(p.factory_barcode)}</span>`
+              : `<button type="button" onclick="openProductModal('${p.id}', true)" title="點擊快速補登原廠條碼" class="text-muted/50 hover:text-terracotta transition px-1">—</button>`}
+          </td>
           <td class="py-2.5 px-3">
             <div class="font-bold text-ink">${escapeHtml(p.name)}</div>
-            <div class="text-xs text-muted flex flex-wrap items-center gap-y-0.5 mt-0.5">
+            <div class="text-xs text-muted flex flex-wrap items-center gap-1.5 mt-0.5">
+              ${p.variant_name ? `<span>${escapeHtml(p.variant_name)}</span>` : ''}
+              ${p.sku ? `<span class="font-mono text-[11px] bg-line/40 px-1.5 rounded">SKU: ${escapeHtml(p.sku)}</span>` : ''}
               ${catBadges}
-              <span>${escapeHtml(p.variant_name || '')} ${p.sku ? '· ' + escapeHtml(p.sku) : ''}</span>
             </div>
           </td>
-          <td class="py-2.5 px-3 font-semibold">${Number(p.price) === 0 ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-xs">$0</span>' : '$' + formatNum(p.price)}</td>
-          <td class="py-2.5 px-3">
-            <span class="${p.inventory <= 0 ? 'px-2 py-0.5 rounded bg-red-100 text-red-600' : ''} font-bold">${p.inventory}</span>
-          </td>
-          <td class="py-2.5 px-3">
-            <button type="button" onclick="toggleProductPublished('${p.id}')" title="點擊切換上架／未上架"
-              class="text-xs font-bold px-2.5 py-1 rounded-full transition cursor-pointer ${isPub ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-line text-muted hover:bg-amber-100 hover:text-amber-800'}">
+          <td class="py-2.5 px-3 font-bold text-terracotta whitespace-nowrap">NT$ ${formatNum(p.price)}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap ${p.inventory <= 0 ? 'text-red-500 font-bold' : 'text-ink'}">${p.inventory}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <button type="button" onclick="toggleProductPublished('${p.id}')"
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isPub ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
               ${isPub ? '● 上架中' : '○ 未上架'}
             </button>
           </td>
-          <td class="py-2.5 px-3 flex items-center gap-1">
-            <button type="button" onclick="addProductFromLibrary('${encodedId}', event)" title="加入購物車"
-              class="px-2 py-1 rounded-lg border border-terracotta/40 bg-terracotta/10 text-terracotta text-xs font-bold hover:bg-terracotta/20">🛒</button>
-            <button type="button" onclick="togglePinProduct('${encodedId}', event)" title="${pinned ? '取消釘選' : '釘選到結帳常用商品'}" aria-pressed="${pinned ? 'true' : 'false'}"
-              class="px-2 py-1 rounded-lg border text-xs font-bold transition ${pinBtnStyle}">📌</button>
-            <button type="button" onclick="quickAdjustStock('${p.id}', -1)" class="px-2 py-1 rounded-lg border border-line bg-white text-xs font-bold hover:bg-cream">-1</button>
-            <button type="button" onclick="quickAdjustStock('${p.id}', 1)" class="px-2 py-1 rounded-lg border border-line bg-white text-xs font-bold hover:bg-cream">+1</button>
-            <button type="button" onclick="openProductModal('${p.id}')" class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">編輯</button>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="togglePinProduct('${encodedId}', event)" title="${pinned ? '取消釘選常用' : '釘選至結帳常用'}"
+                class="px-2 py-1 rounded-lg border text-xs font-semibold transition ${pinned ? 'bg-terracotta/15 border-terracotta/50 text-terracotta' : 'bg-white border-line text-muted hover:bg-cream'}">
+                📌
+              </button>
+              <button type="button" onclick="addProductFromLibrary('${encodedId}', event)" title="加入購物車"
+                class="px-2 py-1 rounded-lg border border-sage/40 bg-sage/10 text-sage text-xs font-bold hover:bg-sage/20">
+                ＋結帳
+              </button>
+              <button type="button" onclick="openProductModal('${p.id}')"
+                class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">
+                編輯
+              </button>
+              <button type="button" onclick="addProductToLabelQueue('${p.id}')" title="加入標籤待印清單"
+                class="px-2 py-1 rounded-lg border border-line bg-cream/60 text-xs font-semibold hover:bg-cream">
+                🏷️
+              </button>
+            </div>
           </td>
         </tr>`;
       }).join('');
     }
 
     function changeProdPage(delta) {
-      prodPage = Math.max(1, prodPage + delta);
+      prodPage += delta;
+      if (prodPage < 1) prodPage = 1;
       renderProductsTable();
     }
 
-    async function toggleProductPublished(id) {
-      const p = allProducts.find(x => String(x.id) === String(id));
-      if (!p) return;
-      const nextState = !(p.published && p.enabled);
-      try {
-        if (!isDemoMode) {
-          const { error } = await sb.from('products')
-            .update({ published: nextState, enabled: true, updated_at: new Date().toISOString() })
-            .eq('id', p.id);
-          if (error) throw error;
-        }
-        p.published = nextState;
-        p.enabled = true;
-        renderProductsTable();
-        renderPosSearchResults();
-        showToast(`${p.name} 已切換為「${nextState ? '上架中' : '未上架'}」`);
-      } catch (err) {
-        showToast('切換狀態失敗：' + err.message, 'error');
-      }
-    }
-
-    async function quickAdjustStock(id, delta) {
-      const p = allProducts.find(x => String(x.id) === String(id));
-      if (!p) return;
-      const newInv = Number(p.inventory) + delta;
-      if (!isDemoMode) {
-        const { error } = await sb.from('products')
-          .update({ inventory: newInv, updated_at: new Date().toISOString() })
-          .eq('id', p.id);
-        if (error) { showToast('更新庫存失敗', 'error'); return; }
-      }
-      p.inventory = newInv;
-      renderProductsTable();
-      renderPosSearchResults();
-      showToast(`${p.name} 庫存已更新為 ${newInv}`);
-    }
-
-    function getNextInternalBarcode() {
-      let maxNum = CONFIG.BARCODE_BASE_MIN;
-      for (const p of allProducts) {
-        if (p.barcode && /^\d+$/.test(String(p.barcode).trim())) {
-          const n = parseInt(p.barcode, 10);
-          if (n > maxNum) maxNum = n;
-        }
-      }
-      return String(maxNum + 1);
-    }
-
-    function openProductModal(id = null) {
+    function openProductModal(id = null, focusFactoryBarcode = false) {
       const p = id ? allProducts.find(x => String(x.id) === String(id)) : null;
       document.getElementById('pm-title').textContent = p ? '編輯商品' : '新增商品';
       document.getElementById('pm-id').value = p ? p.id : '';
       document.getElementById('pm-name').value = p ? p.name : '';
       document.getElementById('pm-variant').value = p ? (p.variant_name || '') : '';
       document.getElementById('pm-barcode').value = p ? p.barcode : '';
+      document.getElementById('pm-factory-barcode').value = p ? (p.factory_barcode || '') : '';
       document.getElementById('pm-price').value = p ? p.price : 0;
       document.getElementById('pm-inventory').value = p ? p.inventory : 0;
       document.getElementById('pm-sku').value = p ? (p.sku || '') : '';
@@ -3274,20 +3255,80 @@ create policy "Allow public access to promotions"
       document.getElementById('pm-published').checked = p ? p.published : true;
       document.getElementById('pm-enabled').checked = p ? p.enabled : true;
       openModal('product-modal');
+      if (focusFactoryBarcode) {
+        setTimeout(() => {
+          const fbInput = document.getElementById('pm-factory-barcode');
+          if (fbInput) { fbInput.focus(); fbInput.select(); }
+        }, 80);
+      }
+    }
+
+    function handleFactoryBarcodeKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        const val = (e.target.value || '').trim();
+        if (val) {
+          showToast(`已帶入原廠條碼：${val}`);
+        }
+      }
+    }
+
+    function clearFactoryBarcodeInput() {
+      const inp = document.getElementById('pm-factory-barcode');
+      if (inp) {
+        inp.value = '';
+        inp.focus();
+      }
+    }
+
+    function getNextInternalBarcode() {
+      let maxNum = CONFIG.BARCODE_BASE_MIN;
+      for (const p of allProducts) {
+        const code = String(p.barcode || '').trim();
+        if (/^\d{6}$/.test(code)) {
+          const num = parseInt(code, 10);
+          if (num >= 100000 && num <= 999999 && num > maxNum) {
+            maxNum = num;
+          }
+        }
+      }
+      return String(maxNum + 1);
     }
 
     async function saveProduct() {
       const id = document.getElementById('pm-id').value;
       const name = document.getElementById('pm-name').value.trim();
-      if (!name) { showToast('請輸入商品品名', 'error'); return; }
+      if (!name) { showToast('請輸入商品名稱', 'error'); return; }
 
       let barcode = document.getElementById('pm-barcode').value.trim();
       if (!barcode) barcode = getNextInternalBarcode();
+
+      const rawFactory = document.getElementById('pm-factory-barcode').value.trim();
+      const factory_barcode = rawFactory ? rawFactory : null;
+
+      // 前端防撞碼檢查（自有條碼與原廠條碼皆不可與其他商品重複）
+      for (const other of allProducts) {
+        if (id && String(other.id) === String(id)) continue;
+        const otherOwn = String(other.barcode || '').trim();
+        const otherFactory = String(other.factory_barcode || '').trim();
+        const otherTitle = `${other.name}${other.variant_name ? ' (' + other.variant_name + ')' : ''}`;
+
+        if (barcode && (barcode === otherOwn || barcode === otherFactory)) {
+          showToast(`本店條碼「${barcode}」已被「${otherTitle}」使用`, 'error', 4000);
+          return;
+        }
+        if (factory_barcode && (factory_barcode === otherOwn || factory_barcode === otherFactory)) {
+          showToast(`原廠條碼「${factory_barcode}」已被「${otherTitle}」使用`, 'error', 4000);
+          return;
+        }
+      }
 
       const payload = {
         name,
         variant_name: document.getElementById('pm-variant').value.trim(),
         barcode,
+        factory_barcode,
         price: Number(document.getElementById('pm-price').value) || 0,
         inventory: parseInt(document.getElementById('pm-inventory').value, 10) || 0,
         sku: document.getElementById('pm-sku').value.trim(),
@@ -3302,10 +3343,10 @@ create policy "Allow public access to promotions"
           if (id) {
             const idx = allProducts.findIndex(x => String(x.id) === String(id));
             if (idx >= 0) allProducts[idx] = { ...allProducts[idx], ...payload };
-            showToast('商品已更新（預覽模式）');
+            showToast('商品已更新');
           } else {
-            allProducts.unshift({ id: 'd-' + Date.now(), ...payload });
-            showToast(`已新增商品，自動條碼：${barcode}`);
+            allProducts.unshift({ id: 'demo-prod-' + Date.now(), ...payload });
+            showToast(`已新增商品（條碼：${barcode}）`);
           }
         } else {
           if (id) {
@@ -3317,265 +3358,57 @@ create policy "Allow public access to promotions"
           } else {
             const { data, error } = await sb.from('products').insert(payload).select().single();
             if (error) throw error;
-            allProducts.push(data);
-            showToast(`已新增商品，條碼：${barcode}`);
+            allProducts.unshift(data);
+            showToast(`已新增商品（條碼：${barcode}）`);
           }
         }
         rebuildBarcodeMap();
         populateCollectionFilter();
-        closeModal('product-modal');
-        renderProductsTable();
         renderPosSearchResults();
+        renderProductsTable();
+        closeModal('product-modal');
       } catch (err) {
         showToast('儲存失敗：' + err.message, 'error', 4000);
       }
     }
 
-    // =========================================================================
-    // 官網商品手動同步（呼叫 Supabase Edge Function: easystore-sync）
-    // =========================================================================
-    function openSyncModal() {
-      const savedSecret = safeGetLocal('ll_sync_secret', '');
-      const secretInput = document.getElementById('sync-secret-input');
-      const rememberBox = document.getElementById('sync-remember-secret');
-      const clearBtn = document.getElementById('sync-clear-secret-btn');
-
-      if (!secretInput.value && savedSecret) {
-        secretInput.value = savedSecret;
-      }
-      if (rememberBox) rememberBox.checked = Boolean(savedSecret) || true;
-      if (clearBtn) clearBtn.classList.toggle('hidden', !savedSecret);
-
-      updateLastSyncDisplay();
-      updateSyncUiState();
-      openModal('sync-modal');
-    }
-
-    function updateLastSyncDisplay() {
-      const el = document.getElementById('sync-last-time');
-      if (!el) return;
-      const lastIso = safeGetLocal('ll_last_sync_at', '');
-      if (!lastIso) {
-        el.textContent = '尚未在本裝置執行過正式同步';
-      } else {
-        const dt = new Date(lastIso).toLocaleString('zh-TW', { hour12: false });
-        el.textContent = `上次正式同步時間：${dt}`;
-      }
-    }
-
-    function clearSavedSyncSecret() {
-      safeRemoveLocal('ll_sync_secret');
-      const secretInput = document.getElementById('sync-secret-input');
-      const clearBtn = document.getElementById('sync-clear-secret-btn');
-      if (secretInput) secretInput.value = '';
-      if (clearBtn) clearBtn.classList.add('hidden');
-      showToast('已清除本機記住的同步密鑰');
-    }
-
-    function updateSyncUiState() {
-      const dryBtn = document.getElementById('sync-dry-btn');
-      const runBtn = document.getElementById('sync-run-btn');
-      const closeBtn = document.getElementById('sync-close-btn');
-      const progressBox = document.getElementById('sync-progress-box');
-      const badge = document.getElementById('sync-status-badge');
-
-      if (dryBtn) dryBtn.disabled = isSyncingEasystore;
-      if (runBtn) runBtn.disabled = isSyncingEasystore;
-      if (closeBtn) closeBtn.textContent = isSyncingEasystore ? '背景執行' : '✕';
-      if (progressBox) progressBox.classList.toggle('hidden', !isSyncingEasystore);
-      if (badge) badge.classList.toggle('hidden', !isSyncingEasystore);
-    }
-
-    function renderSyncResultBox(type, title, bodyHtml) {
-      const box = document.getElementById('sync-result-box');
-      if (!box) return;
-      const styles = {
-        success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-        preview: 'border-sky-200 bg-sky-50 text-sky-900',
-        warn: 'border-amber-300 bg-amber-50 text-amber-900',
-        error: 'border-red-200 bg-red-50 text-red-900'
-      };
-      box.className = `rounded-2xl border p-3.5 text-xs leading-relaxed flex flex-col gap-2 ${styles[type] || styles.success}`;
-      box.innerHTML = `<div class="font-bold text-sm">${title}</div>${bodyHtml}`;
-      box.classList.remove('hidden');
-    }
-
-    async function runEasystoreSync(dryRun = false) {
-      if (isSyncingEasystore) return;
-
-      const secretInput = document.getElementById('sync-secret-input');
-      const rememberBox = document.getElementById('sync-remember-secret');
-      const secret = (secretInput?.value || '').trim();
-      if (!secret) {
-        showToast('請先輸入同步密鑰', 'warn');
-        secretInput?.focus();
-        return;
-      }
-
-      if (rememberBox?.checked) {
-        safeSetLocal('ll_sync_secret', secret);
-        document.getElementById('sync-clear-secret-btn')?.classList.remove('hidden');
-      } else {
-        safeRemoveLocal('ll_sync_secret');
-        document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
-      }
-
-      isSyncingEasystore = true;
-      syncStartTime = Date.now();
-      const resultBox = document.getElementById('sync-result-box');
-      if (resultBox) resultBox.classList.add('hidden');
-      updateSyncUiState();
-
-      const modeLabel = dryRun ? '試跑預覽' : '正式同步';
-      const updateElapsed = () => {
-        const sec = Math.floor((Date.now() - syncStartTime) / 1000);
-        const progEl = document.getElementById('sync-progress-text');
-        const badge = document.getElementById('sync-status-badge');
-        if (progEl) progEl.textContent = `正在${modeLabel}官網商品... 已過 ${sec} 秒（約需 50 秒）`;
-        if (badge) badge.textContent = `🔄 ${modeLabel}中 ${sec}s`;
-      };
-      updateElapsed();
-      clearInterval(syncTimerInterval);
-      syncTimerInterval = setInterval(updateElapsed, 1000);
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), CONFIG.SYNC_TIMEOUT_MS);
-
+    async function toggleProductPublished(id) {
+      const p = allProducts.find(x => String(x.id) === String(id));
+      if (!p) return;
+      const nextPub = !(p.published && p.enabled);
       try {
-        const res = await fetch(CONFIG.SYNC_FUNCTION_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-sync-secret': secret
-          },
-          body: JSON.stringify(dryRun ? { dry_run: true } : {}),
-          signal: controller.signal
-        });
-
-        let data = {};
-        try {
-          data = await res.json();
-        } catch (e) {
-          data = {};
+        if (!isDemoMode) {
+          const { error } = await sb.from('products')
+            .update({ published: nextPub, enabled: nextPub ? true : p.enabled, updated_at: new Date().toISOString() })
+            .eq('id', p.id);
+          if (error) throw error;
         }
-
-        if (res.status === 401) {
-          safeRemoveLocal('ll_sync_secret');
-          document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
-          renderSyncResultBox(
-            'error',
-            '🔒 同步密鑰錯誤（HTTP 401）',
-            '<div>已自動清除本機記住的錯誤密鑰，請確認密鑰後重新輸入。</div>'
-          );
-          showToast('同步密鑰錯誤，請重新輸入', 'error', 3500);
-          return;
-        }
-
-        if (!res.ok) {
-          const errMsg = data?.error || `伺服器回傳 HTTP ${res.status}`;
-          renderSyncResultBox(
-            'error',
-            `❌ 同步失敗（HTTP ${res.status}）`,
-            `<div>${escapeHtml(errMsg)}</div>`
-          );
-          showToast('官網同步失敗：' + errMsg, 'error', 4000);
-          return;
-        }
-
-        const inserts = Number(data.inserts ?? 0);
-        const updates = Number(data.updates ?? 0);
-        const durationSec = data.duration_ms != null
-          ? (Number(data.duration_ms) / 1000).toFixed(1)
-          : ((Date.now() - syncStartTime) / 1000).toFixed(1);
-        const warnings = Array.isArray(data.warnings) ? data.warnings : [];
-
-        const warningsHtml = warnings.length > 0
-          ? `<div class="mt-1 rounded-xl bg-amber-100/80 border border-amber-300 p-2.5 text-amber-900">
-               <div class="font-bold mb-1">⚠️ 注意事項（${warnings.length} 則）</div>
-               <ul class="list-disc pl-4 space-y-0.5">${warnings.map(w => `<li>${escapeHtml(typeof w === 'string' ? w : JSON.stringify(w))}</li>`).join('')}</ul>
-             </div>`
-          : '';
-
-        if (data.aborted) {
-          renderSyncResultBox(
-            'error',
-            '🛑 新增數量異常，系統已自動停止寫入',
-            `<div class="grid grid-cols-2 gap-2">
-               <div class="bg-white/80 rounded-xl p-2 border border-red-200"><div class="text-[11px] text-muted">偵測新增</div><div class="text-lg font-extrabold text-red-600">${formatNum(inserts)} 款</div></div>
-               <div class="bg-white/80 rounded-xl p-2 border border-red-200"><div class="text-[11px] text-muted">偵測更新</div><div class="text-lg font-extrabold text-ink">${formatNum(updates)} 款</div></div>
-             </div>
-             <div>新增數量超過安全上限（50 款），為保護資料已自動停寫，請檢查官網商品或通知 Muse 確認。</div>
-             ${warningsHtml}`
-          );
-          showToast('新增異常已自動停寫，請檢視同步視窗', 'error', 4500);
-          return;
-        }
-
-        const summaryHtml = `
-          <div class="grid grid-cols-2 gap-2">
-            <div class="bg-white/85 rounded-xl p-2.5 border border-line/80">
-              <div class="text-[11px] text-muted">${dryRun ? '預計新增' : '已新增'}</div>
-              <div class="text-lg font-extrabold text-terracotta">${formatNum(inserts)} 款</div>
-            </div>
-            <div class="bg-white/85 rounded-xl p-2.5 border border-line/80">
-              <div class="text-[11px] text-muted">${dryRun ? '預計更新' : '已更新'}</div>
-              <div class="text-lg font-extrabold text-ink">${formatNum(updates)} 款</div>
-            </div>
-          </div>
-          <div class="text-[11px] opacity-80">耗時 ${durationSec} 秒${dryRun ? '（試跑模式未寫入資料庫，確認沒問題可點「正式同步官網」）' : ' · 已自動刷新 POS 商品庫'}</div>
-          ${warningsHtml}`;
-
-        if (dryRun) {
-          renderSyncResultBox('preview', '🔍 試跑預覽完成（未寫入）', summaryHtml);
-          showToast(`試跑完成：預計新增 ${inserts} 款、更新 ${updates} 款`, '', 3500);
-        } else {
-          safeSetLocal('ll_last_sync_at', new Date().toISOString());
-          updateLastSyncDisplay();
-          await loadAllProducts(false);
-          renderSyncResultBox('success', '✅ 官網商品同步完成', summaryHtml);
-          showToast(`同步完成！新增 ${inserts} 款、更新 ${updates} 款`, '', 4000);
-        }
+        p.published = nextPub;
+        if (nextPub) p.enabled = true;
+        renderPosSearchResults();
+        renderProductsTable();
+        showToast(`「${p.name}」已切換為${nextPub ? '上架中' : '未上架'}`);
       } catch (err) {
-        if (err.name === 'AbortError') {
-          renderSyncResultBox(
-            'warn',
-            '⏱️ 等待逾時（超過 120 秒）',
-            '<div>同步請求已逾時中止。伺服器端可能仍在收尾，請稍後重新整理商品庫確認是否已更新。</div>'
-          );
-          showToast('同步等待逾時，請稍後確認商品庫', 'warn', 4000);
-        } else {
-          renderSyncResultBox(
-            'error',
-            '⚠️ 無法連線至同步服務',
-            `<div>${escapeHtml(err.message || '網路錯誤')}</div>
-             <div class="text-[11px] opacity-80">若剛啟用此功能，請確認 Muse 已在 easystore-sync 補上 CORS 跨網域標頭。</div>`
-          );
-          showToast('同步連線失敗：' + (err.message || '請檢查網路或 CORS'), 'error', 4000);
-        }
-      } finally {
-        clearTimeout(timeoutId);
-        clearInterval(syncTimerInterval);
-        syncTimerInterval = null;
-        isSyncingEasystore = false;
-        updateSyncUiState();
+        showToast('切換狀態失敗：' + err.message, 'error');
       }
     }
 
     // =========================================================================
-    // TAB 3: 每日營收報表、日結與作廢訂單
+    // TAB 3: 每日營收報表、日結紀錄、匯出 CSV、補印收據、作廢訂單回補庫存
     // =========================================================================
     async function loadReport() {
       const dateStr = document.getElementById('report-date').value || getLocalDateStr();
-      let orders = [];
-      let closing = null;
+      const startIso = new Date(`${dateStr}T00:00:00`).toISOString();
+      const endIso = new Date(`${dateStr}T23:59:59.999`).toISOString();
 
       try {
+        let orders = [];
+        let closing = null;
+
         if (isDemoMode) {
-          orders = demoOrders.filter(o => getLocalDateStr(new Date(o.created_at)) === dateStr);
+          orders = demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso);
           closing = demoClosings[dateStr] || null;
         } else {
-          const startIso = new Date(`${dateStr}T00:00:00`).toISOString();
-          const endIso = new Date(`${dateStr}T23:59:59.999`).toISOString();
           const { data, error } = await sb
             .from('orders')
             .select('*, order_items(*)')
@@ -3585,90 +3418,130 @@ create policy "Allow public access to promotions"
           if (error) throw error;
           orders = data || [];
 
-          const { data: cl } = await sb
+          const { data: closeData } = await sb
             .from('daily_closings')
             .select('*')
             .eq('closing_date', dateStr)
             .maybeSingle();
-          closing = cl;
+          closing = closeData || null;
         }
 
         currentReportOrders = orders;
-        let totalRev = 0, cashRev = 0, lineRev = 0, transferRev = 0;
-        for (const o of currentReportOrders) {
+
+        let totalSales = 0, cashTotal = 0, linePayTotal = 0, transferTotal = 0;
+        for (const o of orders) {
           const amt = Number(o.total) || 0;
-          totalRev += amt;
-          if (o.payment_method === 'cash') cashRev += amt;
-          else if (o.payment_method === 'line_pay') lineRev += amt;
-          else if (o.payment_method === 'transfer') transferRev += amt;
+          totalSales += amt;
+          if (o.payment_method === 'cash') cashTotal += amt;
+          else if (o.payment_method === 'line_pay') linePayTotal += amt;
+          else if (o.payment_method === 'transfer') transferTotal += amt;
         }
 
-        document.getElementById('kpi-total').textContent = `NT$ ${formatNum(totalRev)}`;
-        document.getElementById('kpi-count').textContent = `${currentReportOrders.length} 筆`;
-        document.getElementById('kpi-cash').textContent = `NT$ ${formatNum(cashRev)}`;
-        document.getElementById('kpi-linepay').textContent = `NT$ ${formatNum(lineRev)}`;
-        document.getElementById('kpi-transfer').textContent = `NT$ ${formatNum(transferRev)}`;
+        document.getElementById('kpi-total').textContent = `NT$ ${formatNum(totalSales)}`;
+        document.getElementById('kpi-count').textContent = `${orders.length} 筆`;
+        document.getElementById('kpi-cash').textContent = `NT$ ${formatNum(cashTotal)}`;
+        document.getElementById('kpi-linepay').textContent = `NT$ ${formatNum(linePayTotal)}`;
+        document.getElementById('kpi-transfer').textContent = `NT$ ${formatNum(transferTotal)}`;
 
         const banner = document.getElementById('closing-status-banner');
         banner.textContent = closing
-          ? `✅ ${dateStr} 已日結紀錄：NT$ ${formatNum(closing.total_revenue)}（${closing.transaction_count} 筆）`
-          : `尚未寫入 ${dateStr} 的日結紀錄，收店時請按「紀錄今日日結」。`;
+          ? `✅ ${dateStr} 已完成日結紀錄（紀錄總額：NT$ ${formatNum(closing.total_sales)}，共 ${closing.order_count} 筆）`
+          : `ℹ️ ${dateStr} 尚未執行日結紀錄`;
 
         const listEl = document.getElementById('report-orders-list');
-        if (currentReportOrders.length === 0) {
-          listEl.innerHTML = `<div class="py-10 text-center text-sm text-muted">當日尚無交易紀錄（可先至「結帳」分頁試結一筆）</div>`;
-        } else {
-          listEl.innerHTML = currentReportOrders.map(o => {
-            const time = new Date(o.created_at).toLocaleTimeString('zh-TW', { hour12: false });
-            const itemsHtml = (o.order_items || []).map(it =>
-              `<div class="flex justify-between text-xs text-muted py-0.5">
-                <span>${escapeHtml(it.name)} ${it.variant_name ? '(' + escapeHtml(it.variant_name) + ')' : ''} × ${it.quantity}</span>
-                <span>$${formatNum(it.subtotal)}</span>
-              </div>`
-            ).join('');
-            return `
-              <div class="p-3.5">
-                <div class="flex flex-wrap justify-between items-center gap-2 mb-1.5">
-                  <div class="flex items-center gap-2">
-                    <strong class="text-sm">${escapeHtml(o.order_number)}</strong>
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-cream text-ink">${payMethodLabel(o.payment_method)}</span>
-                    <span class="text-xs text-muted">${time}</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <strong class="text-base text-terracotta">NT$ ${formatNum(o.total)}</strong>
-                    <button type="button" onclick="reprintOrder('${o.id}')" class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">補印收據</button>
-                    <button type="button" onclick="requestVoidOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold hover:bg-red-100">作廢</button>
-                  </div>
-                </div>
-                ${itemsHtml}
-              </div>`;
-          }).join('');
+        if (orders.length === 0) {
+          listEl.innerHTML = `<div class="py-10 text-center text-muted text-sm">此日期尚無成交訂單</div>`;
+          return;
         }
+
+        listEl.innerHTML = orders.map(o => {
+          const items = o.order_items || [];
+          const itemsSummary = items.map(it =>
+            `${escapeHtml(it.name)}${it.variant_name ? ' (' + escapeHtml(it.variant_name) + ')' : ''} ×${it.quantity}`
+          ).join('、');
+          return `
+            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-cream/30">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <strong class="text-sm font-mono">${escapeHtml(o.order_number)}</strong>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-cream border border-line font-semibold">${payMethodLabel(o.payment_method)}</span>
+                  <span class="text-xs text-muted">${formatDateTime(o.created_at)}</span>
+                </div>
+                <div class="text-xs text-muted mt-1 leading-relaxed">${itemsSummary || '無明細'}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <strong class="text-base text-terracotta mr-1">NT$ ${formatNum(o.total)}</strong>
+                <button type="button" onclick="reprintOrder('${o.id}')" class="px-3 py-1.5 rounded-xl border border-line bg-white text-xs font-semibold hover:bg-cream">
+                  🖨️ 補印收據
+                </button>
+                <button type="button" onclick="requestVoidOrder('${o.id}')" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-bold text-red-600 hover:bg-red-100">
+                  作廢
+                </button>
+              </div>
+            </div>`;
+        }).join('');
       } catch (err) {
-        showToast('載入報表失敗：' + err.message, 'error');
+        console.error(err);
+        showToast('讀取報表失敗：' + err.message, 'error');
       }
     }
 
-    async function saveDailyClosing() {
-      const dateStr = document.getElementById('report-date').value || getLocalDateStr();
-      const totalRev = currentReportOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
-      const count = currentReportOrders.length;
+    async function reprintOrder(orderId) {
+      const order = currentReportOrders.find(o => String(o.id) === String(orderId));
+      if (!order) return;
+      const rawItems = order.order_items || [];
+      const normalItems = [];
+      const discountLines = [];
+      let subtotal = 0;
+      let totalDiscount = 0;
 
-      if (isDemoMode) {
-        demoClosings[dateStr] = { closing_date: dateStr, total_revenue: totalRev, transaction_count: count };
-        showToast(`已完成 ${dateStr} 日結紀錄（預覽模式）`);
-        loadReport();
-        return;
+      for (const it of rawItems) {
+        const sub = Number(it.subtotal) || 0;
+        if (it.barcode === 'PROMO' || it.barcode === 'DISCOUNT' || sub < 0) {
+          const discAmt = Math.abs(sub);
+          totalDiscount += discAmt;
+          discountLines.push({ label: it.name, amount: discAmt });
+        } else {
+          subtotal += sub;
+          normalItems.push({
+            name: it.name,
+            variant_name: it.variant_name || '',
+            price: Number(it.price) || 0,
+            quantity: Number(it.quantity) || 1,
+            subtotal: sub
+          });
+        }
       }
 
-      const { error } = await sb.from('daily_closings').upsert({
-        closing_date: dateStr,
-        total_revenue: totalRev,
-        transaction_count: count
-      }, { onConflict: 'closing_date' });
-      if (error) { showToast('日結寫入失敗：' + error.message, 'error'); return; }
-      showToast(`已完成 ${dateStr} 日結紀錄！`);
-      loadReport();
+      const payload = {
+        order_number: order.order_number,
+        created_at: order.created_at,
+        items: normalItems,
+        subtotal: subtotal || Number(order.total) || 0,
+        discount: totalDiscount,
+        discount_label: discountLines.length === 1 ? discountLines[0].label : '折扣優惠',
+        discount_lines: discountLines,
+        total: Number(order.total) || 0,
+        payment_method: order.payment_method,
+        cash_received: Number(order.total) || 0,
+        change_amount: 0,
+        logo_scale: logoScale
+      };
+
+      try {
+        if (isDemoMode) {
+          const job = { id: 'demo-reprint-' + Date.now(), job_type: 'receipt', payload, status: 'pending', created_at: new Date().toISOString() };
+          demoPrintJobs.unshift(job);
+          if (bridgeEnabled) await processBridgeJob(job);
+          else printReceiptLocally(payload);
+        } else {
+          const { error } = await sb.from('print_jobs').insert({ job_type: 'receipt', payload, status: 'pending' });
+          if (error) throw error;
+          showToast(`已送出補印任務（${order.order_number}）`);
+        }
+      } catch (err) {
+        showToast('送出補印失敗：' + err.message, 'error');
+      }
     }
 
     function requestVoidOrder(orderId) {
@@ -3676,119 +3549,126 @@ create policy "Allow public access to promotions"
       if (!order) return;
       openConfirmModal(
         '確定作廢此筆訂單？',
-        `單號：${order.order_number}\n金額：NT$ ${formatNum(order.total)}\n\n作廢後將自動加回對應商品款式的庫存，並從當日營收中移除。`,
-        () => executeVoidOrder(order),
-        '確定作廢',
+        `單號：${order.order_number}\n金額：NT$ ${formatNum(order.total)}\n\n作廢後將刪除此訂單並自動回補商品庫存。`,
+        () => voidOrder(order),
+        '確定作廢並回補庫存',
         'bg-red-500 hover:bg-red-600'
       );
     }
 
-    async function executeVoidOrder(order) {
+    async function voidOrder(order) {
       try {
-        if (isDemoMode) {
-          for (const it of (order.order_items || [])) {
-            if (!it.product_id) continue;
-            const local = allProducts.find(p => String(p.id) === String(it.product_id));
-            if (local) local.inventory = Number(local.inventory) + Number(it.quantity);
-          }
-          demoOrders = demoOrders.filter(o => String(o.id) !== String(order.id));
-        } else {
-          for (const it of (order.order_items || [])) {
-            if (!it.product_id) continue;
-            const { data: latestProd } = await sb.from('products').select('inventory').eq('id', it.product_id).maybeSingle();
-            if (latestProd) {
-              const restored = Number(latestProd.inventory) + Number(it.quantity);
-              await sb.from('products')
-                .update({ inventory: restored, updated_at: new Date().toISOString() })
-                .eq('id', it.product_id);
-              const local = allProducts.find(p => String(p.id) === String(it.product_id));
-              if (local) local.inventory = restored;
+        const items = order.order_items || [];
+        const nowIso = new Date().toISOString();
+
+        for (const it of items) {
+          if (!it.product_id) continue;
+          const prod = productIdMap.get(String(it.product_id));
+          const qty = Number(it.quantity) || 0;
+          if (prod && qty > 0) {
+            const restoredInv = Number(prod.inventory) + qty;
+            if (!isDemoMode) {
+              const { error: invErr } = await sb
+                .from('products')
+                .update({ inventory: restoredInv, updated_at: nowIso })
+                .eq('id', prod.id);
+              if (invErr) throw invErr;
             }
+            prod.inventory = restoredInv;
           }
-          const { error } = await sb.from('orders').delete().eq('id', order.id);
-          if (error) throw error;
         }
 
-        showToast(`訂單 ${order.order_number} 已作廢並回補庫存`);
-        loadReport();
+        if (isDemoMode) {
+          demoOrders = demoOrders.filter(o => String(o.id) !== String(order.id));
+        } else {
+          await sb.from('order_items').delete().eq('order_id', order.id);
+          const { error: delErr } = await sb.from('orders').delete().eq('id', order.id);
+          if (delErr) throw delErr;
+        }
+
+        showToast(`已作廢訂單 ${order.order_number} 並回補庫存`);
         renderPosSearchResults();
+        renderProductsTable();
+        await loadReport();
       } catch (err) {
-        showToast('作廢失敗：' + err.message, 'error', 4000);
+        showToast('作廢訂單失敗：' + err.message, 'error', 4000);
       }
     }
 
-    async function reprintOrder(orderId) {
-      const o = currentReportOrders.find(x => String(x.id) === String(orderId));
-      if (!o) return;
-      const normalItems = (o.order_items || []).filter(i => i.barcode !== 'DISCOUNT' && i.barcode !== 'PROMO');
-      const discItems = (o.order_items || []).filter(i => i.barcode === 'DISCOUNT' || i.barcode === 'PROMO');
-      const discountLines = discItems.map(d => ({
-        label: d.name || '折扣',
-        amount: Math.abs(Number(d.subtotal) || 0)
-      })).filter(d => d.amount > 0);
-      const discount = discountLines.reduce((s, d) => s + d.amount, 0);
-      const discountLabel = discountLines[0]?.label || '折扣';
-      const subtotal = normalItems.reduce((s, i) => s + Number(i.subtotal), 0);
-
-      const payload = {
-        order_number: o.order_number,
-        created_at: o.created_at,
-        items: normalItems,
-        subtotal,
-        discount,
-        discount_label: discountLabel,
-        discount_lines: discountLines,
-        total: Number(o.total),
-        payment_method: o.payment_method,
-        logo_scale: logoScale
-      };
-
-      if (isDemoMode) {
-        const job = { id: 'demo-job-' + Date.now(), job_type: 'receipt', payload, status: 'pending', created_at: new Date().toISOString() };
-        demoPrintJobs.unshift(job);
-        showToast(`已送出 ${o.order_number} 收據至列印佇列（預覽模式）`);
-        if (bridgeEnabled) processBridgeJob(job);
-        return;
+    async function saveDailyClosing() {
+      const dateStr = document.getElementById('report-date').value || getLocalDateStr();
+      let totalSales = 0, cashTotal = 0, linePayTotal = 0, transferTotal = 0;
+      for (const o of currentReportOrders) {
+        const amt = Number(o.total) || 0;
+        totalSales += amt;
+        if (o.payment_method === 'cash') cashTotal += amt;
+        else if (o.payment_method === 'line_pay') linePayTotal += amt;
+        else if (o.payment_method === 'transfer') transferTotal += amt;
       }
 
-      const { error } = await sb.from('print_jobs').insert({ job_type: 'receipt', payload, status: 'pending' });
-      if (error) showToast('補印送出失敗', 'error');
-      else showToast(`已送出 ${o.order_number} 收據至筆電列印`);
+      const record = {
+        closing_date: dateStr,
+        total_sales: totalSales,
+        order_count: currentReportOrders.length,
+        cash_total: cashTotal,
+        linepay_total: linePayTotal,
+        transfer_total: transferTotal
+      };
+
+      try {
+        if (isDemoMode) {
+          demoClosings[dateStr] = record;
+        } else {
+          const { error } = await sb.from('daily_closings').upsert(record, { onConflict: 'closing_date' });
+          if (error) throw error;
+        }
+        showToast(`已完成 ${dateStr} 日結紀錄`);
+        await loadReport();
+      } catch (err) {
+        showToast('儲存日結失敗：' + err.message, 'error');
+      }
     }
 
     function exportDailySalesCSV() {
       const dateStr = document.getElementById('report-date').value || getLocalDateStr();
-      const summaryMap = new Map();
+      if (currentReportOrders.length === 0) {
+        showToast('當日沒有銷售紀錄可匯出', 'warn');
+        return;
+      }
+      const rows = [['訂單編號', '成交時間', '付款方式', '商品名稱', '款式', '單價', '數量', '項目小計', '訂單總額']];
       for (const o of currentReportOrders) {
-        for (const it of (o.order_items || [])) {
-          if (it.barcode === 'DISCOUNT' || it.barcode === 'PROMO') continue;
-          const key = it.barcode || it.name;
-          if (!summaryMap.has(key)) {
-            const p = barcodeMap.get(it.barcode);
-            summaryMap.set(key, {
-              barcode: it.barcode || '',
-              sku: p ? (p.sku || '') : '',
-              name: it.name || '',
-              variant_name: it.variant_name || '',
-              qty: 0,
-              amount: 0
-            });
+        const items = o.order_items || [];
+        if (items.length === 0) {
+          rows.push([o.order_number, formatDateTime(o.created_at), payMethodLabel(o.payment_method), '', '', 0, 0, 0, o.total]);
+        } else {
+          for (const it of items) {
+            rows.push([
+              o.order_number,
+              formatDateTime(o.created_at),
+              payMethodLabel(o.payment_method),
+              it.name || '',
+              it.variant_name || '',
+              it.price ?? 0,
+              it.quantity ?? 0,
+              it.subtotal ?? 0,
+              o.total ?? 0
+            ]);
           }
-          const rec = summaryMap.get(key);
-          rec.qty += Number(it.quantity) || 0;
-          rec.amount += Number(it.subtotal) || 0;
         }
       }
-      const rows = [['日期', '條碼', 'SKU', '品名', '款式', '售出數量', '銷售金額']];
-      for (const r of summaryMap.values()) {
-        rows.push([dateStr, r.barcode, r.sku, r.name, r.variant_name, r.qty, r.amount]);
-      }
-      downloadCSV(`陸遛ㄦ文具所_當日銷售明細_${dateStr}.csv`, rows);
-      showToast('已下載當日銷售明細 CSV');
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `陸遛ㄦ文具所_銷售明細_${dateStr}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`已匯出 ${dateStr} 銷售明細 CSV`);
     }
 
     // =========================================================================
-    // TAB 4: 明細收據、Windows 橋接列印與 Brother 標籤匯出
+    // TAB 4: 列印中心、80mm 收據、Windows 筆電橋接、Brother QL-800 標籤 CSV
     // =========================================================================
     function adjustLogoScale(delta) {
       logoScale = Math.min(120, Math.max(40, logoScale + delta));
@@ -3802,137 +3682,186 @@ create policy "Allow public access to promotions"
         order_number: 'LL-PREVIEW-001',
         created_at: new Date().toISOString(),
         items: [
-          { name: 'Pentel 自動鉛筆 0.5mm', variant_name: '奶油白', price: 65, quantity: 2, subtotal: 130 },
+          { name: 'Pentel 飛龍自動鉛筆 0.5mm', variant_name: '奶油白', price: 65, quantity: 2, subtotal: 130 },
           { name: '和紙紙膠帶 15mm', variant_name: '小熊散步日常', price: 85, quantity: 1, subtotal: 85 }
         ],
         subtotal: 215,
-        discount: 15,
-        discount_label: '折扣',
-        total: 200,
+        discount: 0,
+        discount_label: '',
+        discount_lines: [],
+        total: 215,
         payment_method: 'cash',
-        cash_received: 500,
-        change_amount: 300,
+        cash_received: 300,
+        change_amount: 85,
         logo_scale: logoScale
       };
     }
 
-    function generateReceiptHTML(payload) {
-      const scale = payload.logo_scale || logoScale || 80;
-      const logoWidthMm = Math.round(44 * (scale / 100));
-      const dt = new Date(payload.created_at || Date.now()).toLocaleString('zh-TW', { hour12: false });
+    function buildReceiptHtml(payload) {
+      const scale = Number(payload.logo_scale) || logoScale || 80;
+      const logoWidthPx = Math.round(180 * (scale / 100));
       const itemsHtml = (payload.items || []).map(it => `
         <div style="margin-bottom:4px;">
           <div class="rcp-bold">${escapeHtml(it.name)}${it.variant_name ? ' (' + escapeHtml(it.variant_name) + ')' : ''}</div>
           <div class="rcp-line rcp-small">
-            <span>　$${formatNum(it.price)} × ${it.quantity}</span>
+            <span>$${formatNum(it.price)} × ${it.quantity}</span>
             <span>$${formatNum(it.subtotal)}</span>
           </div>
         </div>
       `).join('');
-      const discountHtml = (Array.isArray(payload.discount_lines) && payload.discount_lines.length > 0)
-        ? payload.discount_lines.map(d =>
-            `<div class="rcp-line rcp-small"><span>${escapeHtml(d.label || '折扣')}</span><span>-$${formatNum(d.amount)}</span></div>`
-          ).join('')
-        : (payload.discount > 0
-            ? `<div class="rcp-line rcp-small"><span>${escapeHtml(payload.discount_label || '折扣')}</span><span>-$${formatNum(payload.discount)}</span></div>`
-            : '');
-      const cashHtml = payload.payment_method === 'cash' && payload.cash_received != null
-        ? `<div class="rcp-line rcp-small"><span>收現 / 找零</span><span>$${formatNum(payload.cash_received)} / $${formatNum(payload.change_amount || 0)}</span></div>` : '';
+
+      let discHtml = '';
+      if (Array.isArray(payload.discount_lines) && payload.discount_lines.length > 0) {
+        discHtml = payload.discount_lines.map(dl => `
+          <div class="rcp-line rcp-small">
+            <span>${escapeHtml(dl.label)}</span>
+            <span>- $${formatNum(dl.amount)}</span>
+          </div>
+        `).join('');
+      } else if (Number(payload.discount) > 0) {
+        discHtml = `
+          <div class="rcp-line rcp-small">
+            <span>${escapeHtml(payload.discount_label || '折扣')}</span>
+            <span>- $${formatNum(payload.discount)}</span>
+          </div>
+        `;
+      }
+
+      const cashHtml = payload.payment_method === 'cash' ? `
+        <div class="rcp-line rcp-small"><span>收現</span><span>NT$ ${formatNum(payload.cash_received)}</span></div>
+        <div class="rcp-line rcp-small"><span>找零</span><span>NT$ ${formatNum(payload.change_amount)}</span></div>
+      ` : '';
 
       return `
         <div class="rcp-center">
-          <img class="rcp-logo" src="${CONFIG.STORE.logoPath}" style="width:${logoWidthMm}mm; max-width:100%;" onerror="this.onerror=null; this.src='${FALLBACK_LOGO_SVG}';" alt="logo" />
-          <div class="rcp-bold" style="font-size:15px; letter-spacing:1px;">✦ ${CONFIG.STORE.name} ✦</div>
-          <div class="rcp-small">${CONFIG.STORE.address}</div>
-          <div class="rcp-small">${CONFIG.STORE.hours1}</div>
-          <div class="rcp-small">${CONFIG.STORE.hours2}</div>
-          <div class="rcp-small">IG ${CONFIG.STORE.ig}</div>
+          <img src="${CONFIG.STORE.logoPath}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}';"
+            alt="${escapeHtml(CONFIG.STORE.name)}" class="rcp-logo" style="width:${logoWidthPx}px;height:auto;" />
+          <div class="rcp-bold" style="font-size:14px;">${escapeHtml(CONFIG.STORE.name)}</div>
+          <div class="rcp-small">IG: ${escapeHtml(CONFIG.STORE.ig)}</div>
+          <div class="rcp-small">${escapeHtml(CONFIG.STORE.address)}</div>
+          <div class="rcp-small">${escapeHtml(CONFIG.STORE.hours1)}｜${escapeHtml(CONFIG.STORE.hours2)}</div>
         </div>
-        <div class="rcp-divider">✿ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈ ✿</div>
-        <div class="rcp-small">單號：${escapeHtml(payload.order_number || '')}</div>
-        <div class="rcp-small" style="margin-bottom:6px;">時間：${dt}</div>
-        <div style="border-top:1px dashed #000; padding-top:6px; margin-bottom:6px;">${itemsHtml}</div>
-        <div style="border-top:1px dashed #000; padding-top:6px;">
-          <div class="rcp-line rcp-small"><span>小計</span><span>$${formatNum(payload.subtotal ?? payload.total)}</span></div>
-          ${discountHtml}
-          <div class="rcp-line rcp-bold" style="font-size:15px; margin:4px 0;">
-            <span>合計</span><span>NT$ ${formatNum(payload.total)}</span>
-          </div>
-          <div class="rcp-line rcp-small"><span>付款方式</span><span>${payMethodLabel(payload.payment_method)}</span></div>
-          ${cashHtml}
+        <div class="rcp-divider">--------------------------------</div>
+        <div class="rcp-small">單號：${escapeHtml(payload.order_number)}</div>
+        <div class="rcp-small">時間：${formatDateTime(payload.created_at)}</div>
+        <div class="rcp-divider">--------------------------------</div>
+        ${itemsHtml}
+        <div class="rcp-divider">--------------------------------</div>
+        <div class="rcp-line rcp-small"><span>小計</span><span>NT$ ${formatNum(payload.subtotal)}</span></div>
+        ${discHtml}
+        <div class="rcp-line rcp-bold" style="font-size:14px;margin-top:3px;">
+          <span>總計</span>
+          <span>NT$ ${formatNum(payload.total)}</span>
         </div>
-        <div class="rcp-divider">✿ ┈┈┈┈┈┈┈┈┈┈┈┈┈┈ ✿</div>
-        <div class="rcp-center rcp-bold" style="font-size:13px; margin-top:4px;">♡ ${CONFIG.STORE.thanks} ♡</div>
+        <div class="rcp-line rcp-small" style="margin-top:3px;">
+          <span>付款方式</span>
+          <span>${payMethodLabel(payload.payment_method)}</span>
+        </div>
+        ${cashHtml}
+        <div class="rcp-divider">--------------------------------</div>
+        <div class="rcp-center rcp-bold" style="margin-top:4px;">${escapeHtml(CONFIG.STORE.thanks)} ✿</div>
       `;
     }
 
     function renderReceiptPreview() {
-      document.getElementById('receipt-preview').innerHTML = generateReceiptHTML(buildSampleReceiptPayload());
+      const el = document.getElementById('receipt-preview');
+      if (el) el.innerHTML = buildReceiptHtml(buildSampleReceiptPayload());
     }
 
     function printReceiptLocally(payload) {
-      document.getElementById('print-area').innerHTML = generateReceiptHTML(payload);
-      setTimeout(() => window.print(), 120);
+      const area = document.getElementById('print-area');
+      if (!area) return;
+      area.innerHTML = buildReceiptHtml(payload);
+      window.print();
     }
 
     async function sendTestReceiptJob() {
       const payload = buildSampleReceiptPayload();
-      if (isDemoMode) {
-        const job = { id: 'demo-job-' + Date.now(), job_type: 'receipt', payload, status: 'pending', created_at: new Date().toISOString() };
-        demoPrintJobs.unshift(job);
-        showToast('已送出測試收據至佇列（預覽模式）');
-        loadPrintJobs();
-        if (bridgeEnabled) processBridgeJob(job);
-        return;
+      try {
+        if (isDemoMode) {
+          const job = { id: 'demo-test-' + Date.now(), job_type: 'receipt', payload, status: 'pending', created_at: new Date().toISOString() };
+          demoPrintJobs.unshift(job);
+          if (bridgeEnabled) await processBridgeJob(job);
+          await loadPrintJobs();
+          showToast('已送出測試收據（展示模式）');
+        } else {
+          const { error } = await sb.from('print_jobs').insert({ job_type: 'receipt', payload, status: 'pending' });
+          if (error) throw error;
+          await loadPrintJobs();
+          showToast('已送出測試收據至筆電列印佇列');
+        }
+      } catch (err) {
+        showToast('送出測試收據失敗：' + err.message, 'error');
       }
-      const { error } = await sb.from('print_jobs').insert({ job_type: 'receipt', payload, status: 'pending' });
-      if (error) showToast('送出測試收據失敗', 'error');
-      else { showToast('已送出測試收據至 print_jobs 佇列'); loadPrintJobs(); }
     }
 
     function toggleBridgeMode() {
       bridgeEnabled = !bridgeEnabled;
       const btn = document.getElementById('bridge-toggle-btn');
       const badge = document.getElementById('bridge-badge');
-
       if (bridgeEnabled) {
-        btn.textContent = '停用筆電列印橋接';
+        btn.textContent = '⏹ 停止筆電列印橋接';
         btn.className = 'px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600';
         badge.classList.remove('hidden');
-        showToast('已啟用筆電列印橋接，正在監聽新收據任務...');
-
-        if (!isDemoMode && sb) {
-          bridgeChannel = sb.channel('pos-print-jobs')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'print_jobs' }, (payload) => {
-              if (payload.new && payload.new.status === 'pending' && payload.new.job_type === 'receipt') {
-                processBridgeJob(payload.new);
-              }
-            })
-            .subscribe();
-          checkPendingBridgeJobs();
-          bridgePollTimer = setInterval(checkPendingBridgeJobs, 5000);
-        }
+        startBridgeRealtime();
+        showToast('已啟用筆電自動列印橋接模式');
       } else {
         btn.textContent = '啟用筆電列印橋接';
         btn.className = 'px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90';
         badge.classList.add('hidden');
-        if (bridgeChannel && sb) { sb.removeChannel(bridgeChannel); bridgeChannel = null; }
-        if (bridgePollTimer) { clearInterval(bridgePollTimer); bridgePollTimer = null; }
-        showToast('已停用筆電列印橋接');
+        stopBridgeRealtime();
+        showToast('已停止筆電列印橋接');
       }
     }
 
-    async function checkPendingBridgeJobs() {
-      if (!bridgeEnabled || isPrintingBridge || isDemoMode || !sb) return;
-      const { data } = await sb
-        .from('print_jobs')
-        .select('*')
-        .eq('status', 'pending')
-        .eq('job_type', 'receipt')
-        .order('created_at', { ascending: true })
-        .limit(5);
-      if (data && data.length > 0) {
-        for (const job of data) await processBridgeJob(job);
+    function startBridgeRealtime() {
+      stopBridgeRealtime();
+      if (!isDemoMode && sb) {
+        bridgeChannel = sb
+          .channel('pos-print-jobs')
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'print_jobs' }, (payload) => {
+            if (payload.new && payload.new.status === 'pending') {
+              processBridgeJob(payload.new);
+            }
+          })
+          .subscribe();
+      }
+      bridgePollTimer = setInterval(() => {
+        pollPendingPrintJobs();
+      }, 4000);
+      pollPendingPrintJobs();
+    }
+
+    function stopBridgeRealtime() {
+      if (bridgeChannel && sb) {
+        sb.removeChannel(bridgeChannel);
+        bridgeChannel = null;
+      }
+      if (bridgePollTimer) {
+        clearInterval(bridgePollTimer);
+        bridgePollTimer = null;
+      }
+    }
+
+    async function pollPendingPrintJobs() {
+      if (!bridgeEnabled || isPrintingBridge) return;
+      try {
+        if (isDemoMode) {
+          const pending = demoPrintJobs.filter(j => j.status === 'pending');
+          for (const j of pending) await processBridgeJob(j);
+        } else if (sb) {
+          const { data } = await sb
+            .from('print_jobs')
+            .select('*')
+            .eq('status', 'pending')
+            .order('created_at', { ascending: true })
+            .limit(5);
+          if (data && data.length > 0) {
+            for (const j of data) await processBridgeJob(j);
+          }
+        }
+      } catch (err) {
+        console.error('Poll print jobs failed:', err);
       }
     }
 
@@ -3940,212 +3869,464 @@ create policy "Allow public access to promotions"
       if (isPrintingBridge) return;
       isPrintingBridge = true;
       try {
-        if (isDemoMode) {
-          job.status = 'printed';
-          printReceiptLocally(job.payload);
-          loadPrintJobs();
+        if (!isDemoMode && sb) {
+          await sb.from('print_jobs').update({ status: 'printed', printed_at: new Date().toISOString() }).eq('id', job.id);
         } else {
-          const { error } = await sb.from('print_jobs')
-            .update({ status: 'printed', processed_at: new Date().toISOString() })
-            .eq('id', job.id)
-            .eq('status', 'pending');
-          if (!error) {
-            printReceiptLocally(job.payload);
-            loadPrintJobs();
-          }
+          job.status = 'printed';
         }
+        printReceiptLocally(job.payload);
+        await loadPrintJobs();
       } finally {
         setTimeout(() => { isPrintingBridge = false; }, 1200);
       }
     }
 
     async function loadPrintJobs() {
-      let data = [];
-      if (isDemoMode) {
-        data = demoPrintJobs.slice(0, 10);
-      } else if (sb) {
-        const res = await sb.from('print_jobs').select('*').order('created_at', { ascending: false }).limit(10);
-        data = res.data || [];
+      const listEl = document.getElementById('print-jobs-list');
+      if (!listEl) return;
+      try {
+        let jobs = [];
+        if (isDemoMode) {
+          jobs = demoPrintJobs.slice(0, 15);
+        } else if (sb) {
+          const { data } = await sb
+            .from('print_jobs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(15);
+          jobs = data || [];
+        }
+        if (jobs.length === 0) {
+          listEl.innerHTML = `<div class="py-4 text-center text-muted">尚無列印紀錄</div>`;
+          return;
+        }
+        listEl.innerHTML = jobs.map(j => `
+          <div class="py-1.5 flex items-center justify-between gap-2">
+            <div>
+              <span class="font-mono font-bold">${escapeHtml(j.payload?.order_number || j.job_type)}</span>
+              <span class="text-muted ml-2">${formatDateTime(j.created_at)}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-bold ${j.status === 'printed' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+              ${j.status === 'printed' ? '已列印' : '待列印'}
+            </span>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error(err);
       }
+    }
 
-      const el = document.getElementById('print-jobs-list');
-      if (!data || data.length === 0) {
-        el.innerHTML = `<div class="py-3 text-muted">尚無列印紀錄</div>`;
+    function renderLabelSearch() {
+      const q = (document.getElementById('label-search')?.value || '').trim();
+      const resEl = document.getElementById('label-search-results');
+      if (!resEl) return;
+      if (!q) {
+        resEl.innerHTML = '';
         return;
       }
-      el.innerHTML = data.map((j, idx) => {
-        const t = new Date(j.created_at).toLocaleTimeString('zh-TW', { hour12: false });
-        const statusBadge = j.status === 'printed'
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">已列印</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-bold">待列印</span>';
-        return `
-          <div class="flex justify-between items-center py-2">
-            <span>${t} · ${escapeHtml(j.payload?.order_number || j.job_type)} ${statusBadge}</span>
-            <button type="button" onclick="reprintJobByIndex(${idx})" class="px-2.5 py-1 rounded-lg border border-line bg-white font-semibold hover:bg-cream">本機重印</button>
-          </div>`;
-      }).join('');
-      window._recentPrintJobs = data;
+      const matches = filterPosProducts(q).slice(0, 12);
+      if (matches.length === 0) {
+        resEl.innerHTML = `<div class="py-2 text-xs text-muted">找不到符合「${escapeHtml(q)}」的商品</div>`;
+        return;
+      }
+      resEl.innerHTML = matches.map(p => `
+        <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex-1">
+            <span class="font-mono text-muted mr-1.5">${escapeHtml(p.barcode)}</span>
+            <strong class="text-ink">${escapeHtml(p.name)}</strong>
+            ${p.variant_name ? `<span class="text-muted ml-1">(${escapeHtml(p.variant_name)})</span>` : ''}
+          </div>
+          <button type="button" onclick="addProductToLabelQueue('${p.id}')" class="px-2.5 py-1 rounded-lg bg-terracotta text-white font-bold shrink-0">
+            ＋ 加入
+          </button>
+        </div>
+      `).join('');
     }
 
-    function reprintJobByIndex(idx) {
-      const job = (window._recentPrintJobs || [])[idx];
-      if (job && job.payload) printReceiptLocally(job.payload);
-    }
-
-    // Brother QL-800 標籤 CSV 批次匯出
-    function renderLabelSearch() {
-      const q = (document.getElementById('label-search').value || '').trim().toLowerCase();
-      const el = document.getElementById('label-search-results');
-      if (!q) { el.innerHTML = ''; return; }
-      const matches = allProducts.filter(p =>
-        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
-        (p.name && p.name.toLowerCase().includes(q)) ||
-        (p.variant_name && p.variant_name.toLowerCase().includes(q))
-      ).slice(0, 12);
-      el.innerHTML = matches.map(p => `
-        <div class="flex justify-between items-center py-1.5 px-1 text-xs">
-          <span>${escapeHtml(p.name)} ${p.variant_name ? '(' + escapeHtml(p.variant_name) + ')' : ''} · <code class="bg-cream px-1 rounded">${escapeHtml(p.barcode)}</code></span>
-          <button type="button" onclick="addToLabelQueue('${p.id}')" class="px-2.5 py-1 rounded-lg border border-line bg-white font-bold hover:bg-cream">＋ 加入</button>
-        </div>`).join('');
-    }
-
-    function addToLabelQueue(id) {
-      const p = allProducts.find(x => String(x.id) === String(id));
+    function addProductToLabelQueue(productId) {
+      const p = productIdMap.get(String(productId)) || allProducts.find(x => String(x.id) === String(productId));
       if (!p) return;
-      const exist = labelQueue.find(x => String(x.product.id) === String(id));
-      if (exist) exist.copies += 1;
-      else labelQueue.push({ product: p, copies: 1 });
+      const existing = labelQueue.find(x => String(x.product.id) === String(p.id));
+      if (existing) existing.qty += 1;
+      else labelQueue.push({ product: p, qty: 1 });
+      renderLabelQueue();
+      showToast(`已加入標籤清單：${p.name}`);
+    }
+
+    function updateLabelQty(idx, delta) {
+      if (!labelQueue[idx]) return;
+      labelQueue[idx].qty += delta;
+      if (labelQueue[idx].qty <= 0) labelQueue.splice(idx, 1);
       renderLabelQueue();
     }
 
     function renderLabelQueue() {
-      const totalCopies = labelQueue.reduce((s, x) => s + x.copies, 0);
-      document.getElementById('label-queue-count').textContent = totalCopies;
-      const el = document.getElementById('label-queue-list');
+      const listEl = document.getElementById('label-queue-list');
+      const countEl = document.getElementById('label-queue-count');
+      if (!listEl || !countEl) return;
+      const totalLabels = labelQueue.reduce((s, x) => s + x.qty, 0);
+      countEl.textContent = String(totalLabels);
+
       if (labelQueue.length === 0) {
-        el.innerHTML = `<div class="py-3 text-muted">尚未加入任何標籤商品</div>`;
+        listEl.innerHTML = `<div class="py-4 text-center text-muted">尚未加入任何待印標籤</div>`;
         return;
       }
-      el.innerHTML = labelQueue.map((item, idx) => `
-        <div class="flex justify-between items-center py-1.5">
-          <span>${escapeHtml(item.product.name)} (${escapeHtml(item.product.barcode)})</span>
-          <div class="flex items-center gap-1.5">
-            <input type="number" min="1" value="${item.copies}"
-              onchange="labelQueue[${idx}].copies = Math.max(1, Number(this.value)||1); renderLabelQueue();"
-              class="w-14 px-1.5 py-0.5 text-center border border-line rounded-lg" />
-            <span>張</span>
-            <button type="button" onclick="labelQueue.splice(${idx},1); renderLabelQueue();" class="px-2 py-0.5 rounded border border-line text-red-500">✕</button>
+      listEl.innerHTML = labelQueue.map((item, idx) => `
+        <div class="py-1.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1 truncate">
+            <span class="font-mono text-muted mr-1">${escapeHtml(item.product.barcode)}</span>
+            <strong>${escapeHtml(item.product.name)}</strong>
+            ${item.product.variant_name ? `<span class="text-muted"> (${escapeHtml(item.product.variant_name)})</span>` : ''}
           </div>
-        </div>`).join('');
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="updateLabelQty(${idx}, -1)" class="w-6 h-6 rounded border border-line bg-cream font-bold">－</button>
+            <span class="w-6 text-center font-bold">${item.qty}</span>
+            <button type="button" onclick="updateLabelQty(${idx}, 1)" class="w-6 h-6 rounded border border-line bg-cream font-bold">＋</button>
+          </div>
+        </div>
+      `).join('');
     }
 
     function exportBrotherCSV() {
-      if (labelQueue.length === 0) { showToast('請先加入要印標籤的商品', 'warn'); return; }
-      const rows = [['barcode', 'name', 'variant_name', 'price', 'price_label', 'sku']];
+      if (labelQueue.length === 0) {
+        showToast('待印清單是空的', 'warn');
+        return;
+      }
+      const rows = [['barcode', 'name', 'variant', 'price']];
       for (const item of labelQueue) {
-        const p = item.product;
-        for (let i = 0; i < item.copies; i++) {
-          rows.push([p.barcode, p.name, p.variant_name || '', p.price, `NT$${formatNum(p.price)}`, p.sku || '']);
+        for (let i = 0; i < item.qty; i++) {
+          rows.push([
+            item.product.barcode || '',
+            item.product.name || '',
+            item.product.variant_name || '',
+            `NT$ ${formatNum(item.product.price)}`
+          ]);
         }
       }
-      downloadCSV(`Brother_QL800_標籤_${getLocalDateStr()}.csv`, rows);
-      showToast('已匯出 Brother P-touch Editor 專用 CSV');
+      const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Brother_QL800_標籤_${getLocalDateStr()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出 Brother P-touch 標籤 CSV');
     }
 
     // =========================================================================
-    // Modal & 工具函式
+    // 官網商品手動同步（EasyStore Edge Function）
+    // =========================================================================
+    function openSyncModal() {
+      const savedSecret = safeGetLocal('ll_sync_secret', '');
+      const secretInput = document.getElementById('sync-secret-input');
+      const clearBtn = document.getElementById('sync-clear-secret-btn');
+      const lastTimeEl = document.getElementById('sync-last-time');
+
+      if (secretInput) secretInput.value = savedSecret;
+      if (clearBtn) clearBtn.classList.toggle('hidden', !savedSecret);
+
+      const lastSync = safeGetLocal('ll_last_sync_at', '');
+      if (lastTimeEl) {
+        lastTimeEl.textContent = lastSync
+          ? `上次正式同步時間：${formatDateTime(lastSync)}`
+          : '尚未在本裝置執行過手動同步';
+      }
+
+      if (!isSyncingEasystore) {
+        document.getElementById('sync-progress-box').classList.add('hidden');
+      }
+      openModal('sync-modal');
+    }
+
+    function clearSavedSyncSecret() {
+      safeRemoveLocal('ll_sync_secret');
+      const secretInput = document.getElementById('sync-secret-input');
+      const clearBtn = document.getElementById('sync-clear-secret-btn');
+      if (secretInput) secretInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      showToast('已清除本機記住的同步密鑰');
+    }
+
+    function updateSyncElapsedUI() {
+      const sec = Math.max(0, Math.floor((Date.now() - syncStartTime) / 1000));
+      const progText = document.getElementById('sync-progress-text');
+      const badge = document.getElementById('sync-status-badge');
+      if (progText) progText.textContent = `正在同步官網商品... 已過 ${sec} 秒（約需 50 秒）`;
+      if (badge) badge.textContent = `🔄 同步中 ${sec}s`;
+    }
+
+    async function runEasystoreSync(dryRun = false) {
+      if (isSyncingEasystore) return;
+
+      const secretInput = document.getElementById('sync-secret-input');
+      const rememberChk = document.getElementById('sync-remember-secret');
+      const secret = (secretInput?.value || '').trim();
+      if (!secret) {
+        showToast('請先輸入同步密鑰（x-sync-secret）', 'warn');
+        secretInput?.focus();
+        return;
+      }
+
+      if (rememberChk?.checked) {
+        safeSetLocal('ll_sync_secret', secret);
+        document.getElementById('sync-clear-secret-btn')?.classList.remove('hidden');
+      } else {
+        safeRemoveLocal('ll_sync_secret');
+        document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
+      }
+
+      isSyncingEasystore = true;
+      syncStartTime = Date.now();
+
+      const dryBtn = document.getElementById('sync-dry-btn');
+      const runBtn = document.getElementById('sync-run-btn');
+      const closeBtn = document.getElementById('sync-close-btn');
+      const progBox = document.getElementById('sync-progress-box');
+      const resBox = document.getElementById('sync-result-box');
+      const badge = document.getElementById('sync-status-badge');
+
+      dryBtn.disabled = true;
+      runBtn.disabled = true;
+      closeBtn.textContent = '背景執行';
+      progBox.classList.remove('hidden');
+      resBox.classList.add('hidden');
+      badge.classList.remove('hidden');
+      updateSyncElapsedUI();
+      syncTimerInterval = setInterval(updateSyncElapsedUI, 1000);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), CONFIG.SYNC_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(CONFIG.SYNC_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-sync-secret': secret
+          },
+          body: JSON.stringify({ dry_run: dryRun }),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeoutId);
+        const elapsedSec = Math.round((Date.now() - syncStartTime) / 1000);
+
+        if (res.status === 401) {
+          safeRemoveLocal('ll_sync_secret');
+          document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
+          resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
+          resBox.innerHTML = `<div class="font-bold">❌ 同步密鑰錯誤（HTTP 401）</div><div>請確認密鑰是否正確後再試一次。</div>`;
+          resBox.classList.remove('hidden');
+          showToast('同步密鑰錯誤，請重新輸入', 'error');
+          return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const errMsg = data.error || data.message || `HTTP ${res.status}`;
+          resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
+          resBox.innerHTML = `<div class="font-bold">❌ 同步失敗</div><div>${escapeHtml(errMsg)}</div>`;
+          resBox.classList.remove('hidden');
+          showToast('同步官網失敗：' + errMsg, 'error', 4000);
+          return;
+        }
+
+        const inserts = Number(data.inserts ?? data.inserted ?? 0);
+        const updates = Number(data.updates ?? data.updated ?? 0);
+        const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+        const aborted = Boolean(data.aborted);
+
+        const warningsHtml = warnings.length > 0
+          ? `<div class="mt-1.5 pt-1.5 border-t border-amber-200/80 text-amber-900">
+               <div class="font-bold mb-0.5">⚠️ 注意事項（${warnings.length} 筆）：</div>
+               <ul class="list-disc pl-4 space-y-0.5 max-h-28 overflow-y-auto">
+                 ${warnings.map(w => `<li>${escapeHtml(typeof w === 'string' ? w : JSON.stringify(w))}</li>`).join('')}
+               </ul>
+             </div>`
+          : '';
+
+        if (aborted) {
+          resBox.className = 'rounded-2xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-900 leading-relaxed flex flex-col gap-1';
+          resBox.innerHTML = `
+            <div class="font-bold text-red-700">🛑 系統已自動停止寫入（異常保護）</div>
+            <div>預計新增 <strong>${inserts}</strong> 款、更新 <strong>${updates}</strong> 款（耗時 ${elapsedSec} 秒）。請檢查官網資料或通知 Muse。</div>
+            ${warningsHtml}
+          `;
+          resBox.classList.remove('hidden');
+          showToast('官網同步觸發異常保護，已停止寫入', 'error', 4500);
+          return;
+        }
+
+        if (dryRun) {
+          resBox.className = 'rounded-2xl border border-sky-200 bg-sky-50/80 p-3.5 text-xs text-sky-950 leading-relaxed flex flex-col gap-1';
+          resBox.innerHTML = `
+            <div class="font-bold text-sky-800">🔍 試跑預覽完成（未寫入資料庫，耗時 ${elapsedSec} 秒）</div>
+            <div>預計新增 <strong>${inserts}</strong> 款、預計更新 <strong>${updates}</strong> 款。</div>
+            ${warningsHtml}
+          `;
+          resBox.classList.remove('hidden');
+          showToast(`試跑預覽完成：預計新增 ${inserts} 款、更新 ${updates} 款`);
+        } else {
+          const nowIso = new Date().toISOString();
+          safeSetLocal('ll_last_sync_at', nowIso);
+          document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}`;
+          await loadAllProducts(false);
+
+          resBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-xs text-emerald-950 leading-relaxed flex flex-col gap-1';
+          resBox.innerHTML = `
+            <div class="font-bold text-emerald-800">✅ 官網商品同步完成（耗時 ${elapsedSec} 秒）</div>
+            <div>已新增 <strong>${inserts}</strong> 款、更新 <strong>${updates}</strong> 款，POS 商品庫已同步更新。</div>
+            ${warningsHtml}
+          `;
+          resBox.classList.remove('hidden');
+          showToast(`官網同步完成！新增 ${inserts} 款、更新 ${updates} 款`);
+        }
+      } catch (err) {
+        clearTimeout(timeoutId);
+        const isAbort = err && err.name === 'AbortError';
+        const msg = isAbort ? '等待超過 120 秒逾時，請稍後重新整理商品庫確認是否已寫入。' : (err?.message || '網路連線異常');
+        resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
+        resBox.innerHTML = `<div class="font-bold">❌ ${isAbort ? '同步等待逾時' : '連線失敗'}</div><div>${escapeHtml(msg)}</div>`;
+        resBox.classList.remove('hidden');
+        showToast(msg, 'error', 4500);
+      } finally {
+        isSyncingEasystore = false;
+        if (syncTimerInterval) {
+          clearInterval(syncTimerInterval);
+          syncTimerInterval = null;
+        }
+        dryBtn.disabled = false;
+        runBtn.disabled = false;
+        closeBtn.textContent = '✕';
+        progBox.classList.add('hidden');
+        badge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 通用 Modal 彈窗與格式化工具函式
     // =========================================================================
     function openModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.remove('hidden');
       el.classList.add('flex');
     }
+
     function closeModal(id) {
       const el = document.getElementById(id);
+      if (!el) return;
       el.classList.add('hidden');
       el.classList.remove('flex');
     }
 
-    function openPriceModal(title, desc, initVal, cb) {
+    function openPriceModal(title, desc, defaultVal, callback) {
       document.getElementById('price-modal-title').textContent = title;
       document.getElementById('price-modal-desc').textContent = desc;
       const inp = document.getElementById('price-modal-input');
-      inp.value = initVal;
-      priceModalCallback = cb;
+      inp.value = defaultVal === '' ? '' : String(defaultVal);
+      priceModalCallback = callback;
       openModal('price-modal');
-      setTimeout(() => { inp.focus(); inp.select(); }, 80);
-    }
-    function confirmPriceModal() {
-      const val = Math.max(0, Number(document.getElementById('price-modal-input').value) || 0);
-      closeModal('price-modal');
-      if (priceModalCallback) priceModalCallback(val);
+      setTimeout(() => { inp.focus(); inp.select(); }, 60);
     }
 
-    function openConfirmModal(title, msg, cb, okText = '確定', okClass = 'bg-red-500 hover:bg-red-600') {
-      const titleEl = document.getElementById('confirm-modal-title');
-      titleEl.textContent = title;
-      titleEl.className = okClass.includes('red') ? 'font-bold text-base text-red-600' : 'font-bold text-base text-ink';
+    function confirmPriceModal() {
+      const val = Number(document.getElementById('price-modal-input').value);
+      if (Number.isNaN(val) || val < 0) {
+        showToast('請輸入正確的金額', 'warn');
+        return;
+      }
+      const cb = priceModalCallback;
+      priceModalCallback = null;
+      closeModal('price-modal');
+      if (typeof cb === 'function') cb(Math.round(val));
+    }
+
+    function openConfirmModal(title, msg, onConfirm, okLabel = '確定', okBtnClass = 'bg-red-500 hover:bg-red-600') {
+      document.getElementById('confirm-modal-title').textContent = title;
       document.getElementById('confirm-modal-msg').textContent = msg;
-      confirmModalCallback = cb;
       const okBtn = document.getElementById('confirm-modal-ok');
-      okBtn.textContent = okText;
-      okBtn.className = `px-4 py-2 rounded-xl text-white text-sm font-bold ${okClass}`;
-      okBtn.onclick = () => {
+      okBtn.textContent = okLabel;
+      okBtn.className = `px-4 py-2 rounded-xl text-white text-sm font-bold ${okBtnClass}`;
+      confirmModalCallback = onConfirm;
+      okBtn.onclick = async () => {
+        const cb = confirmModalCallback;
+        confirmModalCallback = null;
         closeModal('confirm-modal');
-        if (confirmModalCallback) confirmModalCallback();
+        if (typeof cb === 'function') await cb();
       };
       openModal('confirm-modal');
     }
 
-    function generateOrderNumber() {
-      const now = new Date();
-      const d = getLocalDateStr(now).replace(/-/g, '');
-      const t = now.toTimeString().slice(0, 8).replace(/:/g, '');
-      const r = String(Math.floor(Math.random() * 900) + 100);
-      return `LL-${d}-${t}-${r}`;
-    }
-    function getLocalDateStr(d = new Date()) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function payMethodLabel(m) {
-      return { cash: '現金', line_pay: 'LINE Pay', transfer: '轉帳' }[m] || m || '現金';
-    }
-    function formatNum(n) { return Number(n || 0).toLocaleString('zh-TW'); }
-    function escapeHtml(s) {
-      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-    function downloadCSV(filename, rows) {
-      const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = filename; a.click();
-      URL.revokeObjectURL(url);
-    }
-
     let toastTimer = null;
-    function showToast(msg, type = '', duration = 2600) {
+    function showToast(msg, type = 'info', duration = 2600) {
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = msg;
-      el.className = 'fixed top-20 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full text-sm font-bold text-white shadow-lg z-50 transition-opacity duration-200 max-w-[90vw] text-center opacity-100 ' +
-        (type === 'error' ? 'bg-red-500' : type === 'warn' ? 'bg-amber-500' : 'bg-ink');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0', 'pointer-events-none'); }, duration);
+      const bg = type === 'error' ? 'bg-red-600' : (type === 'warn' ? 'bg-amber-700' : 'bg-ink');
+      el.className = `fixed top-20 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full text-sm font-bold text-white ${bg} shadow-lg z-50 transition-opacity duration-200 max-w-[90vw] text-center opacity-100`;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, duration);
     }
 
-    // 啟動檢查：未設定 PIN 碼時直接進入系統不鎖定
-    initStoreLogos();
-    updatePinButtons();
-    const initialPin = getEffectivePin();
-    if (!getEffectiveAnonKey() && initialPin) {
-      document.getElementById('pin-demo-hint').classList.remove('hidden');
+    function generateOrderNumber() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const ymd = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+      const hms = `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+      const rnd = Math.floor(100 + Math.random() * 900);
+      return `LL-${ymd}-${hms}-${rnd}`;
     }
-    if (!initialPin || safeGetSession('ll_pos_unlocked') === '1') {
-      document.getElementById('pin-screen').style.display = 'none';
-      initApp();
-    } else {
-      document.getElementById('pin-screen').style.display = 'flex';
+
+    function payMethodLabel(method) {
+      if (method === 'cash') return '💵 現金';
+      if (method === 'line_pay') return '💚 LINE Pay';
+      if (method === 'transfer') return '🏦 轉帳';
+      return method || '其他';
     }
+
+    function formatNum(num) {
+      return (Number(num) || 0).toLocaleString('zh-TW');
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getLocalDateStr(d = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 啟動檢查：初始化店徽與 PIN 碼狀態
+    window.addEventListener('DOMContentLoaded', () => {
+      initStoreLogos();
+      updatePinButtons();
+      const effectivePin = getEffectivePin();
+      const unlocked = safeGetSession('ll_pos_unlocked', '') === '1';
+      if (effectivePin && !unlocked) {
+        document.getElementById('pin-screen').style.display = 'flex';
+      } else {
+        initApp();
+      }
+    });
   </script>
 </body>
 </html>
