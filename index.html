@@ -154,6 +154,9 @@
       <button type="button" id="db-status-btn" onclick="openConnectionModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:opacity-80 transition cursor-pointer">
         載入中...
       </button>
+      <button type="button" id="sync-status-badge" onclick="openSyncModal()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 transition cursor-pointer">
+        🔄 同步中 0s
+      </button>
       <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700">🖨️ 橋接中</span>
       <button type="button" id="pin-lock-btn" onclick="lockPos()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔒 鎖定</button>
       <button type="button" id="pin-config-btn" onclick="openPinSettingsModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔓 設定 PIN</button>
@@ -283,37 +286,39 @@
           <!-- 付款方式 -->
           <div class="grid grid-cols-3 gap-2">
             <button type="button" class="pay-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition" data-pay="cash" onclick="selectPayMethod('cash')">💵 現金</button>
-            <button type="button" class="pay-btn py-2.5 rounded-xl border-2 border-line bg-white text-ink text-sm font-bold transition" data-pay="line_pay" onclick="selectPayMethod('line_pay')">💚 LINE Pay</button>
+            <button type="button" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-[#00B900] bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center shadow-sm" data-pay="line_pay" onclick="selectPayMethod('line_pay')">
+              <span class="inline-flex items-baseline gap-1 bg-white text-[#00B900] px-2.5 py-0.5 rounded-full leading-none shadow-xs">
+                <span class="font-black tracking-tight text-xs sm:text-sm">LINE</span>
+                <span class="font-semibold tracking-tight text-xs sm:text-sm">Pay</span>
+              </span>
+            </button>
             <button type="button" class="pay-btn py-2.5 rounded-xl border-2 border-line bg-white text-ink text-sm font-bold transition" data-pay="transfer" onclick="selectPayMethod('transfer')">🏦 轉帳</button>
           </div>
 
           <!-- 現金收現與找零 -->
           <div id="cash-panel" class="bg-white border border-line rounded-xl p-2.5 flex flex-col gap-2">
             <div class="flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
-              <div class="flex items-center gap-2 min-w-0 flex-1">
-                <span class="text-xs font-bold text-muted whitespace-nowrap shrink-0">收現金額</span>
-
-                <!-- 促銷套用與湊單／贈品提示（收現金額右方） -->
-                <div id="promo-floating-stack" class="flex items-center gap-1.5 min-w-0 flex-1">
-                  <div id="cart-promo-box" class="hidden min-w-0 flex-1 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2 py-1 flex items-center justify-between gap-1">
-                    <div class="flex items-center gap-1 min-w-0">
-                      <span class="shrink-0 text-[11px]">🎉</span>
-                      <span id="cart-promo-name" class="text-[11px] font-semibold text-emerald-900 truncate"></span>
-                      <span id="cart-promo-amount" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap shrink-0">- NT$ 0</span>
-                    </div>
-                    <button type="button" id="cart-promo-toggle" onclick="toggleAutoPromoForCart()" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 shrink-0 whitespace-nowrap leading-none">停用</button>
-                    <span id="cart-promo-note" class="hidden"></span>
-                  </div>
-
-                  <div id="cart-promo-hint" class="hidden min-w-0 flex-1 rounded-lg border border-amber-200 bg-amber-50/90 px-2 py-1 text-[11px] font-semibold text-amber-900 truncate"></div>
-                </div>
-              </div>
-
+              <span class="text-xs font-bold text-muted whitespace-nowrap">收現金額</span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <input id="cash-received" type="text" inputmode="numeric" readonly placeholder="點此輸入收現" onclick="openCashNumpad()"
                   class="w-28 sm:w-32 px-2.5 py-1.5 text-right text-sm font-bold border border-line rounded-lg bg-cream/30 cursor-pointer outline-none focus:border-terracotta" />
                 <button type="button" onclick="clearCashReceived()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-line bg-cream/50 text-muted hover:bg-cream whitespace-nowrap">清除</button>
               </div>
+            </div>
+
+            <!-- 促銷套用與湊單／贈品提示（收現金額下方） -->
+            <div id="promo-floating-stack" class="flex flex-col gap-1">
+              <div id="cart-promo-box" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/90 px-2 py-1 flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="shrink-0 text-[11px]">🎉</span>
+                  <span id="cart-promo-name" class="text-[11px] font-semibold text-emerald-900 truncate"></span>
+                  <span id="cart-promo-amount" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap shrink-0">- NT$ 0</span>
+                </div>
+                <button type="button" id="cart-promo-toggle" onclick="toggleAutoPromoForCart()" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 shrink-0 whitespace-nowrap leading-none">停用</button>
+                <span id="cart-promo-note" class="hidden"></span>
+              </div>
+
+              <div id="cart-promo-hint" class="hidden rounded-lg border border-amber-200 bg-amber-50/90 px-2 py-1 text-[11px] font-semibold text-amber-900 truncate"></div>
             </div>
 
             <div class="flex justify-end items-center gap-3 text-sm font-bold pt-1 border-t border-dashed border-line/70">
@@ -356,6 +361,9 @@
           <option value="zero_stock">庫存 ≤ 0</option>
           <option value="zero_price">售價 = 0</option>
         </select>
+        <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl border border-sage/40 bg-sage/10 text-sage text-sm font-bold hover:bg-sage/20 transition whitespace-nowrap">
+          🔄 同步官網
+        </button>
         <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold shadow-sm hover:bg-terracotta-dark">
           ＋ 新增商品
         </button>
@@ -880,6 +888,65 @@
     </div>
   </div>
 
+  <!-- 10. 官網商品手動同步 Modal（EasyStore -> Supabase） -->
+  <div id="sync-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[90dvh] overflow-y-auto flex flex-col gap-3.5 shadow-xl">
+      <div class="flex justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-base text-ink">🔄 同步官網商品</h3>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage/15 text-sage">EasyStore</span>
+        </div>
+        <button type="button" id="sync-close-btn" onclick="closeModal('sync-modal')" class="px-2.5 py-1 rounded-full border border-line text-muted text-xs font-bold hover:bg-cream">
+          ✕
+        </button>
+      </div>
+
+      <div id="sync-last-time" class="text-xs text-muted bg-cream/70 border border-line rounded-xl px-3 py-2">
+        尚未在本裝置執行過手動同步
+      </div>
+
+      <!-- 密鑰輸入區（方案 A：不寫死於程式碼，可勾選記住於本機裝置） -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex justify-between items-center">
+          <label for="sync-secret-input" class="text-xs font-bold text-muted">同步密鑰（x-sync-secret）</label>
+          <button type="button" id="sync-clear-secret-btn" onclick="clearSavedSyncSecret()" class="hidden text-[11px] font-semibold text-red-500 hover:underline">
+            清除已記住的密鑰
+          </button>
+        </div>
+        <input id="sync-secret-input" type="password" autocomplete="off" placeholder="請輸入店主提供的同步密鑰"
+          class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta bg-white" />
+        <label class="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer select-none">
+          <input id="sync-remember-secret" type="checkbox" checked class="w-4 h-4 accent-terracotta rounded" />
+          記住密鑰在這台店內裝置（僅存本機瀏覽器）
+        </label>
+      </div>
+
+      <!-- 動作按鈕 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" id="sync-dry-btn" onclick="runEasystoreSync(true)"
+          class="py-2.5 px-3 rounded-xl border border-line bg-cream/70 hover:bg-cream text-ink text-xs sm:text-sm font-bold transition disabled:opacity-50 disabled:cursor-not-allowed">
+          🔍 試跑預覽（不寫入）
+        </button>
+        <button type="button" id="sync-run-btn" onclick="runEasystoreSync(false)"
+          class="py-2.5 px-3 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-bold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
+          🔄 正式同步官網
+        </button>
+      </div>
+
+      <!-- 同步中進度提示 -->
+      <div id="sync-progress-box" class="hidden rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-3 flex items-start gap-2.5">
+        <div class="w-4 h-4 mt-0.5 rounded-full border-2 border-sky-600 border-t-transparent animate-spin shrink-0"></div>
+        <div class="text-xs text-sky-900 leading-relaxed">
+          <div id="sync-progress-text" class="font-bold">正在同步官網商品... 已過 0 秒（約需 50 秒）</div>
+          <div class="text-[11px] text-sky-700 mt-0.5">可點右上角「背景執行」先回結帳頁服務客人，不會清空購物車。</div>
+        </div>
+      </div>
+
+      <!-- 同步結果摘要區 -->
+      <div id="sync-result-box" class="hidden rounded-2xl border p-3.5 text-xs leading-relaxed flex flex-col gap-2"></div>
+    </div>
+  </div>
+
   <!-- 80mm 熱感列印專用區塊 -->
   <div id="print-area"></div>
 
@@ -895,6 +962,8 @@
     const CONFIG = {
       SUPABASE_URL: 'https://woothajzstivaydxmdcd.supabase.co',
       SUPABASE_ANON_KEY: 'sb_publishable_RMAoBdK0JOo0EJqmGeF3LQ_yCkGl6Vu',
+      SYNC_FUNCTION_URL: 'https://woothajzstivaydxmdcd.supabase.co/functions/v1/easystore-sync',
+      SYNC_TIMEOUT_MS: 120000,
       SHOP_PIN: '',
       BARCODE_BASE_MIN: 107520,
       STORE: {
@@ -1127,6 +1196,9 @@ CREATE POLICY "Allow POS full access on promotions"
     let bridgePollTimer = null;
     let isPrintingBridge = false;
     let appInitialized = false;
+    let isSyncingEasystore = false;
+    let syncTimerInterval = null;
+    let syncStartTime = 0;
 
     // PIN 碼狀態
     let pinBuffer = '';
@@ -1559,7 +1631,7 @@ CREATE POLICY "Allow POS full access on promotions"
         }
 
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'price-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'promo-sql-modal']
+        const anyModalOpen = ['product-modal', 'price-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'promo-sql-modal', 'sync-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -2179,6 +2251,12 @@ CREATE POLICY "Allow POS full access on promotions"
       payMethod = method;
       document.querySelectorAll('.pay-btn').forEach(b => {
         const active = b.dataset.pay === method;
+        if (b.dataset.pay === 'line_pay') {
+          b.className = active
+            ? 'pay-btn py-2.5 px-2 rounded-xl border-2 border-terracotta bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center ring-2 ring-terracotta/30 shadow-sm'
+            : 'pay-btn py-2.5 px-2 rounded-xl border-2 border-[#00B900] bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center opacity-90 hover:opacity-100';
+          return;
+        }
         b.className = active
           ? 'pay-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition'
           : 'pay-btn py-2.5 rounded-xl border-2 border-line bg-white text-ink text-sm font-bold transition';
@@ -3242,6 +3320,236 @@ CREATE POLICY "Allow POS full access on promotions"
         renderPosSearchResults();
       } catch (err) {
         showToast('儲存失敗：' + err.message, 'error', 4000);
+      }
+    }
+
+    // =========================================================================
+    // 官網商品手動同步（呼叫 Supabase Edge Function: easystore-sync）
+    // =========================================================================
+    function openSyncModal() {
+      const savedSecret = safeGetLocal('ll_sync_secret', '');
+      const secretInput = document.getElementById('sync-secret-input');
+      const rememberBox = document.getElementById('sync-remember-secret');
+      const clearBtn = document.getElementById('sync-clear-secret-btn');
+
+      if (!secretInput.value && savedSecret) {
+        secretInput.value = savedSecret;
+      }
+      if (rememberBox) rememberBox.checked = Boolean(savedSecret) || true;
+      if (clearBtn) clearBtn.classList.toggle('hidden', !savedSecret);
+
+      updateLastSyncDisplay();
+      updateSyncUiState();
+      openModal('sync-modal');
+    }
+
+    function updateLastSyncDisplay() {
+      const el = document.getElementById('sync-last-time');
+      if (!el) return;
+      const lastIso = safeGetLocal('ll_last_sync_at', '');
+      if (!lastIso) {
+        el.textContent = '尚未在本裝置執行過正式同步';
+      } else {
+        const dt = new Date(lastIso).toLocaleString('zh-TW', { hour12: false });
+        el.textContent = `上次正式同步時間：${dt}`;
+      }
+    }
+
+    function clearSavedSyncSecret() {
+      safeRemoveLocal('ll_sync_secret');
+      const secretInput = document.getElementById('sync-secret-input');
+      const clearBtn = document.getElementById('sync-clear-secret-btn');
+      if (secretInput) secretInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      showToast('已清除本機記住的同步密鑰');
+    }
+
+    function updateSyncUiState() {
+      const dryBtn = document.getElementById('sync-dry-btn');
+      const runBtn = document.getElementById('sync-run-btn');
+      const closeBtn = document.getElementById('sync-close-btn');
+      const progressBox = document.getElementById('sync-progress-box');
+      const badge = document.getElementById('sync-status-badge');
+
+      if (dryBtn) dryBtn.disabled = isSyncingEasystore;
+      if (runBtn) runBtn.disabled = isSyncingEasystore;
+      if (closeBtn) closeBtn.textContent = isSyncingEasystore ? '背景執行' : '✕';
+      if (progressBox) progressBox.classList.toggle('hidden', !isSyncingEasystore);
+      if (badge) badge.classList.toggle('hidden', !isSyncingEasystore);
+    }
+
+    function renderSyncResultBox(type, title, bodyHtml) {
+      const box = document.getElementById('sync-result-box');
+      if (!box) return;
+      const styles = {
+        success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+        preview: 'border-sky-200 bg-sky-50 text-sky-900',
+        warn: 'border-amber-300 bg-amber-50 text-amber-900',
+        error: 'border-red-200 bg-red-50 text-red-900'
+      };
+      box.className = `rounded-2xl border p-3.5 text-xs leading-relaxed flex flex-col gap-2 ${styles[type] || styles.success}`;
+      box.innerHTML = `<div class="font-bold text-sm">${title}</div>${bodyHtml}`;
+      box.classList.remove('hidden');
+    }
+
+    async function runEasystoreSync(dryRun = false) {
+      if (isSyncingEasystore) return;
+
+      const secretInput = document.getElementById('sync-secret-input');
+      const rememberBox = document.getElementById('sync-remember-secret');
+      const secret = (secretInput?.value || '').trim();
+      if (!secret) {
+        showToast('請先輸入同步密鑰', 'warn');
+        secretInput?.focus();
+        return;
+      }
+
+      if (rememberBox?.checked) {
+        safeSetLocal('ll_sync_secret', secret);
+        document.getElementById('sync-clear-secret-btn')?.classList.remove('hidden');
+      } else {
+        safeRemoveLocal('ll_sync_secret');
+        document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
+      }
+
+      isSyncingEasystore = true;
+      syncStartTime = Date.now();
+      const resultBox = document.getElementById('sync-result-box');
+      if (resultBox) resultBox.classList.add('hidden');
+      updateSyncUiState();
+
+      const modeLabel = dryRun ? '試跑預覽' : '正式同步';
+      const updateElapsed = () => {
+        const sec = Math.floor((Date.now() - syncStartTime) / 1000);
+        const progEl = document.getElementById('sync-progress-text');
+        const badge = document.getElementById('sync-status-badge');
+        if (progEl) progEl.textContent = `正在${modeLabel}官網商品... 已過 ${sec} 秒（約需 50 秒）`;
+        if (badge) badge.textContent = `🔄 ${modeLabel}中 ${sec}s`;
+      };
+      updateElapsed();
+      clearInterval(syncTimerInterval);
+      syncTimerInterval = setInterval(updateElapsed, 1000);
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), CONFIG.SYNC_TIMEOUT_MS);
+
+      try {
+        const res = await fetch(CONFIG.SYNC_FUNCTION_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-sync-secret': secret
+          },
+          body: JSON.stringify(dryRun ? { dry_run: true } : {}),
+          signal: controller.signal
+        });
+
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (e) {
+          data = {};
+        }
+
+        if (res.status === 401) {
+          safeRemoveLocal('ll_sync_secret');
+          document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
+          renderSyncResultBox(
+            'error',
+            '🔒 同步密鑰錯誤（HTTP 401）',
+            '<div>已自動清除本機記住的錯誤密鑰，請確認密鑰後重新輸入。</div>'
+          );
+          showToast('同步密鑰錯誤，請重新輸入', 'error', 3500);
+          return;
+        }
+
+        if (!res.ok) {
+          const errMsg = data?.error || `伺服器回傳 HTTP ${res.status}`;
+          renderSyncResultBox(
+            'error',
+            `❌ 同步失敗（HTTP ${res.status}）`,
+            `<div>${escapeHtml(errMsg)}</div>`
+          );
+          showToast('官網同步失敗：' + errMsg, 'error', 4000);
+          return;
+        }
+
+        const inserts = Number(data.inserts ?? 0);
+        const updates = Number(data.updates ?? 0);
+        const durationSec = data.duration_ms != null
+          ? (Number(data.duration_ms) / 1000).toFixed(1)
+          : ((Date.now() - syncStartTime) / 1000).toFixed(1);
+        const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+
+        const warningsHtml = warnings.length > 0
+          ? `<div class="mt-1 rounded-xl bg-amber-100/80 border border-amber-300 p-2.5 text-amber-900">
+               <div class="font-bold mb-1">⚠️ 注意事項（${warnings.length} 則）</div>
+               <ul class="list-disc pl-4 space-y-0.5">${warnings.map(w => `<li>${escapeHtml(typeof w === 'string' ? w : JSON.stringify(w))}</li>`).join('')}</ul>
+             </div>`
+          : '';
+
+        if (data.aborted) {
+          renderSyncResultBox(
+            'error',
+            '🛑 新增數量異常，系統已自動停止寫入',
+            `<div class="grid grid-cols-2 gap-2">
+               <div class="bg-white/80 rounded-xl p-2 border border-red-200"><div class="text-[11px] text-muted">偵測新增</div><div class="text-lg font-extrabold text-red-600">${formatNum(inserts)} 款</div></div>
+               <div class="bg-white/80 rounded-xl p-2 border border-red-200"><div class="text-[11px] text-muted">偵測更新</div><div class="text-lg font-extrabold text-ink">${formatNum(updates)} 款</div></div>
+             </div>
+             <div>新增數量超過安全上限（50 款），為保護資料已自動停寫，請檢查官網商品或通知 Muse 確認。</div>
+             ${warningsHtml}`
+          );
+          showToast('新增異常已自動停寫，請檢視同步視窗', 'error', 4500);
+          return;
+        }
+
+        const summaryHtml = `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/85 rounded-xl p-2.5 border border-line/80">
+              <div class="text-[11px] text-muted">${dryRun ? '預計新增' : '已新增'}</div>
+              <div class="text-lg font-extrabold text-terracotta">${formatNum(inserts)} 款</div>
+            </div>
+            <div class="bg-white/85 rounded-xl p-2.5 border border-line/80">
+              <div class="text-[11px] text-muted">${dryRun ? '預計更新' : '已更新'}</div>
+              <div class="text-lg font-extrabold text-ink">${formatNum(updates)} 款</div>
+            </div>
+          </div>
+          <div class="text-[11px] opacity-80">耗時 ${durationSec} 秒${dryRun ? '（試跑模式未寫入資料庫，確認沒問題可點「正式同步官網」）' : ' · 已自動刷新 POS 商品庫'}</div>
+          ${warningsHtml}`;
+
+        if (dryRun) {
+          renderSyncResultBox('preview', '🔍 試跑預覽完成（未寫入）', summaryHtml);
+          showToast(`試跑完成：預計新增 ${inserts} 款、更新 ${updates} 款`, '', 3500);
+        } else {
+          safeSetLocal('ll_last_sync_at', new Date().toISOString());
+          updateLastSyncDisplay();
+          await loadAllProducts(false);
+          renderSyncResultBox('success', '✅ 官網商品同步完成', summaryHtml);
+          showToast(`同步完成！新增 ${inserts} 款、更新 ${updates} 款`, '', 4000);
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          renderSyncResultBox(
+            'warn',
+            '⏱️ 等待逾時（超過 120 秒）',
+            '<div>同步請求已逾時中止。伺服器端可能仍在收尾，請稍後重新整理商品庫確認是否已更新。</div>'
+          );
+          showToast('同步等待逾時，請稍後確認商品庫', 'warn', 4000);
+        } else {
+          renderSyncResultBox(
+            'error',
+            '⚠️ 無法連線至同步服務',
+            `<div>${escapeHtml(err.message || '網路錯誤')}</div>
+             <div class="text-[11px] opacity-80">若剛啟用此功能，請確認 Muse 已在 easystore-sync 補上 CORS 跨網域標頭。</div>`
+          );
+          showToast('同步連線失敗：' + (err.message || '請檢查網路或 CORS'), 'error', 4000);
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        clearInterval(syncTimerInterval);
+        syncTimerInterval = null;
+        isSyncingEasystore = false;
+        updateSyncUiState();
       }
     }
 
