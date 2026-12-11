@@ -94,7 +94,8 @@
   <!-- ==================== PIN 碼鎖定畫面 ==================== -->
   <div id="pin-screen" style="display: none;" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
     <div class="bg-white border border-line rounded-3xl p-7 w-full max-w-[340px] text-center shadow-lg">
-      <div class="text-4xl mb-2">✏️</div>
+      <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
+        class="w-24 h-16 mx-auto mb-2 object-contain bg-transparent" />
       <h1 class="text-xl font-bold text-ink">陸遛ㄦ文具所 POS</h1>
       <p class="text-xs text-muted mt-1 mb-5">請輸入 4 位數開店 PIN 碼</p>
 
@@ -130,7 +131,8 @@
   <!-- ==================== 頂部導覽列 ==================== -->
   <header class="bg-white border-b border-line px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2 shrink-0">
-      <span class="text-lg">✏️</span>
+      <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
+        class="h-9 w-auto max-w-[54px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
       <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1</span>
     </div>
@@ -973,7 +975,8 @@
         hours1: '週一至六 13:00–19:00',
         hours2: '週日 13:00–18:00',
         thanks: '謝謝你來玩',
-        logoPath: './receipt-logo-bw.png'
+        logoPath: './receipt-logo-bw.png',
+        storeLogoPath: './store-logo.png'
       }
     };
 
@@ -1045,173 +1048,167 @@
       }
     ];
 
-    const PROMOTIONS_SQL = `CREATE TABLE IF NOT EXISTS public.promotions (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text NOT NULL,
-  promo_type text NOT NULL CHECK (promo_type IN ('spend_off', 'spend_percent', 'buy_n_get_m', 'nth_discount')),
-  threshold_amount integer,
-  discount_amount integer,
+    // Supabase promotions 建表 SQL
+    const PROMOTIONS_SQL = `create table if not exists public.promotions (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  promo_type text not null,
+  threshold_amount numeric,
+  discount_amount numeric,
   buy_qty integer,
   free_qty integer,
-  discount_rate integer,
-  scope_type text NOT NULL DEFAULT 'all' CHECK (scope_type IN ('all', 'collection', 'barcodes')),
-  scope_value text DEFAULT '',
+  discount_rate numeric,
+  scope_type text not null default 'all',
+  scope_value text default '',
   start_date date,
   end_date date,
-  active boolean NOT NULL DEFAULT true,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
-ALTER TABLE public.promotions ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Allow POS full access on promotions"
-  ON public.promotions FOR ALL
-  USING (true)
-  WITH CHECK (true);
+alter table public.promotions enable row level security;
 
--- 若先前已建立過 promotions 表，可另外執行以下兩行補上 spend_percent 類型：
--- ALTER TABLE public.promotions DROP CONSTRAINT IF EXISTS promotions_promo_type_check;
--- ALTER TABLE public.promotions ADD CONSTRAINT promotions_promo_type_check CHECK (promo_type IN ('spend_off', 'spend_percent', 'buy_n_get_m', 'nth_discount'));`;
+create policy "Allow public access to promotions"
+  on public.promotions
+  for all
+  using (true)
+  with check (true);`;
 
-    // 內建黑白文具店徽 SVG（當 ./receipt-logo-bw.png 尚未放入時的預覽備援）
+    // 收據黑白店徽備援 SVG（當 ./receipt-logo-bw.png 不存在時顯示）
     const FALLBACK_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="60" cy="60" r="54" stroke-dasharray="6 4"/>
-        <circle cx="60" cy="60" r="46"/>
-        <path d="M40 76 L76 40 L84 48 L48 84 L36 86 Z"/>
-        <path d="M68 48 L76 56"/>
-        <circle cx="42" cy="42" r="4" fill="#000"/>
-        <path d="M74 78 Q82 82 86 74"/>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 60">
+        <rect x="4" y="4" width="172" height="52" rx="10" fill="none" stroke="#000" stroke-width="2.5"/>
+        <text x="90" y="37" text-anchor="middle" font-size="20" font-weight="700" fill="#000" font-family="PingFang TC, Microsoft JhengHei, sans-serif">陸遛ㄦ文具所</text>
       </svg>`
     )}`;
 
-    // =========================================================================
-    // 安全存取 localStorage / sessionStorage（避免預覽沙盒或隱私模式報錯）
-    // =========================================================================
-    const _memLocal = {};
-    const _memSession = {};
+    // 內建彩色店徽 SVG（去背透明、無圓框、無文字，當 ./store-logo.png 尚未放入時的預覽備援）
+    const FALLBACK_STORE_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 52 162 104">
+        <!-- 底部米色紙膠帶捲 -->
+        <path d="M66 116 L66 138 C66 149 134 149 134 138 L134 116 Z" fill="#d9c3ae" stroke="#766e68" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="100" cy="116" rx="34" ry="11" fill="#f3ede6" stroke="#766e68" stroke-width="2.6"/>
+        <!-- 上層灰綠色紙膠帶捲 -->
+        <path d="M64 95 L64 118 C64 129 136 129 136 118 L136 95 Z" fill="#c3cec0" stroke="#766e68" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="100" cy="95" rx="36" ry="12" fill="#e8e5df" stroke="#766e68" stroke-width="2.6"/>
+        <ellipse cx="100" cy="95" rx="18" ry="6" fill="#ffffff" stroke="#766e68" stroke-width="2.2"/>
+        <!-- 展開垂下的紙膠帶 -->
+        <path d="M64 96 L44 108 L49 132 L68 122 Z" fill="#dfe4dc" stroke="#766e68" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- 中間人物（粉棕長髮與灰色上衣） -->
+        <path d="M84 95 C83 84 85 60 100 57 C115 60 118 82 116 95 Z" fill="#cfa19e" stroke="#766e68" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M88 97 L90 83 L110 83 L112 97 Z" fill="#909295" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="100" cy="73" rx="9" ry="10.5" fill="#fbf8f5" stroke="#766e68" stroke-width="2.2"/>
+        <path d="M91 68 C94 63 106 63 109 68" fill="#cfa19e" stroke="#766e68" stroke-width="2"/>
+        <circle cx="96.5" cy="73" r="1.3" fill="#5e5752"/>
+        <circle cx="103.5" cy="73" r="1.3" fill="#5e5752"/>
+        <path d="M98 78 Q100 80 102 78" fill="none" stroke="#5e5752" stroke-width="1.6" stroke-linecap="round"/>
+        <!-- 雙手扶膠帶邊 -->
+        <ellipse cx="92" cy="97" rx="4.2" ry="3" fill="#fbf8f5" stroke="#766e68" stroke-width="2"/>
+        <ellipse cx="108" cy="97" rx="4.2" ry="3" fill="#fbf8f5" stroke="#766e68" stroke-width="2"/>
+        <!-- 右上方漂浮小膠帶 -->
+        <path d="M133 74 L126 78 L128 84 L135 80 Z" fill="#ebd9c5" stroke="#766e68" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="144" cy="76" rx="11" ry="6.5" fill="#ebd9c5" stroke="#766e68" stroke-width="2.2"/>
+        <ellipse cx="144" cy="75" rx="4.8" ry="2.6" fill="#ffffff" stroke="#766e68" stroke-width="2"/>
+        <!-- 左側柴犬（咬膠帶） -->
+        <path d="M22 117 C24 106 37 104 46 109 L52 124 L48 137 L42 137 L42 126 L32 126 L30 137 L25 137 L26 123 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M35 103 L38 95 L43 101 L49 95 L51 104 C53 108 50 114 43 114 C36 114 33 108 35 103 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="43" cy="110" rx="6.5" ry="4" fill="#fbf8f5"/>
+        <circle cx="40.5" cy="106.5" r="1.3" fill="#5e5752"/>
+        <circle cx="46" cy="106.5" r="1.3" fill="#5e5752"/>
+        <circle cx="43.2" cy="109" r="1.4" fill="#5e5752"/>
+        <!-- 左下角小膠帶 -->
+        <circle cx="30" cy="144" r="9" fill="#9ea3a8" stroke="#766e68" stroke-width="2.2"/>
+        <circle cx="30" cy="144" r="3.6" fill="#ffffff" stroke="#766e68" stroke-width="1.8"/>
+        <!-- 右側坐著的柴犬 -->
+        <path d="M142 112 C142 104 159 104 166 116 C172 126 171 138 164 140 L158 140 L156 127 L151 127 L151 142 L145 142 L145 127 L141 140 L136 140 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M144 114 C147 112 153 112 155 116 L154 129 L144 129 Z" fill="#fbf8f5"/>
+        <path d="M138 99 L140 89 L147 95 L154 89 L157 99 C159 106 155 113 147.5 113 C140 113 136 106 138 99 Z" fill="#d7a368" stroke="#766e68" stroke-width="2.3" stroke-linejoin="round"/>
+        <ellipse cx="147.5" cy="108" rx="7.5" ry="4.8" fill="#fbf8f5"/>
+        <circle cx="144" cy="103.5" r="1.4" fill="#5e5752"/>
+        <circle cx="151" cy="103.5" r="1.4" fill="#5e5752"/>
+        <circle cx="147.5" cy="106.5" r="1.5" fill="#5e5752"/>
+        <path d="M145 109.5 Q147.5 111.5 150 109.5" fill="none" stroke="#5e5752" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>`
+    )}`;
 
-    function safeGetLocal(key, fallback = null) {
+    // 安全存取本機與工作階段儲存（避免無痕／iFrame 環境報錯）
+    function safeGetLocal(key, fallback = '') {
       try {
-        const v = window.localStorage.getItem(key);
-        return v !== null ? v : fallback;
-      } catch (e) {
-        return key in _memLocal ? _memLocal[key] : fallback;
-      }
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (e) { return fallback; }
     }
     function safeSetLocal(key, val) {
-      try {
-        window.localStorage.setItem(key, String(val));
-      } catch (e) {
-        _memLocal[key] = String(val);
-      }
+      try { localStorage.setItem(key, val); } catch (e) {}
     }
     function safeRemoveLocal(key) {
-      try {
-        window.localStorage.removeItem(key);
-      } catch (e) {
-        delete _memLocal[key];
-      }
+      try { localStorage.removeItem(key); } catch (e) {}
     }
-    function safeGetSession(key, fallback = null) {
+    function safeGetSession(key, fallback = '') {
       try {
-        const v = window.sessionStorage.getItem(key);
-        return v !== null ? v : fallback;
-      } catch (e) {
-        return key in _memSession ? _memSession[key] : fallback;
-      }
+        const v = sessionStorage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (e) { return fallback; }
     }
     function safeSetSession(key, val) {
-      try {
-        window.sessionStorage.setItem(key, String(val));
-      } catch (e) {
-        _memSession[key] = String(val);
-      }
+      try { sessionStorage.setItem(key, val); } catch (e) {}
     }
     function safeRemoveSession(key) {
+      try { sessionStorage.removeItem(key); } catch (e) {}
+    }
+    function safeParseJsonArray(raw) {
       try {
-        window.sessionStorage.removeItem(key);
-      } catch (e) {
-        delete _memSession[key];
-      }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
     }
 
-    // =========================================================================
     // 全域狀態變數
-    // =========================================================================
     let sb = null;
-    let isDemoMode = false;
+    let isDemoMode = true;
+    let appInitialized = false;
     let allProducts = [];
     let barcodeMap = new Map();
     let productIdMap = new Map();
     let cart = [];
     let payMethod = 'cash';
-    let discountMode = 'amount'; // 'amount'（直接折抵金額） | 'percent'（打幾折）
+    let discountMode = 'amount';
+    let autoPromoEnabled = true;
     let allPromotions = [];
     let promoUsingLocalFallback = false;
-    let autoPromoEnabled = true;
     let prodPage = 1;
     const PROD_PAGE_SIZE = 50;
+    let logoScale = Number(safeGetLocal('ll_logo_scale', '80')) || 80;
+    let allowTapToAdd = safeGetLocal('ll_allow_tap_to_add', '1') !== '0';
+    let pinnedProductIds = safeParseJsonArray(safeGetLocal('ll_pinned_product_ids', '[]'));
+    let legacyPinnedBarcodes = safeParseJsonArray(safeGetLocal('ll_pinned_barcodes', '[]'));
+    let heldOrders = safeParseJsonArray(safeGetLocal('ll_held_orders', '[]'));
+    let heldOrderSeq = Number(safeGetLocal('ll_held_order_seq', '0')) || 0;
     let currentReportOrders = [];
-    let labelQueue = [];
     let demoOrders = [];
     let demoClosings = {};
     let demoPrintJobs = [];
-    let logoScale = Number(safeGetLocal('ll_logo_scale', '80')) || 80;
-    let allowTapToAdd = safeGetLocal('ll_allow_tap_to_add', '1') !== '0';
-    // 以商品唯一 ID 作為釘選依據（避免無條碼、重複條碼或修改條碼導致釘選失靈）
-    let pinnedProductIds = (() => {
-      try {
-        const parsed = JSON.parse(safeGetLocal('ll_pinned_product_ids', '[]'));
-        if (Array.isArray(parsed)) {
-          return Array.from(new Set(parsed.map(x => String(x ?? '').trim()).filter(Boolean)));
-        }
-      } catch (e) {}
-      return [];
-    })();
-    // 相容舊版以條碼儲存的釘選資料，載入商品後會自動無痛移轉為商品 ID
-    let legacyPinnedBarcodes = (() => {
-      try {
-        const parsed = JSON.parse(safeGetLocal('ll_pinned_barcodes', '[]'));
-        if (Array.isArray(parsed)) {
-          return Array.from(new Set(parsed.map(x => String(x ?? '').trim()).filter(Boolean)));
-        }
-      } catch (e) {}
-      return [];
-    })();
-    let heldOrders = (() => {
-      try {
-        const parsed = JSON.parse(safeGetLocal('ll_held_orders', '[]'));
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
-    })();
-    let heldOrderSeq = Number(safeGetLocal('ll_held_order_seq', '0')) || 0;
-    let cashNumpadBuffer = '';
-    let priceModalCallback = null;
-    let confirmModalCallback = null;
+    let labelQueue = [];
     let bridgeEnabled = false;
     let bridgeChannel = null;
     let bridgePollTimer = null;
     let isPrintingBridge = false;
-    let appInitialized = false;
-    let isSyncingEasystore = false;
-    let syncTimerInterval = null;
-    let syncStartTime = 0;
-
-    // PIN 碼狀態
+    let priceModalCallback = null;
+    let confirmModalCallback = null;
+    let cashNumpadBuffer = '';
     let pinBuffer = '';
-    let pinSettingsStep = 'set'; // 'verify' | 'set'
     let pinSettingsBuffer = '';
+    let pinSettingsStep = 'set';
+    let isSyncingEasystore = false;
+    let syncStartTime = 0;
+    let syncTimerInterval = null;
 
-    // =========================================================================
-    // PIN 碼鎖定與自訂設定（未設定時不鎖定；已有密碼時須先驗證才能關閉或修改）
-    // =========================================================================
+    // PIN 碼相關工具函式
     function getEffectivePin() {
-      const saved = safeGetLocal('ll_custom_pin', null);
-      if (saved !== null) return saved;
-      return CONFIG.SHOP_PIN || '';
+      const custom = safeGetLocal('ll_custom_pin', null);
+      if (custom !== null) return custom.trim();
+      return (CONFIG.SHOP_PIN || '').trim();
     }
 
     function updatePinButtons() {
@@ -1219,19 +1216,28 @@ CREATE POLICY "Allow POS full access on promotions"
       const lockBtn = document.getElementById('pin-lock-btn');
       const cfgBtn = document.getElementById('pin-config-btn');
       if (lockBtn) lockBtn.classList.toggle('hidden', !hasPin);
-      if (cfgBtn) cfgBtn.textContent = hasPin ? '⚙️ PIN' : '🔓 設定 PIN';
+      if (cfgBtn) cfgBtn.textContent = hasPin ? '🔐 變更 PIN' : '🔓 設定 PIN';
     }
 
     function updatePinDots() {
-      const dots = document.querySelectorAll('#pin-dots .pin-dot');
-      dots.forEach((dot, i) => {
-        if (i < pinBuffer.length) {
+      document.querySelectorAll('#pin-dots .pin-dot').forEach((dot, idx) => {
+        if (idx < pinBuffer.length) {
           dot.classList.add('bg-terracotta', 'border-terracotta', 'scale-110');
           dot.classList.remove('border-line');
         } else {
           dot.classList.remove('bg-terracotta', 'border-terracotta', 'scale-110');
           dot.classList.add('border-line');
         }
+      });
+    }
+
+    function initStoreLogos() {
+      document.querySelectorAll('img[data-store-logo="1"]').forEach(img => {
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = FALLBACK_STORE_LOGO_SVG;
+        };
+        img.src = CONFIG.STORE.storeLogoPath;
       });
     }
 
@@ -4126,6 +4132,7 @@ CREATE POLICY "Allow POS full access on promotions"
     }
 
     // 啟動檢查：未設定 PIN 碼時直接進入系統不鎖定
+    initStoreLogos();
     updatePinButtons();
     const initialPin = getEffectivePin();
     if (!getEffectiveAnonKey() && initialPin) {
