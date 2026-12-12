@@ -107,12 +107,7 @@
       #tab-pos > .pos-search-col { grid-area: search; min-height: 0; min-width: 0; }
       #tab-pos > .pos-cart-card { grid-area: cart; min-height: 0; min-width: 0; overflow-x: clip; }
       #tab-pos > .pos-pay-card { grid-area: pay; }
-      /* 搜尋中：搜尋結果暫時蓋住右下的結帳區 */
-      #tab-pos.is-searching > .pos-search-col { grid-row: 1 / 3; }
-      #tab-pos.is-searching > .pos-pay-card { display: none; }
-      #tab-pos.is-searching #pos-search-done { display: flex; }
     }
-    #pos-search-done { display: none; }
 
     /* ---------- v1.12 購物車 ---------- */
     .cart-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 8px; padding: 7px 6px; border-bottom: 1px dashed #e8dfd5; align-items: center; border-radius: 12px; transition: background .6s; }
@@ -159,6 +154,9 @@
     .cart-del:hover { color: #ef4444; background: #fef2f2; }
     .pay-btn { height: 44px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
     .pay-btn.is-active { border-color: #d97757; background: #fdf0ea; color: #bf5f40; }
+    .pay-btn.flash { animation: payFlash .9s ease; }
+    @keyframes payFlash { 0%, 60% { border-color: #d97757; box-shadow: 0 0 0 3px rgba(217,119,87,.3); } 100% { box-shadow: none; } }
+    @media (prefers-reduced-motion: reduce) { .pay-btn.flash { animation: none; border-color: #d97757; } }
     .lp-logo { display: inline-flex; align-items: baseline; gap: 3px; background: #00B900; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
     .lp-logo b { font-weight: 900; }
     .quick-cash { flex: 1; height: 42px; border-radius: 11px; border: 1px solid #e8dfd5; background: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
@@ -404,7 +402,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.20</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.21</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -452,7 +450,6 @@
         </div>
 
         <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2.5 pl-2.5 pr-1"></div>
-        <button type="button" id="pos-search-done" onclick="clearPosSearch()" class="shrink-0 h-[50px] rounded-2xl bg-ink text-white font-extrabold items-center justify-center gap-2"><svg class="ico"><use href="#i-x"/></svg>清除搜尋，回到結帳</button>
       </div>
 
       <!-- 購物車（橫放時在左半邊） -->
@@ -514,13 +511,15 @@
 
           <!-- 付款方式 -->
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" class="pay-btn is-active" data-pay="cash" onclick="selectPayMethod('cash')"><svg class="ico"><use href="#i-cash"/></svg>現金</button>
+            <button type="button" class="pay-btn" data-pay="cash" onclick="selectPayMethod('cash')"><svg class="ico"><use href="#i-cash"/></svg>現金</button>
             <button type="button" class="pay-btn" data-pay="line_pay" onclick="selectPayMethod('line_pay')"><span class="lp-logo"><b>LINE</b>Pay</span></button>
             <button type="button" class="pay-btn" data-pay="pxpay" onclick="selectPayMethod('pxpay')"><img src="pxpay-logo.png" alt="" class="w-7 h-7 rounded-md shrink-0" onerror="this.outerHTML='<svg class=&quot;ico&quot;><use href=&quot;#i-phone&quot;/></svg>'" />全支付</button>
           </div>
 
+          <div id="pay-pick-hint" class="hidden text-[13px] font-bold text-terracotta text-center -mt-1">請先選擇付款方式</div>
+
           <!-- 現金：快捷金額＋收現／找零 -->
-          <div id="cash-panel" class="flex flex-col gap-2">
+          <div id="cash-panel" class="flex flex-col gap-2" style="display:none">
             <div id="quick-cash-row" class="flex gap-1.5"></div>
             <div class="grid grid-cols-2 gap-2">
               <div class="cash-box cursor-pointer" onclick="openCashNumpad()">
@@ -1631,7 +1630,7 @@
     let barcodeMap = new Map();
     let productIdMap = new Map();
     let cart = [];
-    let payMethod = 'cash';
+    let payMethod = ''; // 預設沒有選付款方式（v1.21）
     let discountMode = 'amount';
     let autoPromoEnabled = true;
     let allPromotions = [];
@@ -2546,7 +2545,6 @@
       if (!container) return;
 
       const q = (document.getElementById('pos-scan-input')?.value || '').trim();
-      document.getElementById('tab-pos')?.classList.toggle('is-searching', !!q);
       let list = [];
       let showingPinnedList = false;
       renderPosChips(q);
@@ -3047,6 +3045,7 @@
       document.getElementById('cart-discount').value = 0;
       document.getElementById('cash-received').value = '';
       setDiscountMode('amount');
+      selectPayMethod(''); // 下一位客人重新選付款方式
     }
 
     // =========================================================================
@@ -3289,8 +3288,9 @@
     }
 
     function selectPayMethod(method) {
-      if (!['cash', 'line_pay', 'pxpay'].includes(method)) method = 'cash';
+      if (!['cash', 'line_pay', 'pxpay'].includes(method)) method = '';
       payMethod = method;
+      document.getElementById('pay-pick-hint')?.classList.add('hidden');
       document.querySelectorAll('.pay-btn').forEach(b => {
         b.classList.toggle('is-active', b.dataset.pay === method);
       });
@@ -4190,6 +4190,13 @@
       if (!isDemoMode && (!sb || !dbReady)) {
         showToast('尚未連線資料庫，暫停結帳', 'error', 4000);
         showConnectionError('目前無法確認資料庫連線。');
+        return;
+      }
+      if (!payMethod) {
+        showToast('請先選擇付款方式：現金、LINE Pay 或全支付', 'warn', 3500);
+        const hintEl = document.getElementById('pay-pick-hint');
+        if (hintEl) { hintEl.classList.remove('hidden'); }
+        document.querySelectorAll('.pay-btn').forEach(b => { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); });
         return;
       }
       const { discount, total } = getCartTotals();
@@ -7168,6 +7175,11 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.21', items: [
+        '付款方式預設不選：結帳前要先點「現金」、「LINE Pay」或「全支付」。點「現金」才會出現快捷金額和收現／找零，平常結帳區比較小，購物車和商品格有更多空間。沒選就按結帳，會提醒先選付款方式。',
+        '每結完一單，付款方式會回到「沒選」，下一位客人重新選，避免沿用上一單的付款方式。',
+        '取消「搜尋時蓋住結帳區」：搜尋結果固定顯示在右上，結帳區不會被蓋住。',
+      ]},
       { v: '1.20', items: [
         '結帳頁改版：iPad 橫放時，購物車移到左半邊，一次可以看到約 10 樣商品；右上是掃條碼／搜尋和常用商品，右下是結帳區。',
         '購物車每樣商品改成一行：品名、單價（點 ✎ 可改）、數量、小計、刪除都在同一行，直放也能多看好幾樣。清單上下還有商品沒顯示時，會出現「上面／下面還有 N 樣」，點一下就捲過去。',
