@@ -374,7 +374,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.17</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.18</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -2442,6 +2442,19 @@
       );
     }
 
+    // 搜尋結果排序：有上架有庫存 → 有上架沒庫存 → 未上架有庫存 → 未上架沒庫存；同一級維持原本順序
+    function posSearchRank(p) {
+      const isPub = !!(p.published && p.enabled);
+      const inStock = Number(p.inventory) > 0;
+      return (isPub ? 0 : 2) + (inStock ? 0 : 1);
+    }
+    function sortPosSearchResults(list) {
+      return list
+        .map((p, i) => [posSearchRank(p), i, p])
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1])
+        .map(x => x[2]);
+    }
+
     function recentSoldIds() {
       return safeParseJsonArray(safeGetLocal('ll_recent_sold', '[]')).map(String);
     }
@@ -2506,8 +2519,8 @@
       renderPosChips(q);
 
       if (q) {
-        list = filterPosProducts(q).slice(0, 60);
-        hintEl.textContent = `搜尋「${q}」的結果`;
+        list = sortPosSearchResults(filterPosProducts(q)).slice(0, 60);
+        hintEl.textContent = `搜尋「${q}」的結果（有上架、有庫存的排前面）`;
         countEl.textContent = `${list.length} 筆`;
       } else if (posChip === 'recent') {
         list = recentSoldIds().map(pid => productIdMap.get(pid)).filter(Boolean);
@@ -7065,6 +7078,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.18', items: [
+        '結帳頁搜尋商品時，有上架、有庫存的商品排在最前面，接著是有上架但沒庫存的，未上架的排最後。',
+      ]},
       { v: '1.17', items: [
         '新增「程式開發」身分：右上角和設定頁會顯示（程式開發），權限跟店長一樣。',
         '用 LINE Pay 或全支付結帳時，確認視窗會多一個黃色提醒：請先看店家的收款通知，確定錢真的到帳了，再按「已到帳，確認結帳」。',
