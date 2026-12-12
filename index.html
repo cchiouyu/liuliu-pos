@@ -72,6 +72,123 @@
     .rcp-bold { font-weight: 700; }
     .rcp-small { font-size: 11px; }
 
+    /* ---------- v1.12 圖示（SVG 線條圖示） ---------- */
+    .ico { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; display: inline-block; vertical-align: -0.2em; }
+    .ico-sm { width: 16px; height: 16px; }
+    .ico-xs { width: 14px; height: 14px; }
+    .ico-lg { width: 24px; height: 24px; }
+    .ico-xl { width: 36px; height: 36px; }
+
+    /* ---------- v1.12 上方分頁（放大＋圖示；手機直拿時移到最下方） ---------- */
+    #main-nav { display: flex; gap: 6px; background: #faf7f2; border: 1px solid #e8dfd5; padding: 5px; border-radius: 16px; }
+    .nav-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; height: 48px; padding: 0 14px; border-radius: 12px; font-size: 16px; font-weight: 700; color: #8c7f73; white-space: nowrap; transition: background .15s, color .15s; }
+    .nav-tab:hover { color: #3d352e; }
+    .nav-tab.is-active { background: #fff; color: #d97757; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    @media (min-width: 1024px) { #main-nav { flex: 1 1 auto; max-width: 760px; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { .nav-tab { font-size: 15px; padding: 0 8px; gap: 5px; } }
+    @media (max-width: 767px) {
+      #main-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-radius: 0; border-width: 1px 0 0; background: #fff; padding: 4px 4px calc(6px + env(safe-area-inset-bottom)); gap: 0; }
+      .nav-tab { flex-direction: column; gap: 2px; height: 54px; padding: 0; font-size: 11px; }
+      .nav-tab .ico { width: 24px; height: 24px; }
+      .nav-tab.is-active { background: transparent; box-shadow: none; }
+      main#app-main { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+      #demo-banner { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+    }
+
+    /* ---------- v1.12 開關 ---------- */
+    .ll-switch { width: 38px; height: 22px; border-radius: 999px; background: #d6ccc1; position: relative; flex-shrink: 0; display: inline-block; transition: background .15s; }
+    .ll-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+    .ll-switch.on { background: #5c7c6b; }
+    .ll-switch.on::after { left: 19px; }
+
+    /* ---------- v1.12 購物車 ---------- */
+    .cart-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 11px 8px; border-bottom: 1px dashed #e8dfd5; align-items: center; border-radius: 12px; transition: background .6s; }
+    .cart-row.just-added { background: #fff3ec; border-bottom-color: transparent; }
+    .cart-row .cr-sub { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cart-unit { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #bf5f40; background: #fbeee8; border-radius: 9px; padding: 6px 9px; white-space: nowrap; }
+    .cart-unit.changed { background: #fff3c4; color: #8a5a00; }
+    .cart-unit s { color: #8c7f73; font-weight: 500; }
+    .ll-step { display: inline-flex; align-items: center; border: 1px solid #e8dfd5; border-radius: 12px; overflow: hidden; background: #faf7f2; }
+    .ll-step button { width: 42px; height: 40px; display: flex; align-items: center; justify-content: center; }
+    .ll-step button:active { background: #efe6db; }
+    .ll-step span { min-width: 38px; text-align: center; font-weight: 800; font-size: 16px; background: #fff; height: 40px; line-height: 40px; border-left: 1px solid #e8dfd5; border-right: 1px solid #e8dfd5; }
+    .cart-del { width: 40px; height: 40px; border-radius: 11px; color: #b9aca0; display: flex; align-items: center; justify-content: center; }
+    .cart-del:hover { color: #ef4444; background: #fef2f2; }
+    .pay-btn { height: 52px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
+    .pay-btn.is-active { border-color: #d97757; background: #fdf0ea; color: #bf5f40; }
+    .lp-logo { display: inline-flex; align-items: baseline; gap: 3px; background: #00B900; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
+    .lp-logo b { font-weight: 900; }
+    .quick-cash { flex: 1; height: 42px; border-radius: 11px; border: 1px solid #e8dfd5; background: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .quick-cash.is-active { background: #3d352e; color: #fff; border-color: #3d352e; }
+    .cash-box { border: 1px solid #e8dfd5; border-radius: 14px; padding: 7px 12px; background: #fff; text-align: left; }
+    .cash-box small { font-size: 12px; color: #8c7f73; font-weight: 700; display: block; }
+    .cash-box div { font-size: 21px; font-weight: 800; line-height: 1.2; }
+    .cash-box.chg { background: #eef5f1; border-color: #cfe2d7; }
+    #checkout-btn { flex: 1; min-height: 58px; border-radius: 16px; background: #d97757; color: #fff; font-size: 19px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 12px rgba(217,119,87,.35); transition: transform .1s, background .15s; }
+    #checkout-btn:hover { background: #bf5f40; }
+    #checkout-btn:active { transform: scale(.99); }
+    #checkout-btn:disabled { opacity: .7; }
+    .print-toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; border-radius: 14px; border: 1px solid #e8dfd5; background: #fff; font-size: 11px; font-weight: 700; color: #5c7c6b; cursor: pointer; }
+    .print-toggle.off { color: #8c7f73; }
+    .pos-card-qty { position: absolute; top: -7px; left: -7px; z-index: 11; background: #d97757; color: #fff; font-size: 12px; font-weight: 800; border-radius: 999px; min-width: 24px; height: 24px; padding: 0 5px; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+    .ll-chip { border: 1px solid #e8dfd5; background: #fff; border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: #3d352e; }
+    .ll-chip.is-active { background: #3d352e; color: #fff; border-color: #3d352e; }
+    .ll-chip .cnt { font-size: 11px; opacity: .7; }
+
+    /* ---------- v1.12 數字鍵盤 ---------- */
+    .np-key { height: 58px; border-radius: 14px; border: 1px solid #e8dfd5; background: #fff; font-size: 24px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #3d352e; }
+    .np-key:active { background: #f3ece3; }
+    .np-key.fn { background: #faf7f2; font-size: 16px; color: #8c7f73; }
+    .np-seg { display: inline-flex; background: #faf7f2; border: 1px solid #e8dfd5; border-radius: 11px; padding: 3px; gap: 3px; }
+    .np-seg button { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 800; color: #8c7f73; }
+    .np-seg button.is-active { background: #fff; color: #d97757; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .np-preset { flex: 1; text-align: center; border: 1px solid #e8dfd5; border-radius: 10px; padding: 8px 0; font-size: 14px; font-weight: 800; background: #fff; }
+    .np-preset.is-active { border-color: #d97757; color: #d97757; background: #fdf0ea; }
+    input[data-numpad-touch] { cursor: pointer; caret-color: transparent; }
+
+    /* ---------- v1.12 通用卡片／按鈕 ---------- */
+    .ll-btn { height: 44px; padding: 0 16px; border-radius: 13px; border: 1px solid #e8dfd5; background: #fff; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; color: #3d352e; }
+    .ll-btn:hover { background: #faf7f2; }
+    .ll-btn.pri { background: #d97757; border-color: #d97757; color: #fff; }
+    .ll-btn.pri:hover { background: #bf5f40; }
+    .ll-btn.sage { background: #5c7c6b; border-color: #5c7c6b; color: #fff; }
+    .ll-btn.sage:hover { opacity: .9; }
+    .ll-btn.danger { color: #c0392b; border-color: #f1c9c4; }
+    .ll-btn.danger:hover { background: #fef2f2; }
+    .ll-btn.sm { height: 36px; padding: 0 12px; font-size: 13px; border-radius: 11px; }
+    .ll-sq { width: 40px; height: 40px; border-radius: 11px; border: 1px solid #e8dfd5; background: #fff; display: inline-flex; align-items: center; justify-content: center; color: #8c7f73; flex-shrink: 0; }
+    .ll-sq:hover { color: #3d352e; background: #faf7f2; }
+    .ll-sq.danger:hover { color: #dc2626; background: #fef2f2; border-color: #fecaca; }
+
+    /* 促銷卡片 */
+    .promo-card { position: relative; overflow: hidden; background: #fff; border: 1px solid #e8dfd5; border-radius: 18px; padding: 14px 14px 14px 19px; display: flex; flex-direction: column; gap: 10px; }
+    .promo-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--accent, #ccc); }
+    .promo-card.is-off { opacity: .62; }
+    .promo-tile { background: #fff; border: 1px dashed #d8c8b8; border-radius: 16px; padding: 12px; display: flex; gap: 10px; align-items: center; text-align: left; transition: border-color .15s, background .15s; }
+    .promo-tile:hover { border-color: #d97757; background: #fffaf7; }
+    .promo-tile .tile-ic { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    /* 報表 */
+    .kpi-main { background: linear-gradient(135deg, #d97757, #bf5f40); color: #fff; border: 0 !important; }
+    .pay-split { height: 16px; border-radius: 999px; overflow: hidden; display: flex; background: #efe7dd; }
+    .pay-split i { display: block; height: 100%; }
+    .hour-bars { display: flex; align-items: flex-end; gap: 5px; height: 130px; }
+    .hour-bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: 10.5px; color: #8c7f73; height: 100%; min-width: 0; }
+    .hour-bars i { width: 100%; background: #ecd3c6; border-radius: 6px 6px 2px 2px; display: block; min-height: 2px; }
+    .hour-bars i.top { background: #d97757; }
+
+    /* 列印中心 */
+    .print-subtab { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid #e8dfd5; border-radius: 16px; padding: 11px 14px; text-align: left; }
+    .print-subtab.is-active { border-color: #d97757; background: #fdf6f2; }
+    .print-subtab b { display: block; font-size: 15px; }
+    .print-subtab small { display: block; font-size: 12px; color: #8c7f73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tpl-chip { border: 2px solid #e8dfd5; background: #fff; border-radius: 13px; padding: 8px 12px; font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; }
+    .tpl-chip.is-live { border-color: #5c7c6b; }
+    .tpl-chip.is-selected { border-color: #d97757; background: #fdf6f2; }
+    .tpl-chip.add { border-style: dashed; color: #8c7f73; }
+
+    .ll-sq.hidden, .ll-btn.hidden, .ll-chip.hidden, .pay-btn.hidden { display: none; }
+
     /* 80mm Thermal Receipt Print Media */
     #print-area { display: none; }
     @media print {
@@ -92,6 +209,63 @@
   </style>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
+
+  <!-- ==================== 圖示庫（SVG 線條圖示；用法：<svg class="ico"><use href="#i-名稱"/></svg>） ==================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.6l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+      <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></symbol>
+      <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7M14 8.5v7"/></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></symbol>
+      <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9 12 4l9 5M4 20h16M5 10v7M9.5 10v7M14.5 10v7M19 10v7"/></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></symbol>
+      <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 15 8 12 8z"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+      <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L3 9M4 13a8 8 0 0 0 14.6 4.5L21 15"/><path d="M3 4v5h5M21 20v-5h-5"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M16 17l5-5-5-5M21 12H9"/></symbol>
+      <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></symbol>
+      <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></symbol>
+      <symbol id="i-barcode" viewBox="0 0 24 24"><path d="M4 5v14M7 5v14M10.5 5v14M13 5v14M16.5 5v14M20 5v14"/></symbol>
+      <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+      <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M21 5H8l-6 7 6 7h13z"/><path d="m11 9 6 6M17 9l-6 6"/></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.5-2.8M19 13a10 10 0 0 0-2.5-1.8M2 9.5a15 15 0 0 1 4.5-3M22 9.5A15 15 0 0 0 11 5.1"/><circle cx="12" cy="20" r=".8"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+      <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+      <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 6l2-3h14l2 3v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7-3 0-4.5-1.5-6-4l-2-3.5a1.5 1.5 0 0 1 2.5-1.6L8 14"/></symbol>
+    </defs>
+  </svg>
 
   <!-- ==================== 員工登入畫面（Supabase Auth） ==================== -->
   <div id="pin-screen" style="display: none;" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
@@ -121,7 +295,7 @@
 
         <button type="submit" id="login-submit-btn"
           class="w-full py-3 rounded-2xl bg-terracotta hover:bg-terracotta-dark active:scale-[0.99] text-white font-bold text-base shadow-sm transition mt-1 disabled:opacity-60">
-          🔓 登入 POS
+          <svg class="ico ico-sm"><use href="#i-login"/></svg> 登入 POS
         </button>
       </div>
 
@@ -133,13 +307,13 @@
   <!-- ==================== 無法連線資料庫（暫停結帳） ==================== -->
   <div id="conn-error-screen" style="display: none;" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
     <div class="bg-white border-4 border-red-500 rounded-3xl p-6 w-full max-w-md text-center shadow-xl flex flex-col gap-3">
-      <div class="text-4xl">⚠️</div>
+      <div class="text-red-500 flex justify-center"><svg class="ico ico-xl"><use href="#i-wifi-off"/></svg></div>
       <h2 class="text-lg font-extrabold text-red-700">無法連線資料庫，已暫停結帳</h2>
       <p id="conn-error-msg" class="text-sm text-ink leading-relaxed"></p>
       <p class="text-xs text-muted leading-relaxed">為避免交易沒有被記錄，連線恢復前無法結帳。請確認 Wi-Fi 後按「重新連線」。</p>
       <div class="flex justify-center gap-2 mt-1">
         <button type="button" onclick="logoutPos(true)" class="px-4 py-2.5 rounded-xl border border-line text-sm font-semibold hover:bg-cream">登出</button>
-        <button type="button" onclick="retryConnection()" class="px-5 py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark">🔄 重新連線</button>
+        <button type="button" onclick="retryConnection()" class="px-5 py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新連線</button>
       </div>
     </div>
   </div>
@@ -148,35 +322,35 @@
   <!-- 網路斷線提示列（連不上資料庫時顯示，恢復後自動消失） -->
   <div id="offline-banner" style="display: none;" role="alert"
     class="fixed top-0 inset-x-0 z-[61] bg-red-600 text-white text-center text-sm font-bold py-2 px-3 shadow-md">
-    ⚠️ 網路斷線：現在無法結帳。請用手機開熱點連線，或先寫在「斷網記帳單」，網路恢復後再補登。
+    <svg class="ico ico-sm"><use href="#i-wifi-off"/></svg> 網路斷線：現在無法結帳。請用手機開熱點連線，或先寫在「斷網記帳單」，網路恢復後再補登。
   </div>
   <!-- 有新版本時的提示列（點一下重新載入最新版） -->
   <button type="button" id="update-banner" style="display: none;" onclick="applyAppUpdate()"
     class="fixed top-0 inset-x-0 z-[60] bg-sage text-white text-center text-sm font-bold py-2 px-3 shadow-md">
-    🔄 有新版本 <span id="update-banner-version"></span>，點此更新
+    <svg class="ico ico-sm"><use href="#i-refresh"/></svg> 有新版本 <span id="update-banner-version"></span>，點此更新
   </button>
   <div id="demo-banner" style="display: none;" class="fixed bottom-0 inset-x-0 z-50 bg-amber-500 text-white text-center text-xs font-bold py-1 pointer-events-none">
-    🧪 展示模式：使用範例資料，所有操作都不會儲存。正式營業請使用不含 ?demo=1 的網址。
+    <svg class="ico ico-xs"><use href="#i-flask"/></svg> 展示模式：使用範例資料，所有操作都不會儲存。正式營業請使用不含 ?demo=1 的網址。
   </div>
 
   <!-- ==================== 頂部導覽列 ==================== -->
   <header class="bg-white border-b border-line px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2 shrink-0">
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
-        class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
+        class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.11</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.12</span>
     </div>
 
-    <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
-      <button type="button" class="nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-terracotta shadow-sm" data-tab="pos" onclick="switchTab('pos')">結帳</button>
-      <button type="button" class="nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-muted hover:text-ink" data-tab="products" onclick="switchTab('products')">商品庫</button>
-      <button type="button" class="nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-muted hover:text-ink" data-tab="promos" onclick="switchTab('promos')">促銷</button>
-      <button type="button" class="nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-muted hover:text-ink" data-tab="reports" onclick="switchTab('reports')">報表</button>
-      <button type="button" class="nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-muted hover:text-ink" data-tab="print" onclick="switchTab('print')">列印中心</button>
+    <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
+      <button type="button" class="nav-tab is-active" data-tab="pos" onclick="switchTab('pos')"><svg class="ico ico-lg"><use href="#i-cart"/></svg><span>結帳</span></button>
+      <button type="button" class="nav-tab" data-tab="products" onclick="switchTab('products')"><svg class="ico ico-lg"><use href="#i-box"/></svg><span>商品庫</span></button>
+      <button type="button" class="nav-tab" data-tab="promos" onclick="switchTab('promos')"><svg class="ico ico-lg"><use href="#i-tag"/></svg><span>促銷</span></button>
+      <button type="button" class="nav-tab" data-tab="reports" onclick="switchTab('reports')"><svg class="ico ico-lg"><use href="#i-chart"/></svg><span>報表</span></button>
+      <button type="button" class="nav-tab" data-tab="print" onclick="switchTab('print')"><svg class="ico ico-lg"><use href="#i-printer"/></svg><span>列印中心</span></button>
     </nav>
 
-    <div class="order-2 md:order-3 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+    <div class="order-2 lg:order-3 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
       <button type="button" id="tap-add-toggle-btn" onclick="toggleTapToAdd()" role="switch" aria-checked="true" title="開啟或關閉直接點選商品加入購物車（防誤觸）"
         class="flex items-center gap-2 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 hover:opacity-90 transition cursor-pointer">
         <span>點選加入購物車</span>
@@ -188,191 +362,141 @@
         載入中...
       </button>
       <button type="button" id="sync-status-badge" onclick="openSyncModal()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 transition cursor-pointer">
-        🔄 同步中 0s
+        <svg class="ico ico-xs"><use href="#i-refresh"/></svg> <span id="sync-status-text">同步中 0s</span>
       </button>
-      <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700">🖨️ 橋接中</span>
-      <span id="staff-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-cream border border-line text-ink"></span>
-      <button type="button" id="pin-config-btn" onclick="openPinSettingsModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔐 變更密碼</button>
-      <button type="button" id="pin-lock-btn" onclick="logoutPos()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-xl border border-line bg-white hover:bg-cream transition">🔒 登出</button>
+      <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700"><svg class="ico ico-xs"><use href="#i-printer"/></svg> <span id="bridge-badge-text">橋接中</span></span>
+      <div class="relative">
+        <button type="button" id="staff-badge" onclick="toggleUserMenu()" title="變更密碼、登出" class="hidden whitespace-nowrap text-xs font-semibold px-3 py-1.5 rounded-full bg-cream border border-line text-ink hover:bg-white items-center gap-1"></button>
+        <div id="user-menu" class="hidden absolute right-0 top-full mt-1.5 z-40 w-44 bg-white border border-line rounded-2xl shadow-lg p-1.5 flex-col gap-0.5">
+          <button type="button" id="pin-config-btn" onclick="toggleUserMenu(false); openPinSettingsModal()" class="w-full text-left text-sm font-semibold px-3 py-2.5 rounded-xl hover:bg-cream inline-flex items-center gap-2"><svg class="ico ico-sm"><use href="#i-key"/></svg>變更密碼</button>
+          <button type="button" id="pin-lock-btn" onclick="toggleUserMenu(false); logoutPos()" class="w-full text-left text-sm font-semibold px-3 py-2.5 rounded-xl hover:bg-cream text-red-600 inline-flex items-center gap-2"><svg class="ico ico-sm"><use href="#i-logout"/></svg>登出</button>
+        </div>
+      </div>
     </div>
   </header>
 
   <!-- ==================== 主內容區 ==================== -->
-  <main class="flex-1 min-h-0 overflow-hidden relative">
+  <main id="app-main" class="flex-1 min-h-0 overflow-hidden relative">
 
     <!-- TAB 1: 結帳 (POS) -->
     <section id="tab-pos" class="tab-view h-full min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto scroll-smooth-touch">
-      <!-- 左側：掃碼與釘選常用商品區 -->
-      <div class="flex-1 lg:flex-[1.35] flex flex-col gap-2.5 min-h-[260px] max-h-[45vh] lg:max-h-none lg:min-h-0 lg:overflow-hidden shrink-0 lg:shrink">
-        <div class="bg-white border border-line rounded-2xl p-2.5 shadow-sm flex items-center gap-2 shrink-0">
-          <span class="pl-1.5 text-muted">🔍</span>
+      <!-- 左側：掃碼搜尋、快速分類、商品格 -->
+      <div class="flex-1 lg:flex-[1.3] flex flex-col gap-2.5 min-h-[300px] max-h-[48vh] lg:max-h-none lg:min-h-0 lg:overflow-hidden shrink-0 lg:shrink">
+        <div class="bg-white border border-line rounded-2xl pl-3.5 pr-2 h-[54px] shadow-sm flex items-center gap-2.5 shrink-0">
+          <svg class="ico text-muted"><use href="#i-search"/></svg>
           <input id="pos-scan-input" type="text" autocomplete="off"
-            placeholder="掃描本店／原廠條碼或輸入品名／款式搜尋..."
-            class="flex-1 text-base bg-transparent outline-none py-1.5 text-ink placeholder:text-muted/70" />
-          <button type="button" onclick="clearPosSearch()" class="px-3 py-1.5 rounded-xl border border-line text-xs font-semibold hover:bg-cream">清除</button>
+            placeholder="掃條碼，或打品名／款式搜尋"
+            class="flex-1 min-w-0 text-base bg-transparent outline-none py-1.5 text-ink placeholder:text-muted/70" />
+          <button type="button" onclick="clearPosSearch()" title="清除搜尋" class="ll-sq" style="border:0"><svg class="ico"><use href="#i-x"/></svg></button>
         </div>
+        <div id="pos-chips" class="flex gap-1.5 overflow-x-auto scroll-smooth-touch shrink-0 pb-0.5"></div>
         <div class="flex justify-between items-center gap-2 px-1 text-xs text-muted shrink-0">
-          <span id="pos-result-hint" class="truncate">📌 釘選常用商品（輸入關鍵字可搜尋並釘選）</span>
+          <span id="pos-result-hint" class="truncate"></span>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" id="clear-pins-btn" onclick="requestClearAllPins()" class="hidden text-[11px] font-semibold text-red-500 hover:underline whitespace-nowrap">清空釘選</button>
             <span id="pos-prod-count" class="font-semibold whitespace-nowrap"></span>
           </div>
         </div>
 
-        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2"></div>
+        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2 pl-2 -ml-2"></div>
       </div>
 
-      <!-- 右側：購物車與結帳區 -->
-      <div class="flex-1 flex flex-col bg-white border border-line rounded-2xl shadow-sm shrink-0 lg:shrink lg:overflow-y-auto lg:min-h-0 scroll-smooth-touch">
-        <div class="px-4 py-2.5 border-b border-line flex justify-between items-center gap-2 bg-cream/40 shrink-0">
+      <!-- 右側：購物車與結帳 -->
+      <div class="flex-1 flex flex-col bg-white border border-line rounded-[18px] shadow-sm shrink-0 lg:shrink lg:min-h-0 lg:overflow-y-auto scroll-smooth-touch">
+        <div class="px-3.5 py-2.5 border-b border-line flex justify-between items-center gap-2 shrink-0">
           <div class="flex items-center gap-2">
-            <strong class="text-base whitespace-nowrap">購物車</strong>
-            <span id="cart-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-line/70 text-ink whitespace-nowrap">0 件</span>
+            <svg class="ico"><use href="#i-cart"/></svg>
+            <strong class="text-[17px] whitespace-nowrap">購物車</strong>
+            <span id="cart-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-ink text-white whitespace-nowrap">0 件</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="holdCurrentOrder()" title="暫存目前購物車，先幫下一位客人結帳"
-              class="text-xs font-bold px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 active:scale-95 transition whitespace-nowrap">
-              ⏸ 掛單
+            <button type="button" onclick="holdCurrentOrder()" title="暫存目前購物車，先幫下一位客人結帳" class="ll-btn sm"><svg class="ico ico-sm"><use href="#i-pause"/></svg>掛單</button>
+            <button type="button" id="held-orders-btn" onclick="openHeldOrdersModal()" title="檢視並取回暫存的掛單" class="ll-btn sm relative">
+              <svg class="ico ico-sm"><use href="#i-inbox"/></svg><span>取單</span>
+              <span id="held-orders-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-terracotta text-white text-[11px] font-extrabold items-center justify-center border-2 border-white">0</span>
             </button>
-            <button type="button" id="held-orders-btn" onclick="openHeldOrdersModal()" title="檢視並取回暫存的掛單"
-              class="text-xs font-bold px-2.5 py-1 rounded-lg border border-line bg-white text-ink hover:bg-cream active:scale-95 transition flex items-center gap-1 whitespace-nowrap">
-              <span>📋 取單</span>
-              <span id="held-orders-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-white text-[11px] font-extrabold inline-flex items-center justify-center">0</span>
-            </button>
-            <button type="button" onclick="requestClearCart()" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-line bg-white hover:bg-cream transition whitespace-nowrap">清空</button>
+            <button type="button" onclick="requestClearCart()" title="清空購物車" class="ll-sq danger"><svg class="ico ico-sm"><use href="#i-trash"/></svg></button>
           </div>
         </div>
 
-        <div id="cart-items" class="flex-1 min-h-[120px] max-h-[38vh] lg:max-h-none overflow-y-auto scroll-smooth-touch px-3 py-2 divide-y divide-dashed divide-line">
-          <div class="text-center text-muted text-sm py-10">掃描條碼或點選左側商品開始結帳</div>
+        <div id="cart-items" class="flex-1 min-h-[150px] max-h-[40vh] lg:max-h-none overflow-y-auto scroll-smooth-touch px-2 py-1.5"></div>
+
+        <!-- 促銷：已套用（可停用）／差多少可湊下一檔 -->
+        <div id="promo-floating-stack" class="flex flex-col gap-1.5 px-2.5 shrink-0">
+          <div id="cart-promo-box" class="hidden rounded-xl border px-2.5 py-2 items-center gap-2 text-[13px] font-bold">
+            <svg class="ico ico-sm shrink-0"><use href="#i-gift"/></svg>
+            <span id="cart-promo-name" class="truncate min-w-0"></span>
+            <span id="cart-promo-amount" class="whitespace-nowrap shrink-0"></span>
+            <button type="button" id="cart-promo-toggle" onclick="toggleAutoPromoForCart()" title="停用／啟用這次結帳的自動促銷" class="ml-auto shrink-0 flex items-center gap-1.5 text-[11px] font-bold">
+              <span id="cart-promo-toggle-text"></span><span id="cart-promo-switch" class="ll-switch"></span>
+            </button>
+            <span id="cart-promo-note" class="hidden"></span>
+          </div>
+          <div id="cart-promo-hint" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[13px] font-bold text-amber-900 items-center gap-2">
+            <svg class="ico ico-sm shrink-0"><use href="#i-bulb"/></svg><span id="cart-promo-hint-text" class="min-w-0"></span>
+          </div>
         </div>
 
-        <div class="p-3 border-t border-line bg-cream/40 flex flex-col gap-2 shrink-0">
-          <div class="flex justify-between items-center text-sm">
-            <span class="text-muted">小計</span>
-            <span id="cart-subtotal" class="font-semibold">NT$ 0</span>
-          </div>
-
-          <!-- 折扣（支援折抵 $ / 折數 兩種模式） -->
-          <div class="flex flex-col gap-1.5">
-            <div class="flex justify-between items-center gap-2 text-sm">
+        <div class="mt-2 px-3.5 py-3 border-t border-line bg-[#fffdfa] rounded-b-[18px] flex flex-col gap-2 shrink-0">
+          <div class="flex flex-col gap-1 text-sm">
+            <div class="flex justify-between items-center">
+              <span class="text-muted">小計<span id="cart-subtotal-qty"></span></span>
+              <span id="cart-subtotal" class="font-semibold">NT$ 0</span>
+            </div>
+            <div id="cart-promo-line" class="hidden flex justify-between items-center font-bold text-emerald-700">
+              <span>促銷折抵</span><span id="cart-promo-line-amount"></span>
+            </div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-muted">手動折扣</span>
               <div class="flex items-center gap-1.5">
-                <span class="text-muted whitespace-nowrap">折扣</span>
-                <div class="inline-flex items-center rounded-lg border border-line bg-white p-0.5 text-xs gap-0.5">
-                  <button type="button" id="disc-mode-amount" onclick="setDiscountMode('amount')"
-                    class="px-2 py-0.5 rounded-md font-bold bg-terracotta text-white transition whitespace-nowrap">折抵 $</button>
-                  <select id="cart-discount-rate" onchange="onDiscountRateChange(this.value)"
-                    class="px-1.5 py-0.5 rounded-md font-semibold text-muted bg-transparent outline-none cursor-pointer transition [&>option]:text-ink [&>option]:bg-white">
-                    <option value="">折數%</option>
-                    <option value="70">70折</option>
-                    <option value="71">71折</option>
-                    <option value="72">72折</option>
-                    <option value="73">73折</option>
-                    <option value="74">74折</option>
-                    <option value="75">75折</option>
-                    <option value="76">76折</option>
-                    <option value="77">77折</option>
-                    <option value="78">78折</option>
-                    <option value="79">79折</option>
-                    <option value="80">80折</option>
-                    <option value="81">81折</option>
-                    <option value="82">82折</option>
-                    <option value="83">83折</option>
-                    <option value="84">84折</option>
-                    <option value="85">85折</option>
-                    <option value="86">86折</option>
-                    <option value="87">87折</option>
-                    <option value="88">88折</option>
-                    <option value="89">89折</option>
-                    <option value="90">90折</option>
-                    <option value="91">91折</option>
-                    <option value="92">92折</option>
-                    <option value="93">93折</option>
-                    <option value="94">94折</option>
-                    <option value="95">95折</option>
-                    <option value="96">96折</option>
-                    <option value="97">97折</option>
-                    <option value="98">98折</option>
-                    <option value="99">99折</option>
-                  </select>
-                </div>
+                <button type="button" id="disc-btn" onclick="openDiscountNumpad()" class="inline-flex items-center gap-1.5 text-[13px] font-bold border border-dashed border-[#d8c8b8] rounded-[10px] px-2.5 py-1.5 bg-white"></button>
+                <button type="button" id="disc-clear-btn" onclick="clearManualDiscount()" title="取消手動折扣" class="hidden ll-sq" style="width:32px;height:32px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
               </div>
-
-              <!-- 模式 A：直接折抵多少錢 -->
-              <div id="disc-input-amount" class="flex items-center gap-1.5">
-                <span class="text-xs text-muted">- NT$</span>
-                <input id="cart-discount" type="number" inputmode="numeric" pattern="[0-9]*" min="0" value="0" oninput="renderCart()"
-                  class="w-24 px-2.5 py-1 text-right text-sm font-semibold border border-line rounded-lg bg-white outline-none focus:border-terracotta" />
-              </div>
-
-              <!-- 模式 B：打幾折時於右側顯示即時折抵金額 -->
-              <div id="disc-input-percent" class="hidden flex items-center gap-1.5">
-                <span id="cart-discount-preview" class="text-sm font-bold text-terracotta whitespace-nowrap">- NT$ 0</span>
-              </div>
+              <input type="hidden" id="cart-discount" value="0" />
+              <input type="hidden" id="cart-discount-rate" value="" />
             </div>
           </div>
 
-          <div class="flex justify-between items-center pt-1.5 border-t border-line">
-            <strong class="text-base">應收總額</strong>
-            <span id="cart-total" class="text-2xl font-extrabold text-terracotta">NT$ 0</span>
+          <div class="flex justify-between items-end pt-2 border-t border-line">
+            <strong class="text-[15px]">應收</strong>
+            <span id="cart-total" class="text-[34px] leading-none font-black text-terracotta tracking-tight">NT$ 0</span>
           </div>
 
           <!-- 付款方式 -->
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" class="pay-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition" data-pay="cash" onclick="selectPayMethod('cash')">💵 現金</button>
-            <button type="button" class="pay-btn py-2.5 px-2 rounded-xl border-2 border-[#00B900] bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center shadow-sm" data-pay="line_pay" onclick="selectPayMethod('line_pay')">
-              <span class="inline-flex items-baseline gap-1 bg-white text-[#00B900] px-2.5 py-0.5 rounded-full leading-none shadow-xs">
-                <span class="font-black tracking-tight text-xs sm:text-sm">LINE</span>
-                <span class="font-semibold tracking-tight text-xs sm:text-sm">Pay</span>
-              </span>
-            </button>
-            <button type="button" class="pay-btn py-2.5 rounded-xl border-2 border-line bg-white text-ink text-sm font-bold transition" data-pay="transfer" onclick="selectPayMethod('transfer')">🏦 轉帳</button>
+            <button type="button" class="pay-btn is-active" data-pay="cash" onclick="selectPayMethod('cash')"><svg class="ico"><use href="#i-cash"/></svg>現金</button>
+            <button type="button" class="pay-btn" data-pay="line_pay" onclick="selectPayMethod('line_pay')"><span class="lp-logo"><b>LINE</b>Pay</span></button>
+            <button type="button" class="pay-btn" data-pay="transfer" onclick="selectPayMethod('transfer')"><svg class="ico"><use href="#i-bank"/></svg>轉帳</button>
           </div>
 
-          <!-- 現金收現與找零 -->
-          <div id="cash-panel" class="bg-white border border-line rounded-xl p-2.5 flex flex-col gap-2">
-            <div class="flex flex-wrap sm:flex-nowrap justify-between items-center gap-2">
-              <span class="text-xs font-bold text-muted whitespace-nowrap">收現金額</span>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <input id="cash-received" type="text" inputmode="numeric" readonly placeholder="點此輸入收現" onclick="openCashNumpad()"
-                  class="w-28 sm:w-32 px-2.5 py-1.5 text-right text-sm font-bold border border-line rounded-lg bg-cream/30 cursor-pointer outline-none focus:border-terracotta" />
-                <button type="button" onclick="clearCashReceived()" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-line bg-cream/50 text-muted hover:bg-cream whitespace-nowrap">清除</button>
+          <!-- 現金：快捷金額＋收現／找零 -->
+          <div id="cash-panel" class="flex flex-col gap-2">
+            <div id="quick-cash-row" class="flex gap-1.5"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="cash-box cursor-pointer" onclick="openCashNumpad()">
+                <small>收現</small>
+                <input id="cash-received" type="text" inputmode="none" readonly placeholder="點此輸入"
+                  class="w-full bg-transparent outline-none text-[22px] font-extrabold cursor-pointer placeholder:text-base placeholder:font-semibold placeholder:text-muted/70" />
               </div>
-            </div>
-
-            <!-- 促銷套用與湊單／贈品提示（收現金額下方） -->
-            <div id="promo-floating-stack" class="flex flex-col gap-1">
-              <div id="cart-promo-box" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/90 px-2 py-1 flex items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="shrink-0 text-[11px]">🎉</span>
-                  <span id="cart-promo-name" class="text-[11px] font-semibold text-emerald-900 truncate"></span>
-                  <span id="cart-promo-amount" class="text-[11px] font-bold text-emerald-700 whitespace-nowrap shrink-0">- NT$ 0</span>
-                </div>
-                <button type="button" id="cart-promo-toggle" onclick="toggleAutoPromoForCart()" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 shrink-0 whitespace-nowrap leading-none">停用</button>
-                <span id="cart-promo-note" class="hidden"></span>
+              <div class="cash-box chg">
+                <small>找零</small>
+                <div id="cash-change" class="text-sage">NT$ 0</div>
               </div>
-
-              <div id="cart-promo-hint" class="hidden rounded-lg border border-amber-200 bg-amber-50/90 px-2 py-1 text-[11px] font-semibold text-amber-900 truncate"></div>
-            </div>
-
-            <div class="flex justify-end items-center gap-3 text-sm font-bold pt-1 border-t border-dashed border-line/70">
-              <span class="text-xs font-bold text-muted">找零</span>
-              <span id="cash-change" class="text-sage text-base">NT$ 0</span>
             </div>
           </div>
 
           <!-- 非現金手動確認提示 -->
-          <div id="non-cash-hint" class="hidden text-xs font-semibold text-sage bg-sage/10 px-3 py-2 rounded-xl"></div>
+          <div id="non-cash-hint" class="hidden text-[13px] font-semibold text-sage bg-sage/10 px-3 py-2 rounded-xl items-center gap-2"></div>
 
-          <label class="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
-            <input id="auto-print-receipt" type="checkbox" checked class="w-4 h-4 accent-terracotta rounded" />
-            結帳完成後自動送出列印收據
-          </label>
-
-          <button type="button" id="checkout-btn" onclick="submitOrder()"
-            class="w-full py-3 rounded-xl bg-terracotta hover:bg-terracotta-dark active:scale-[0.99] text-white font-bold text-base shadow-sm transition">
-            確認結帳
-          </button>
+          <div class="flex gap-2 items-stretch">
+            <label id="auto-print-label" class="print-toggle" title="結帳完成後自動送出列印收據">
+              <input id="auto-print-receipt" type="checkbox" checked class="sr-only" style="position:absolute;opacity:0;width:1px;height:1px" onchange="updateAutoPrintToggle()" />
+              <svg class="ico"><use href="#i-printer"/></svg>印收據<span id="auto-print-switch" class="ll-switch on" style="transform:scale(.8)"></span>
+            </label>
+            <button type="button" id="checkout-btn" onclick="submitOrder()">
+              <svg class="ico ico-lg"><use href="#i-check"/></svg><span id="checkout-btn-text">確認結帳</span><span id="checkout-btn-amount" class="text-sm font-bold opacity-90"></span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -382,7 +506,7 @@
       <!-- 上方：搜尋、篩選（窄螢幕）、排序、同步、新增 -->
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         <div class="flex-1 min-w-[220px] flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-terracotta/50 bg-white focus-within:border-terracotta transition">
-          <span class="text-sm">🔍</span>
+          <span class="text-muted"><svg class="ico ico-sm"><use href="#i-search"/></svg></span>
           <input id="prod-search" type="text" autocomplete="off" placeholder="搜尋品名、款式、品牌、分類、條碼…（空格分開＝同時符合）" oninput="onProdSearchInput()"
             class="flex-1 min-w-0 bg-transparent text-sm outline-none" />
           <button type="button" id="prod-search-clear" onclick="clearProdSearch()" title="清除搜尋"
@@ -395,7 +519,7 @@
         <select id="prod-sort" onchange="onProdSortChange()"
           class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta">
           <option value="default">預設排序</option>
-          <option value="newest">✨ 最新上架</option>
+          <option value="newest">最新上架</option>
           <option value="oldest">最早上架</option>
           <option value="name">品名</option>
           <option value="stock_asc">庫存少 → 多</option>
@@ -403,7 +527,7 @@
           <option value="price_desc">售價高 → 低</option>
         </select>
         <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl border border-sage/40 bg-sage/10 text-sage text-sm font-bold hover:bg-sage/20 transition whitespace-nowrap">
-          🔄 同步官網
+          <svg class="ico ico-sm"><use href="#i-refresh"/></svg> 同步官網
         </button>
         <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold shadow-sm hover:bg-terracotta-dark whitespace-nowrap">
           ＋ 新增商品
@@ -450,25 +574,25 @@
 
     <!-- TAB 2.5: 促銷規則自動化 (Promotions) -->
     <section id="tab-promos" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-y-auto scroll-smooth-touch">
-      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex flex-wrap items-end justify-between gap-2 shrink-0">
         <div>
-          <h2 class="text-base font-bold text-ink">🎉 促銷規則管理（結帳自動套用）</h2>
-          <p class="text-xs text-muted mt-0.5">支援「滿額折」、「滿額打折」、「買 N 送 M」、「第二件打 X 折」；同時符合多項時自動擇優套用 1 項（不疊加）。</p>
+          <h2 class="text-xl font-extrabold text-ink">促銷活動</h2>
+          <p class="text-[13px] text-muted mt-0.5">結帳時自動幫客人挑最划算的一個（不會疊加）</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="openPromoModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold shadow-sm hover:bg-terracotta-dark">
-            ＋ 新增促銷規則
-          </button>
-        </div>
+        <div id="promo-filter-chips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div id="promo-storage-banner" class="hidden text-xs font-semibold px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span id="promo-storage-banner-text"></span>
+        <span id="promo-storage-banner-text" class="inline-flex items-center gap-1.5"></span>
         <button type="button" onclick="loadPromotions()" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">重新讀取</button>
       </div>
 
-      <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl px-3.5 py-2.5 text-xs text-emerald-800 leading-relaxed shrink-0">
-        <strong>💡 贈品扣庫存說明：</strong>使用「買 N 送 M」時，請將客人購買的商品與<strong>贈品全部刷入購物車</strong>，系統會自動折抵最便宜的 M 件金額，結帳時會一併扣除贈品庫存並在收據列出優惠明細。
+      <div class="text-xs font-bold text-muted -mb-1.5">新增促銷：直接點你要的類型</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
+        <button type="button" class="promo-tile" onclick="openPromoModal(null, 'spend_off')"><span class="tile-ic" style="background:#fdeee7;color:#d97757"><svg class="ico ico-lg"><use href="#i-tag"/></svg></span><span><b class="block text-sm">滿額折現</b><small class="text-xs text-muted">例：滿 500 折 50</small></span></button>
+        <button type="button" class="promo-tile" onclick="openPromoModal(null, 'spend_percent')"><span class="tile-ic" style="background:#eaf1fb;color:#3b6fb6"><svg class="ico ico-lg"><use href="#i-percent"/></svg></span><span><b class="block text-sm">滿額打折</b><small class="text-xs text-muted">例：滿千打 9 折</small></span></button>
+        <button type="button" class="promo-tile" onclick="openPromoModal(null, 'buy_n_get_m')"><span class="tile-ic" style="background:#ecf7f1;color:#1f6b45"><svg class="ico ico-lg"><use href="#i-gift"/></svg></span><span><b class="block text-sm">買幾送幾</b><small class="text-xs text-muted">例：買 3 送 1</small></span></button>
+        <button type="button" class="promo-tile" onclick="openPromoModal(null, 'nth_discount')"><span class="tile-ic" style="background:#f4eefb;color:#7a4fb0"><svg class="ico ico-lg"><use href="#i-spark"/></svg></span><span><b class="block text-sm">第二件折扣</b><small class="text-xs text-muted">例：第二件 6 折</small></span></button>
       </div>
 
       <div id="promo-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 pb-4"></div>
@@ -477,146 +601,186 @@
     <!-- TAB 3: 每日營收報表 (Reports) -->
     <section id="tab-reports" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-y-auto scroll-smooth-touch">
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <label class="text-sm font-bold">查詢日期：</label>
-        <input id="report-date" type="date" onchange="loadReport()"
-          class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta" />
-        <button type="button" onclick="loadReport()" class="px-3.5 py-2 rounded-xl border border-line bg-white text-sm font-semibold hover:bg-cream">重新整理</button>
-        <button type="button" onclick="saveDailyClosing()" class="px-3.5 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90">紀錄今日日結</button>
-        <button type="button" onclick="exportDailySalesCSV()" class="px-3.5 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark">匯出當日銷售明細 CSV</button>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
-          <div class="text-xs text-muted mb-1">當日總營業額</div>
-          <div id="kpi-total" class="text-xl font-extrabold text-terracotta">NT$ 0</div>
+        <div class="relative flex items-center bg-white border border-line rounded-2xl overflow-hidden h-[46px]">
+          <button type="button" onclick="shiftReportDate(-1)" class="w-[46px] h-full flex items-center justify-center hover:bg-cream" title="前一天"><svg class="ico"><use href="#i-left"/></svg></button>
+          <button type="button" onclick="openReportDatePicker()" title="選日期" class="relative h-full flex items-center gap-1.5 px-3 border-x border-line font-extrabold text-[15px] hover:bg-cream">
+            <svg class="ico ico-sm text-muted"><use href="#i-calendar"/></svg>
+            <span id="report-date-label"></span>
+          </button>
+          <input id="report-date" type="date" onchange="loadReport()" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" />
+          <button type="button" onclick="shiftReportDate(1)" class="w-[46px] h-full flex items-center justify-center hover:bg-cream" title="後一天"><svg class="ico"><use href="#i-right"/></svg></button>
         </div>
-        <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
-          <div class="text-xs text-muted mb-1">成交筆數</div>
-          <div id="kpi-count" class="text-xl font-extrabold text-ink">0 筆</div>
-        </div>
-        <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
-          <div class="text-xs text-muted mb-1">💵 現金</div>
-          <div id="kpi-cash" class="text-xl font-extrabold text-ink">NT$ 0</div>
-        </div>
-        <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
-          <div class="text-xs text-muted mb-1">💚 LINE Pay</div>
-          <div id="kpi-linepay" class="text-xl font-extrabold text-ink">NT$ 0</div>
-        </div>
-        <div class="bg-white border border-line rounded-2xl p-3.5 shadow-sm">
-          <div class="text-xs text-muted mb-1">🏦 轉帳</div>
-          <div id="kpi-transfer" class="text-xl font-extrabold text-ink">NT$ 0</div>
+        <button type="button" id="report-today-chip" class="ll-chip" onclick="setReportDate(0)">今天</button>
+        <button type="button" id="report-yday-chip" class="ll-chip" onclick="setReportDate(-1)">昨天</button>
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" onclick="loadReport()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新整理</button>
+          <button type="button" onclick="exportDailySalesCSV()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-download"/></svg>匯出 CSV</button>
         </div>
       </div>
 
-      <div id="closing-status-banner" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-white border border-line text-muted"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_1fr] gap-3">
+        <div class="kpi-main rounded-[18px] px-4 py-3.5">
+          <div class="text-[13px] font-bold opacity-85">當日營業額</div>
+          <div id="kpi-total" class="text-[30px] font-black leading-tight mt-1">NT$ 0</div>
+          <div id="kpi-compare" class="text-xs font-bold opacity-85 mt-0.5 min-h-[16px]"></div>
+        </div>
+        <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+          <div class="text-[13px] font-bold text-muted flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-receipt"/></svg>成交筆數</div>
+          <div id="kpi-count" class="text-[30px] font-black leading-tight mt-1">0 筆</div>
+          <div id="kpi-void" class="text-xs font-bold text-muted mt-0.5 min-h-[16px]"></div>
+        </div>
+        <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+          <div class="text-[13px] font-bold text-muted flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-cart"/></svg>平均每筆</div>
+          <div id="kpi-avg" class="text-[30px] font-black leading-tight mt-1">NT$ 0</div>
+          <div id="kpi-items" class="text-xs font-bold text-muted mt-0.5 min-h-[16px]"></div>
+        </div>
+      </div>
 
-      <div class="bg-white border border-line rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-4 py-3 border-b border-line font-bold text-sm bg-cream/40">
-          當日訂單紀錄（支援補印收據與作廢回補庫存）
+      <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <b>付款方式</b>
+          <span id="kpi-drawer" class="text-[13px] text-muted"></span>
+        </div>
+        <div id="pay-split" class="pay-split my-2.5"></div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-bold">
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#d97757"></i>現金 <span id="kpi-cash">NT$ 0</span></span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#00B900"></i>LINE Pay <span id="kpi-linepay">NT$ 0</span></span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#3b6fb6"></i>轉帳 <span id="kpi-transfer">NT$ 0</span></span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-3">
+        <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+          <b>每小時營業額</b>
+          <div id="report-hours" class="hour-bars mt-3"></div>
+        </div>
+        <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+          <b id="report-top-title">賣最好的 5 樣</b>
+          <div id="report-top" class="flex flex-col gap-2 mt-2.5"></div>
+        </div>
+      </div>
+
+      <div id="closing-card" class="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 border">
+        <svg id="closing-icon" class="ico ico-lg"><use href="#i-moon"/></svg>
+        <div id="closing-status-banner" class="flex-1 min-w-[200px] text-[13.5px]"></div>
+        <button type="button" onclick="saveDailyClosing()" class="ll-btn sage"><svg class="ico ico-sm"><use href="#i-check"/></svg>紀錄今日日結</button>
+      </div>
+
+      <div class="bg-white border border-line rounded-[18px] overflow-hidden shrink-0">
+        <div class="px-4 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2">
+          <b>當天的訂單</b>
+          <div id="report-pay-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
         <div id="report-orders-list" class="divide-y divide-line"></div>
       </div>
     </section>
 
     <!-- TAB 4: 列印中心 (Print Center) -->
-    <section id="tab-print" class="tab-view hidden h-full min-h-0 flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto scroll-smooth-touch items-start">
-      <!-- 左欄：80mm 明細收據預覽與店徽調整 -->
-      <div class="w-full lg:w-[390px] shrink-0 bg-white border border-line rounded-2xl p-4 shadow-sm flex flex-col gap-3">
-        <h3 class="font-bold text-base">明細收據設定（80mm）</h3>
-        <!-- 收據樣式：上方店家資料、結尾文字，可存多份，一份使用中（所有裝置共用） -->
-        <div id="rt-panel" class="bg-cream/60 rounded-xl border border-line p-3 flex flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-bold shrink-0">收據樣式</span>
-            <select id="rt-select" onchange="selectReceiptTemplate(this.value)"
-              class="flex-1 min-w-0 text-sm border border-line rounded-lg px-2 py-1.5 bg-white"></select>
+    <section id="tab-print" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-y-auto scroll-smooth-touch">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+        <button type="button" class="print-subtab is-active" data-print-tab="receipt" onclick="setPrintSubtab('receipt')">
+          <svg class="ico ico-lg" style="color:#d97757"><use href="#i-receipt"/></svg>
+          <span class="min-w-0"><b>收據樣式</b><small id="ps-receipt-sub">收據上方的店家資料</small></span>
+        </button>
+        <button type="button" class="print-subtab" data-print-tab="bridge" onclick="setPrintSubtab('bridge')">
+          <svg class="ico ico-lg" style="color:#5c7c6b"><use href="#i-laptop"/></svg>
+          <span class="min-w-0"><b>收據印表機（筆電）</b><small id="ps-bridge-sub">這台沒有開啟列印橋接</small></span>
+        </button>
+        <button type="button" class="print-subtab" data-print-tab="labels" onclick="setPrintSubtab('labels')">
+          <svg class="ico ico-lg" style="color:#3b6fb6"><use href="#i-barcode"/></svg>
+          <span class="min-w-0"><b>條碼標籤</b><small id="ps-label-sub">待印 0 張</small></span>
+        </button>
+      </div>
+
+      <!-- 收據樣式：上方店家資料、結尾文字，可存多份，一份使用中（所有裝置共用） -->
+      <div id="print-panel-receipt" data-print-panel="receipt" class="grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-3.5 items-start">
+        <div id="rt-panel" class="bg-white border border-line rounded-[18px] p-4 flex flex-col gap-3.5">
+          <div>
+            <div class="text-xs font-bold text-muted mb-1.5">選一個樣式來編輯（綠框＝目前結帳在用的）</div>
+            <div id="rt-chips" class="flex flex-wrap gap-2"></div>
+            <div id="rt-active-hint" class="text-[12px] leading-snug text-muted mt-2"></div>
           </div>
-          <div id="rt-active-hint" class="text-[11px] leading-snug text-muted"></div>
-          <div class="grid grid-cols-[84px_1fr] gap-x-2 gap-y-1.5 items-center text-xs">
-            <label for="rt-name" class="font-bold">樣式名稱</label>
-            <input id="rt-name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" placeholder="例如：平常、市集擺攤" />
+          <div class="grid grid-cols-[92px_1fr] gap-x-2.5 gap-y-2 items-center text-[13.5px] font-bold">
+            <label for="rt-name">樣式名稱</label>
+            <input id="rt-name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" placeholder="例如：平常、市集擺攤" />
             <label for="rt-f-name">店名</label>
-            <input id="rt-f-name" data-rt-field="name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <input id="rt-f-name" data-rt-field="name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
             <label for="rt-f-ig">IG</label>
-            <input id="rt-f-ig" data-rt-field="ig" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <input id="rt-f-ig" data-rt-field="ig" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
             <label for="rt-f-address">地址</label>
-            <input id="rt-f-address" data-rt-field="address" maxlength="80" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <input id="rt-f-address" data-rt-field="address" maxlength="80" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
             <label for="rt-f-hours1">營業時間 1</label>
-            <input id="rt-f-hours1" data-rt-field="hours1" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <input id="rt-f-hours1" data-rt-field="hours1" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
             <label for="rt-f-hours2">營業時間 2</label>
-            <input id="rt-f-hours2" data-rt-field="hours2" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
-            <label for="rt-f-note" class="self-start pt-1.5">備註</label>
-            <textarea id="rt-f-note" data-rt-field="note" maxlength="300" rows="2" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" placeholder="可留白，例如活動公告、退換貨說明"></textarea>
+            <input id="rt-f-hours2" data-rt-field="hours2" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
+            <label for="rt-f-note" class="self-start pt-2.5">備註</label>
+            <textarea id="rt-f-note" data-rt-field="note" maxlength="300" rows="2" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" placeholder="可留白，例如活動公告、退換貨說明"></textarea>
             <label for="rt-f-thanks">結尾文字</label>
-            <input id="rt-f-thanks" data-rt-field="thanks" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <input id="rt-f-thanks" data-rt-field="thanks" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-[11px] px-3 py-2.5 bg-white text-sm w-full outline-none focus:border-terracotta" />
+            <span>店徽大小</span>
+            <div class="flex items-center gap-2">
+              <div class="ll-step">
+                <button type="button" onclick="adjustLogoScale(-10)" aria-label="店徽縮小"><svg class="ico"><use href="#i-minus"/></svg></button>
+                <span id="logo-scale-val" style="min-width:56px">80%</span>
+                <button type="button" onclick="adjustLogoScale(10)" aria-label="店徽放大"><svg class="ico"><use href="#i-plus"/></svg></button>
+              </div>
+              <span class="text-[11px] text-muted font-medium">這台裝置的設定（40%～120%）</span>
+            </div>
           </div>
-          <div class="text-[11px] text-muted">留白的欄位不會印出來。</div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="rt-save-btn" onclick="saveReceiptTemplate()" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">儲存</button>
-            <button type="button" id="rt-activate-btn" onclick="activateReceiptTemplate()" class="px-3 py-1.5 rounded-lg bg-sage text-white text-xs font-bold hover:opacity-90">設為使用中</button>
-            <button type="button" onclick="saveAsNewReceiptTemplate()" class="px-3 py-1.5 rounded-lg border border-line bg-white text-xs font-bold hover:bg-cream">另存成新樣式</button>
-            <button type="button" id="rt-delete-btn" onclick="deleteReceiptTemplate()" class="px-3 py-1.5 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-bold hover:bg-red-50">刪除</button>
+          <div class="text-[11px] text-muted -mt-1.5">留白的欄位不會印出來。</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="rt-save-btn" onclick="saveReceiptTemplate()" class="ll-btn pri"><svg class="ico ico-sm"><use href="#i-check"/></svg>儲存</button>
+            <button type="button" id="rt-activate-btn" onclick="activateReceiptTemplate()" class="ll-btn sage">設為使用中</button>
+            <button type="button" onclick="saveAsNewReceiptTemplate()" class="ll-btn">另存成新樣式</button>
+            <button type="button" id="rt-delete-btn" onclick="deleteReceiptTemplate()" class="ll-btn danger sm:ml-auto"><svg class="ico ico-sm"><use href="#i-trash"/></svg>刪除</button>
           </div>
         </div>
-        <div class="flex items-center justify-between bg-cream/60 px-3 py-2 rounded-xl border border-line">
-          <span class="text-xs font-bold">黑白店徽大小（40%–120%）</span>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="adjustLogoScale(-10)" class="w-8 h-8 rounded-lg border border-line bg-white font-bold hover:bg-cream">－</button>
-            <strong id="logo-scale-val" class="w-11 text-center text-sm">80%</strong>
-            <button type="button" onclick="adjustLogoScale(10)" class="w-8 h-8 rounded-lg border border-line bg-white font-bold hover:bg-cream">＋</button>
-          </div>
-        </div>
-
-        <div id="receipt-preview" class="receipt-paper border border-dashed border-gray-300 w-[300px] mx-auto p-4 shadow-sm rounded-lg"></div>
-
-        <div class="flex gap-2">
-          <button type="button" onclick="sendTestReceiptJob()" class="flex-1 py-2.5 rounded-xl bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">
-            送出測試收據至筆電列印
-          </button>
-          <button type="button" onclick="printReceiptLocally(buildSampleReceiptPayload())" class="px-3.5 py-2.5 rounded-xl border border-line bg-white text-xs font-bold hover:bg-cream">
-            本機直接預覽列印
-          </button>
+        <div class="flex flex-col gap-2.5">
+          <div class="text-xs font-bold text-muted">即時預覽（跟印出來一樣）</div>
+          <div id="receipt-preview" class="receipt-paper border border-dashed border-gray-300 w-[300px] mx-auto p-4 shadow-sm rounded-lg"></div>
+          <button type="button" onclick="sendTestReceiptJob()" class="ll-btn pri w-full"><svg class="ico ico-sm"><use href="#i-printer"/></svg>送一張測試收據到筆電</button>
+          <button type="button" onclick="printReceiptLocally(buildSampleReceiptPayload())" class="ll-btn w-full">這台直接預覽列印</button>
         </div>
       </div>
 
-      <!-- 右欄：筆電橋接模式 + Brother QL-800 標籤批次匯出 -->
-      <div class="flex-1 w-full flex flex-col gap-3.5">
-        <!-- Windows 筆電橋接 -->
-        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm">
-          <h3 class="font-bold text-base mb-1">Windows 筆電列印橋接模式（Xprinter XP-N160II）</h3>
-          <p class="text-xs text-muted leading-relaxed mb-3">
-            在連接 XP-N160II 的 Windows 筆電上開啟此頁並啟用橋接模式（搭配 Chrome <code class="bg-cream px-1 rounded">--kiosk-printing</code> 靜默列印）。iPad 結帳或補印時會寫入 <code class="bg-cream px-1 rounded">print_jobs</code>，筆電透過 Realtime 即時收到並自動出紙。
+      <!-- Windows 筆電橋接 -->
+      <div id="print-panel-bridge" data-print-panel="bridge" class="hidden bg-white border border-line rounded-[18px] p-4 flex-col gap-3">
+        <div>
+          <h3 class="font-bold text-base">Windows 筆電列印橋接（Xprinter XP-N160II）</h3>
+          <p class="text-xs text-muted leading-relaxed mt-1">
+            在接著 XP-N160II 的 Windows 筆電上開這一頁，按下面的按鈕開啟橋接（搭配 Chrome <code class="bg-cream px-1 rounded">--kiosk-printing</code> 靜默列印）。iPad 結帳或補印時會送出列印工作，筆電會即時收到並自動出紙。
           </p>
-          <div class="flex items-center gap-2 mb-3">
-            <button type="button" id="bridge-toggle-btn" onclick="toggleBridgeMode()" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90">
-              啟用筆電列印橋接
-            </button>
-            <button type="button" onclick="loadPrintJobs()" class="px-3 py-2 rounded-xl border border-line bg-white text-xs font-semibold hover:bg-cream">
-              刷新佇列
-            </button>
-          </div>
-          <div id="print-jobs-list" class="text-xs max-h-48 overflow-y-auto border-t border-line pt-2 divide-y divide-dashed divide-line"></div>
         </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="bridge-toggle-btn" onclick="toggleBridgeMode()" class="ll-btn sage">啟用筆電列印橋接</button>
+          <button type="button" onclick="loadPrintJobs()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>刷新列印紀錄</button>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-muted mb-1">最近 15 筆列印紀錄</div>
+          <div id="print-jobs-list" class="text-[13px] border-t border-line divide-y divide-dashed divide-line"></div>
+        </div>
+      </div>
 
-        <!-- Brother QL-800 標籤匯出 -->
-        <div class="bg-white border border-line rounded-2xl p-4 shadow-sm">
-          <h3 class="font-bold text-base mb-1">Brother QL-800 條碼標籤匯出（DK-11209 29×62mm）</h3>
-          <p class="text-xs text-muted mb-3">
-            搜尋商品加入待印清單並設定張數，匯出 UTF-8 CSV 後以 Brother P-touch Editor 批次套版列印。
-          </p>
-          <input id="label-search" type="text" placeholder="輸入品名或本店／原廠條碼搜尋加入標籤清單..." oninput="renderLabelSearch()"
-            class="w-full px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta mb-2" />
-          <div id="label-search-results" class="max-h-36 overflow-y-auto mb-3 divide-y divide-line/60"></div>
-
-          <div class="border-t border-line pt-3">
-            <div class="flex justify-between items-center mb-2">
-              <strong class="text-sm">待印清單（<span id="label-queue-count">0</span> 張）</strong>
-              <div class="flex gap-2">
-                <button type="button" onclick="labelQueue=[]; renderLabelQueue();" class="px-2.5 py-1 rounded-lg border border-line text-xs font-semibold hover:bg-cream">清空</button>
-                <button type="button" onclick="exportBrotherCSV()" class="px-3.5 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">匯出 P-touch CSV</button>
-              </div>
+      <!-- Brother QL-800 標籤匯出 -->
+      <div id="print-panel-labels" data-print-panel="labels" class="hidden bg-white border border-line rounded-[18px] p-4 flex-col gap-3">
+        <div>
+          <h3 class="font-bold text-base">Brother QL-800 條碼標籤（DK-11209 29×62mm）</h3>
+          <p class="text-xs text-muted mt-1">搜尋商品加入待印清單並設定張數，匯出 CSV 後用 Brother P-touch Editor 批次套版列印。</p>
+        </div>
+        <div class="flex items-center gap-2 border border-line rounded-2xl px-3 h-[48px] focus-within:border-terracotta">
+          <svg class="ico text-muted"><use href="#i-search"/></svg>
+          <input id="label-search" type="text" placeholder="輸入品名或本店／原廠條碼搜尋，加入標籤清單" oninput="renderLabelSearch()" class="flex-1 min-w-0 text-sm outline-none bg-transparent" />
+        </div>
+        <div id="label-search-results" class="max-h-52 overflow-y-auto divide-y divide-line/60"></div>
+        <div class="border-t border-line pt-3">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <strong class="text-sm">待印清單（<span id="label-queue-count">0</span> 張）</strong>
+            <div class="flex gap-2">
+              <button type="button" onclick="labelQueue=[]; renderLabelQueue();" class="ll-btn sm">清空</button>
+              <button type="button" onclick="exportBrotherCSV()" class="ll-btn sm pri"><svg class="ico ico-sm"><use href="#i-download"/></svg>匯出 P-touch CSV</button>
             </div>
-            <div id="label-queue-list" class="max-h-44 overflow-y-auto text-xs divide-y divide-dashed divide-line"></div>
           </div>
+          <div id="label-queue-list" class="text-[13px] divide-y divide-dashed divide-line"></div>
         </div>
       </div>
     </section>
@@ -630,7 +794,7 @@
       <h3 id="pm-title" class="font-bold text-lg">新增商品</h3>
       <input type="hidden" id="pm-id" />
       <div id="pm-linked-note" class="hidden text-xs leading-relaxed bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-3 py-2">
-        🔗 此商品由官網（EasyStore）同步：品名、價格、SKU、分類、上架狀態請到 EasyStore 後台修改，下次同步會自動更新。店內條碼、原廠條碼與庫存（進貨／盤點）可在這裡調整。
+        <svg class="ico ico-xs"><use href="#i-link"/></svg> 此商品由官網（EasyStore）同步：品名、價格、SKU、分類、上架狀態請到 EasyStore 後台修改，下次同步會自動更新。店內條碼、原廠條碼與庫存（進貨／盤點）可在這裡調整。
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-xs font-bold text-muted">品名（必填）</label>
@@ -658,18 +822,18 @@
       <div class="grid grid-cols-2 gap-2.5">
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">售價（NT$）</label>
-          <input id="pm-price" type="number" inputmode="numeric" min="0" value="0" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta" />
+          <input id="pm-price" data-numpad="售價（NT$）" type="number" inputmode="numeric" min="0" value="0" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta" />
         </div>
         <div class="flex flex-col gap-1">
           <label id="pm-inventory-label" class="text-xs font-bold text-muted">初始庫存數量</label>
-          <input id="pm-inventory" type="number" inputmode="numeric" value="0" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta read-only:bg-cream/60 read-only:text-muted" />
+          <input id="pm-inventory" data-numpad="庫存（件）" type="number" inputmode="numeric" value="0" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta read-only:bg-cream/60 read-only:text-muted" />
         </div>
       </div>
       <div id="pm-stock-actions" class="hidden flex-col gap-1.5 bg-cream/60 border border-line rounded-xl px-3 py-2">
         <div class="text-[11px] text-muted leading-relaxed">庫存不能直接改數字（避免蓋掉其他 iPad 剛賣掉的數量），請用下方按鈕調整，系統會留下異動紀錄。</div>
         <div class="flex gap-2">
           <button type="button" onclick="requestInventoryAdjust('restock')" class="flex-1 py-1.5 rounded-lg border border-sage/40 bg-sage/10 text-sage text-xs font-bold hover:bg-sage/20">＋ 進貨</button>
-          <button type="button" onclick="requestInventoryAdjust('stocktake')" class="flex-1 py-1.5 rounded-lg border border-line bg-white text-ink text-xs font-bold hover:bg-cream">📋 盤點（輸入實際數量）</button>
+          <button type="button" onclick="requestInventoryAdjust('stocktake')" class="flex-1 py-1.5 rounded-lg border border-line bg-white text-ink text-xs font-bold hover:bg-cream inline-flex items-center justify-center gap-1"><svg class="ico ico-xs"><use href="#i-clipboard"/></svg>盤點（輸入實際數量）</button>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -698,19 +862,40 @@
     </div>
   </div>
 
-  <!-- 2. 臨時改價 / $0 商品輸入 Modal -->
-  <div id="price-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl p-5 w-full max-w-xs flex flex-col gap-3 shadow-xl">
-      <h3 id="price-modal-title" class="font-bold text-base">設定商品單價</h3>
-      <p id="price-modal-desc" class="text-xs text-muted"></p>
-      <div class="flex flex-col gap-1">
-        <label id="price-modal-label" class="text-xs font-bold text-muted">本次結帳單價（NT$）</label>
-        <input id="price-modal-input" type="number" inputmode="numeric" pattern="[0-9]*" min="0" class="px-3 py-2 rounded-xl border border-line text-xl font-bold outline-none focus:border-terracotta" />
+  <!-- 2. 數字鍵盤（全系統只填數字的地方共用：改價、折扣、進貨、盤點、售價、促銷設定…） -->
+  <div id="numpad-modal" class="fixed inset-0 z-[55] bg-black/45 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[22px] p-4 w-full max-w-[350px] flex flex-col gap-2.5 shadow-xl">
+      <div class="flex justify-between items-start gap-2">
+        <div class="min-w-0">
+          <h3 id="np-title" class="font-bold text-base leading-snug"></h3>
+          <p id="np-desc" class="text-xs text-muted leading-snug mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="np-modes" class="np-seg hidden"></div>
+          <button type="button" onclick="closeNumpad()" class="ll-sq" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+        </div>
       </div>
-      <div class="flex justify-end gap-2 mt-1">
-        <button type="button" onclick="closeModal('price-modal')" class="px-3.5 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">取消</button>
-        <button type="button" onclick="confirmPriceModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark">確認</button>
+      <div id="np-presets" class="hidden gap-1.5"></div>
+      <div id="np-label" class="hidden text-xs font-bold text-muted -mb-1"></div>
+      <div id="np-display" class="bg-cream border-2 border-terracotta rounded-2xl px-3.5 py-1.5 text-right whitespace-nowrap overflow-hidden">
+        <small id="np-prefix" class="text-[15px] text-muted font-bold mr-1"></small><span id="np-value" class="text-[34px] font-black tracking-tight"></span><small id="np-suffix" class="text-[15px] text-muted font-bold ml-1"></small>
       </div>
+      <div id="np-preview" class="text-[13px] text-muted text-right min-h-[18px] -mt-1"></div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" class="np-key" onclick="npPress('1')">1</button>
+        <button type="button" class="np-key" onclick="npPress('2')">2</button>
+        <button type="button" class="np-key" onclick="npPress('3')">3</button>
+        <button type="button" class="np-key" onclick="npPress('4')">4</button>
+        <button type="button" class="np-key" onclick="npPress('5')">5</button>
+        <button type="button" class="np-key" onclick="npPress('6')">6</button>
+        <button type="button" class="np-key" onclick="npPress('7')">7</button>
+        <button type="button" class="np-key" onclick="npPress('8')">8</button>
+        <button type="button" class="np-key" onclick="npPress('9')">9</button>
+        <button type="button" class="np-key fn" onclick="npPress('clear')">清除</button>
+        <button type="button" class="np-key" onclick="npPress('0')">0</button>
+        <button type="button" class="np-key fn" onclick="npPress('back')" title="刪掉一位"><svg class="ico ico-lg"><use href="#i-backspace"/></svg></button>
+      </div>
+      <button type="button" id="np-ok" onclick="npConfirm()" class="w-full h-[54px] rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white text-lg font-black shadow-sm">確定</button>
     </div>
   </div>
 
@@ -729,7 +914,7 @@
   <!-- 更新內容 Modal（更新到新版本後顯示一次；點左上角版本號可再看） -->
   <div id="whats-new-modal" class="fixed inset-0 z-[70] bg-black/45 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[85vh] flex flex-col gap-3 shadow-xl">
-      <h3 id="whats-new-title" class="font-bold text-base text-terracotta">🎉 已更新到新版本</h3>
+      <h3 id="whats-new-title" class="font-bold text-base text-terracotta">已更新到新版本</h3>
       <div id="whats-new-body" class="text-sm text-ink leading-relaxed overflow-y-auto flex flex-col gap-3"></div>
       <div class="flex justify-end mt-1">
         <button type="button" id="whats-new-ok" onclick="closeModal('whats-new-modal')" class="px-5 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark">知道了</button>
@@ -744,59 +929,48 @@
       <p id="conn-mode-desc" class="text-xs text-muted leading-relaxed"></p>
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" onclick="closeModal('conn-modal')" class="px-3.5 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">關閉</button>
-        <button type="button" onclick="closeModal('conn-modal'); retryConnection(true);" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90">🔄 重新載入商品與促銷</button>
+        <button type="button" onclick="closeModal('conn-modal'); retryConnection(true);" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新載入商品與促銷</button>
       </div>
     </div>
   </div>
 
   <!-- 5. 收現數字鍵盤 Modal -->
   <div id="cash-numpad-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl p-5 w-full max-w-[340px] flex flex-col gap-3 shadow-xl">
+    <div class="bg-white rounded-[22px] p-4 w-full max-w-[350px] flex flex-col gap-2.5 shadow-xl">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base">輸入收現金額</h3>
-        <button type="button" onclick="closeModal('cash-numpad-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
+        <h3 class="font-bold text-base">收現金額</h3>
+        <button type="button" onclick="closeModal('cash-numpad-modal')" class="ll-sq" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
-
-      <div class="bg-cream/70 border border-line rounded-2xl p-3 flex flex-col gap-1.5">
-        <div class="flex justify-between text-xs text-muted">
-          <span>應收總額</span>
-          <strong id="numpad-due" class="text-ink">NT$ 0</strong>
-        </div>
-        <div class="flex justify-between items-baseline">
-          <span class="text-xs font-bold text-muted">收現</span>
-          <span id="numpad-display" class="text-3xl font-extrabold text-terracotta tracking-tight">NT$ 0</span>
-        </div>
-        <div class="flex justify-between text-xs font-bold pt-1 border-t border-dashed border-line">
-          <span>找零</span>
-          <span id="numpad-change" class="text-sage">NT$ 0</span>
-        </div>
+      <div class="flex justify-between text-sm text-muted px-1">
+        <span>應收</span><strong id="numpad-due" class="text-ink">NT$ 0</strong>
       </div>
-
+      <div class="bg-cream border-2 border-terracotta rounded-2xl px-3.5 py-1.5 text-right">
+        <span id="numpad-display" class="text-[34px] font-black tracking-tight">NT$ 0</span>
+      </div>
+      <div class="flex justify-between text-sm font-bold px-1 -mt-1">
+        <span class="text-muted">找零</span><span id="numpad-change" class="text-sage">NT$ 0</span>
+      </div>
       <div class="grid grid-cols-4 gap-1.5">
-        <button type="button" onclick="setCashNumpadQuick('exact')" class="py-2 text-xs font-bold rounded-xl border border-line bg-cream/60 hover:bg-cream">剛好</button>
-        <button type="button" onclick="setCashNumpadQuick(100)" class="py-2 text-xs font-bold rounded-xl border border-line bg-cream/60 hover:bg-cream">+$100</button>
-        <button type="button" onclick="setCashNumpadQuick(500)" class="py-2 text-xs font-bold rounded-xl border border-line bg-cream/60 hover:bg-cream">+$500</button>
-        <button type="button" onclick="setCashNumpadQuick(1000)" class="py-2 text-xs font-bold rounded-xl border border-line bg-cream/60 hover:bg-cream">+$1000</button>
+        <button type="button" onclick="setCashNumpadQuick('exact')" class="np-preset">剛好</button>
+        <button type="button" onclick="setCashNumpadQuick(100)" class="np-preset">+100</button>
+        <button type="button" onclick="setCashNumpadQuick(500)" class="np-preset">+500</button>
+        <button type="button" onclick="setCashNumpadQuick(1000)" class="np-preset">+1000</button>
       </div>
-
-      <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('7')">7</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('8')">8</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('9')">9</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('4')">4</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('5')">5</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('6')">6</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('1')">1</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('2')">2</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('3')">3</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-cream/60 text-sm font-bold text-muted active:bg-line" onclick="pressCashKey('clear')">清除</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-white text-xl font-bold active:bg-cream" onclick="pressCashKey('0')">0</button>
-        <button type="button" class="pin-btn py-3 rounded-2xl border border-line bg-cream/60 text-lg font-bold text-muted active:bg-line" onclick="pressCashKey('back')">⌫</button>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('1')">1</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('2')">2</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('3')">3</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('4')">4</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('5')">5</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('6')">6</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('7')">7</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('8')">8</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('9')">9</button>
+        <button type="button" class="np-key fn pin-btn" onclick="pressCashKey('clear')">清除</button>
+        <button type="button" class="np-key pin-btn" onclick="pressCashKey('0')">0</button>
+        <button type="button" class="np-key fn pin-btn" onclick="pressCashKey('back')" title="刪掉一位"><svg class="ico ico-lg"><use href="#i-backspace"/></svg></button>
       </div>
-
-      <button type="button" onclick="confirmCashNumpad()" class="w-full py-3 rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white font-bold text-base shadow-sm">
-        確定
-      </button>
+      <button type="button" onclick="confirmCashNumpad()" class="w-full h-[54px] rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white text-lg font-black shadow-sm">確定</button>
     </div>
   </div>
 
@@ -804,8 +978,8 @@
   <div id="pin-settings-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
     <div class="bg-white rounded-3xl p-5 w-full max-w-[360px] flex flex-col gap-3 shadow-xl">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base">🔐 變更登入密碼</h3>
-        <button type="button" onclick="closeModal('pin-settings-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
+        <h3 class="font-bold text-base inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-key"/></svg>變更登入密碼</h3>
+        <button type="button" onclick="closeModal('pin-settings-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream inline-flex items-center justify-center" title="關閉"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <p id="pin-settings-status" class="text-xs text-muted leading-relaxed bg-cream/70 border border-line rounded-xl px-3 py-2"></p>
       <div class="flex flex-col gap-1">
@@ -835,7 +1009,7 @@
   <!-- 6.5 結帳結果無法確認 Modal（網路中斷時） -->
   <div id="tx-confirm-modal" class="fixed inset-0 z-40 bg-black/60 hidden items-center justify-center p-4">
     <div class="bg-white border-4 border-amber-400 rounded-3xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
-      <h3 class="font-extrabold text-base text-amber-800">⚠️ 無法確認這筆是否已結帳成功</h3>
+      <h3 class="font-extrabold text-base text-amber-800 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-alert"/></svg>無法確認這筆是否已結帳成功</h3>
       <p id="tx-confirm-desc" class="text-sm text-ink leading-relaxed"></p>
       <div class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed font-semibold">
         請不要清空購物車重新刷一次。系統已替這筆交易編上序號，按「重新確認」或再按一次「確認結帳」都不會重複開單、重複扣庫存。
@@ -843,7 +1017,7 @@
       <div id="tx-confirm-status" class="text-xs text-muted min-h-[16px]"></div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('tx-confirm-modal')" class="px-3.5 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">稍後再確認</button>
-        <button type="button" id="tx-confirm-btn" onclick="recheckUncertainTx()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark disabled:opacity-60">🔄 重新確認</button>
+        <button type="button" id="tx-confirm-btn" onclick="recheckUncertainTx()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark disabled:opacity-60 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新確認</button>
       </div>
     </div>
   </div>
@@ -853,10 +1027,10 @@
     <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[85dvh] flex flex-col gap-3 shadow-xl">
       <div class="flex justify-between items-center shrink-0">
         <div class="flex items-center gap-2">
-          <h3 class="font-bold text-base">📋 掛單／暫存交易</h3>
+          <h3 class="font-bold text-base inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-inbox"/></svg>掛單／暫存交易</h3>
           <span id="held-modal-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">0 筆</span>
         </div>
-        <button type="button" onclick="closeModal('held-orders-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
+        <button type="button" onclick="closeModal('held-orders-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream inline-flex items-center justify-center" title="關閉"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <p class="text-xs text-muted bg-cream/70 border border-line rounded-xl px-3 py-2 shrink-0">
         暫存的購物車會保留原本的商品、改價與折扣，取回時若目前購物車已有商品，系統會貼心詢問是否先自動掛單。
@@ -874,7 +1048,7 @@
     <div class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[90dvh] overflow-y-auto flex flex-col gap-3 shadow-xl">
       <div class="flex justify-between items-center">
         <h3 id="promo-modal-title" class="font-bold text-lg">新增促銷規則</h3>
-        <button type="button" onclick="closeModal('promo-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
+        <button type="button" onclick="closeModal('promo-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream inline-flex items-center justify-center" title="關閉"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <input type="hidden" id="promo-id" />
 
@@ -886,10 +1060,10 @@
       <div class="flex flex-col gap-1">
         <label class="text-xs font-bold text-muted">促銷類型</label>
         <select id="promo-type" onchange="onPromoTypeChange()" class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta">
-          <option value="spend_off">💰 滿額折（滿 $X 折 $Y）</option>
-          <option value="spend_percent">✨ 滿額打折（滿 $X 打 Y 折）</option>
-          <option value="buy_n_get_m">🎁 買 N 送 M（較低價 M 件免費，同步扣庫存）</option>
-          <option value="nth_discount">🏷️ 第二件打 X 折（同範圍每 2 件較低價折抵）</option>
+          <option value="spend_off">滿額折（滿 $X 折 $Y）</option>
+          <option value="spend_percent">滿額打折（滿 $X 打 Y 折）</option>
+          <option value="buy_n_get_m">買 N 送 M（較低價 M 件免費，同步扣庫存）</option>
+          <option value="nth_discount">第二件打 X 折（同範圍每 2 件較低價折抵）</option>
         </select>
       </div>
 
@@ -897,11 +1071,11 @@
       <div id="promo-fields-spend_off" class="grid grid-cols-2 gap-2.5 bg-cream/60 border border-line rounded-xl p-3">
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">消費滿（NT$）</label>
-          <input id="promo-threshold" type="number" inputmode="numeric" min="1" value="500" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-threshold" data-numpad="滿多少元（NT$）" type="number" inputmode="numeric" min="1" value="500" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">現折（NT$）</label>
-          <input id="promo-off-amount" type="number" inputmode="numeric" min="1" value="50" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-off-amount" data-numpad="折多少元（NT$）" type="number" inputmode="numeric" min="1" value="50" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
       </div>
 
@@ -909,23 +1083,27 @@
       <div id="promo-fields-spend_percent" class="hidden grid grid-cols-2 gap-2.5 bg-cream/60 border border-line rounded-xl p-3">
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">消費滿（NT$）</label>
-          <input id="promo-sp-threshold" type="number" inputmode="numeric" min="1" value="1000" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-sp-threshold" data-numpad="滿多少元（NT$）" type="number" inputmode="numeric" min="1" value="1000" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">享折數（90=9折、85=85折）</label>
-          <input id="promo-sp-rate" type="number" inputmode="numeric" min="10" max="99" value="90" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-sp-rate" data-numpad="打幾折（例如 90 = 9 折）" type="number" inputmode="numeric" min="10" max="99" value="90" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
       </div>
 
       <!-- 規則參數 B：買 N 送 M -->
       <div id="promo-fields-buy_n_get_m" class="hidden grid grid-cols-2 gap-2.5 bg-cream/60 border border-line rounded-xl p-3">
+        <div class="col-span-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2 leading-relaxed flex gap-1.5">
+          <svg class="ico ico-sm shrink-0 mt-0.5"><use href="#i-bulb"/></svg>
+          <span>結帳時請把客人買的商品和<b>贈品全部刷進購物車</b>，系統會自動折掉最便宜的那幾件，並一起扣贈品的庫存，收據上也會列出優惠。</span>
+        </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">買幾件（N）</label>
-          <input id="promo-buy-qty" type="number" inputmode="numeric" min="1" value="3" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-buy-qty" data-numpad="買幾件" type="number" inputmode="numeric" min="1" value="3" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
         <div class="flex flex-col gap-1">
           <label class="text-xs font-bold text-muted">送幾件（M）</label>
-          <input id="promo-free-qty" type="number" inputmode="numeric" min="1" value="1" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-free-qty" data-numpad="送幾件" type="number" inputmode="numeric" min="1" value="1" class="px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
         </div>
       </div>
 
@@ -933,7 +1111,7 @@
       <div id="promo-fields-nth_discount" class="hidden bg-cream/60 border border-line rounded-xl p-3 flex flex-col gap-1">
         <label class="text-xs font-bold text-muted">第二件折數（例如 60 = 6折，50 = 半價，85 = 85折）</label>
         <div class="flex items-center gap-2">
-          <input id="promo-second-rate" type="number" inputmode="numeric" min="10" max="99" value="60" class="w-28 px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
+          <input id="promo-second-rate" data-numpad="第二件打幾折（例如 60 = 6 折）" type="number" inputmode="numeric" min="10" max="99" value="60" class="w-28 px-3 py-1.5 rounded-xl border border-line bg-white text-sm font-bold outline-none focus:border-terracotta" />
           <span class="text-xs text-muted">折（範圍 10～99）</span>
         </div>
       </div>
@@ -982,11 +1160,11 @@
     <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[90dvh] overflow-y-auto flex flex-col gap-3.5 shadow-xl">
       <div class="flex justify-between items-center gap-2">
         <div class="flex items-center gap-2">
-          <h3 class="font-bold text-base text-ink">🔄 同步官網商品</h3>
+          <h3 class="font-bold text-base text-ink inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>同步官網商品</h3>
           <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage/15 text-sage">EasyStore</span>
         </div>
-        <button type="button" id="sync-close-btn" onclick="closeModal('sync-modal')" class="px-2.5 py-1 rounded-full border border-line text-muted text-xs font-bold hover:bg-cream">
-          ✕
+        <button type="button" id="sync-close-btn" onclick="closeModal('sync-modal')" class="px-2.5 py-1 rounded-full border border-line text-muted text-xs font-bold hover:bg-cream inline-flex items-center gap-1">
+          <svg class="ico ico-sm"><use href="#i-x"/></svg>
         </button>
       </div>
 
@@ -1014,11 +1192,11 @@
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" id="sync-dry-btn" onclick="runEasystoreSync(true)"
           class="py-2.5 px-3 rounded-xl border border-line bg-cream/70 hover:bg-cream text-ink text-xs sm:text-sm font-bold transition disabled:opacity-50 disabled:cursor-not-allowed">
-          🔍 試跑預覽（不寫入）
+          <svg class="ico ico-sm"><use href="#i-search"/></svg> 試跑預覽（不寫入）
         </button>
         <button type="button" id="sync-run-btn" onclick="runEasystoreSync(false)"
           class="py-2.5 px-3 rounded-xl bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-bold shadow-sm transition disabled:opacity-50 disabled:cursor-not-allowed">
-          🔄 正式同步官網
+          <svg class="ico ico-sm"><use href="#i-refresh"/></svg> 正式同步官網
         </button>
       </div>
 
@@ -1041,10 +1219,10 @@
     <div class="bg-white rounded-3xl p-5 w-full max-w-md max-h-[90dvh] flex flex-col gap-3 shadow-xl">
       <div class="flex justify-between items-center shrink-0">
         <div>
-          <h3 class="font-bold text-base text-ink">↩ 部分退貨與庫存回補</h3>
+          <h3 class="font-bold text-base text-ink inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-undo"/></svg>部分退貨與庫存回補</h3>
           <p id="refund-order-meta" class="text-xs text-muted mt-0.5"></p>
         </div>
-        <button type="button" onclick="closeModal('refund-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream">✕</button>
+        <button type="button" onclick="closeModal('refund-modal')" class="w-8 h-8 rounded-full border border-line text-muted text-sm font-bold hover:bg-cream inline-flex items-center justify-center" title="關閉"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
 
       <div class="text-xs text-muted bg-cream/70 border border-line rounded-xl px-3 py-2 shrink-0 leading-relaxed">
@@ -1056,9 +1234,9 @@
       <div class="flex items-center justify-between gap-2 shrink-0">
         <label for="refund-method" class="text-xs font-bold text-muted">退款方式</label>
         <select id="refund-method" class="px-2.5 py-1.5 rounded-xl border border-line text-sm font-semibold bg-white outline-none focus:border-terracotta">
-          <option value="cash">💵 現金</option>
-          <option value="line_pay">💚 LINE Pay</option>
-          <option value="transfer">🏦 轉帳</option>
+          <option value="cash">現金</option>
+          <option value="line_pay">LINE Pay</option>
+          <option value="transfer">轉帳</option>
         </select>
       </div>
 
@@ -1074,7 +1252,7 @@
           <span id="refund-total-amount" class="text-xl font-extrabold text-terracotta">NT$ 0</span>
         </div>
         <div id="refund-full-void-hint" class="hidden text-[11px] font-bold text-red-600 pt-1 border-t border-dashed border-line">
-          ⚠️ 退完後此筆訂單將無剩餘商品，狀態將自動轉為「已作廢」。
+          <svg class="ico ico-xs"><use href="#i-alert"/></svg> 退完後此筆訂單將無剩餘商品，狀態將自動轉為「已作廢」。
         </div>
       </div>
 
@@ -1301,6 +1479,9 @@
     let priceModalCallback = null;
     let confirmModalCallback = null;
     let cashNumpadBuffer = '';
+    let posChip = safeGetLocal('ll_pos_chip', 'pinned') || 'pinned'; // 結帳左側快速分類：pinned / recent / c:分類名
+    let lastAddedCartKey = null;   // 剛加入購物車的那一行（亮一下＋捲到看得到）
+    let lastAddedAt = 0;
     let isSyncingEasystore = false;
     let syncStartTime = 0;
     let syncTimerInterval = null;
@@ -1377,11 +1558,27 @@
       if (badge) {
         if (currentStaff) {
           const roleLabel = currentStaff.role === 'manager' ? '店長' : '店員';
-          badge.textContent = `👤 ${currentStaff.displayName || currentStaff.email}（${roleLabel}）`;
+          badge.innerHTML = `${icon('user', 'ico-xs')} ${escapeHtml(currentStaff.displayName || currentStaff.email)}（${roleLabel}）<svg class="ico ico-xs opacity-60" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
           badge.classList.remove('hidden');
+          badge.classList.add('inline-flex');
         } else {
           badge.classList.add('hidden');
+          badge.classList.remove('inline-flex');
         }
+      }
+    }
+
+    function toggleUserMenu(force) {
+      const menu = document.getElementById('user-menu');
+      if (!menu) return;
+      const open = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !open);
+      menu.classList.toggle('flex', open);
+      if (open) {
+        setTimeout(() => document.addEventListener('click', function closer(e) {
+          if (!e.target.closest('#user-menu') && !e.target.closest('#staff-badge')) toggleUserMenu(false);
+          document.removeEventListener('click', closer);
+        }), 0);
       }
     }
 
@@ -1461,7 +1658,7 @@
         else if (!dbReady) retryConnection();
       } finally {
         btn.disabled = false;
-        btn.textContent = '🔓 登入 POS';
+        btn.innerHTML = `${icon('login', 'ico-sm')} 登入 POS`;
       }
     }
 
@@ -1532,7 +1729,7 @@
     function showConnectionError(message) {
       dbReady = false;
       const statusBtn = document.getElementById('db-status-btn');
-      statusBtn.textContent = '⚠️ 未連線';
+      statusBtn.innerHTML = `${icon('wifi-off', 'ico-xs')} 未連線`;
       statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-red-100 text-red-700 hover:opacity-80 transition cursor-pointer';
       document.getElementById('conn-error-msg').textContent = message || '';
       document.getElementById('conn-error-screen').style.display = 'flex';
@@ -1564,7 +1761,7 @@
       try {
         if (isDemoMode) {
           if (!allProducts.length) allProducts = DEMO_PRODUCTS_SEED.map(p => ({ ...p }));
-          statusBtn.textContent = '🧪 展示模式';
+          statusBtn.innerHTML = `${icon('flask', 'ico-xs')} 展示模式`;
           statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:opacity-80 transition cursor-pointer';
         } else {
           if (!sb) throw new Error('無法載入連線元件，請確認網路後重新整理頁面');
@@ -1679,6 +1876,8 @@
       bindPosScanInput();
       setupCategoryWheelScroll();
       setupGlobalKeyboardListener();
+      setupNumpadInputs();
+      updateChangeDisplay();
       setupConnectionAndLoad();
     }
 
@@ -1701,10 +1900,7 @@
         else sec.classList.remove('flex');
       });
       document.querySelectorAll('.nav-tab').forEach(btn => {
-        const active = btn.dataset.tab === tab;
-        btn.className = active
-          ? 'nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all bg-white text-terracotta shadow-sm'
-          : 'nav-tab flex-1 md:flex-none whitespace-nowrap px-3 sm:px-4 py-1.5 rounded-lg text-sm font-semibold transition-all text-muted hover:text-ink';
+        btn.classList.toggle('is-active', btn.dataset.tab === tab);
       });
       if (tab === 'pos') renderPosSearchResults();
       else if (tab === 'products') renderProductsTable();
@@ -1767,7 +1963,15 @@
           return;
         }
 
-        // 2. 收現數字鍵盤開啟時，支援實體鍵盤
+        // 2. 數字鍵盤開啟時，支援實體鍵盤
+        if (!document.getElementById('numpad-modal').classList.contains('hidden')) {
+          if (/^\d$/.test(e.key)) { e.preventDefault(); npPress(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); npPress('back'); }
+          else if (e.key === 'Enter') { e.preventDefault(); npConfirm(); }
+          else if (e.key === 'Escape') { e.preventDefault(); closeNumpad(); }
+          return;
+        }
+        // 收現數字鍵盤開啟時，支援實體鍵盤
         if (!document.getElementById('cash-numpad-modal').classList.contains('hidden')) {
           if (/^\d$/.test(e.key)) { e.preventDefault(); pressCashKey(e.key); }
           else if (e.key === 'Backspace') { e.preventDefault(); pressCashKey('back'); }
@@ -1777,7 +1981,7 @@
         }
 
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'price-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal']
+        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -1900,6 +2104,57 @@
       );
     }
 
+    function recentSoldIds() {
+      return safeParseJsonArray(safeGetLocal('ll_recent_sold', '[]')).map(String);
+    }
+
+    function rememberRecentSold() {
+      const ids = cart.map(it => String(it.product.id)).filter(Boolean);
+      const merged = [...new Set([...ids, ...recentSoldIds()])].slice(0, 40);
+      safeSetLocal('ll_recent_sold', JSON.stringify(merged));
+    }
+
+    // 快速分類：取官網「商品類型」（◆ 開頭）裡商品最多的前 6 個
+    let posTopCache = { ref: null, len: -1, list: [] };
+    function posTopCollections() {
+      if (posTopCache.ref === allProducts && posTopCache.len === allProducts.length) return posTopCache.list.slice();
+      const counts = new Map();
+      for (const p of allProducts) {
+        if (!(p.published && p.enabled)) continue;
+        for (const c of parseProductCollections(p)) {
+          if (collectionGroup(c) !== 'type') continue;
+          counts.set(c, (counts.get(c) || 0) + 1);
+        }
+      }
+      const list = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([c]) => c);
+      posTopCache = { ref: allProducts, len: allProducts.length, list };
+      return list.slice();
+    }
+
+    function setPosChip(id) {
+      posChip = id;
+      safeSetLocal('ll_pos_chip', id);
+      const inp = document.getElementById('pos-scan-input');
+      if (inp && inp.value) inp.value = '';
+      renderPosSearchResults();
+    }
+
+    function renderPosChips(q) {
+      const box = document.getElementById('pos-chips');
+      if (!box) return;
+      const tops = posTopCollections();
+      if (posChip.startsWith('c:') && !tops.includes(posChip.slice(2))) tops.push(posChip.slice(2));
+      const chips = [
+        { id: 'pinned', html: `${icon('pin', 'ico-xs')}常用 <span class="cnt">${pinnedProductIds.length}</span>` },
+        { id: 'recent', html: `${icon('clock', 'ico-xs')}最近賣出` },
+        ...tops.map(c => ({ id: 'c:' + c, html: escapeHtml(collectionLabel(c)) }))
+      ];
+      box.innerHTML = chips.map(ch => {
+        const active = !q && posChip === ch.id;
+        return `<button type="button" class="ll-chip${active ? ' is-active' : ''}" data-pos-chip="${escapeHtml(ch.id)}" onclick="setPosChip(this.dataset.posChip)">${ch.html}</button>`;
+      }).join('');
+    }
+
     function renderPosSearchResults() {
       const container = document.getElementById('pos-results');
       const hintEl = document.getElementById('pos-result-hint');
@@ -1910,47 +2165,65 @@
       const q = (document.getElementById('pos-scan-input')?.value || '').trim();
       let list = [];
       let showingPinnedList = false;
+      renderPosChips(q);
 
       if (q) {
         list = filterPosProducts(q).slice(0, 60);
-        hintEl.textContent = `🔍 搜尋「${q}」結果`;
+        hintEl.textContent = `搜尋「${q}」的結果`;
         countEl.textContent = `${list.length} 筆`;
+      } else if (posChip === 'recent') {
+        list = recentSoldIds().map(pid => productIdMap.get(pid)).filter(Boolean);
+        hintEl.textContent = '這台裝置最近賣出的商品';
+        countEl.textContent = `${list.length} 件`;
+      } else if (posChip.startsWith('c:')) {
+        const c = posChip.slice(2);
+        list = allProducts
+          .filter(p => p.published && p.enabled && parseProductCollections(p).includes(c))
+          .sort((a, b) => (b.inventory > 0) - (a.inventory > 0) || String(a.name).localeCompare(String(b.name), 'zh-Hant'))
+          .slice(0, 120);
+        hintEl.textContent = `分類：${collectionLabel(c)}（有庫存的排前面）`;
+        countEl.textContent = `${list.length} 件`;
       } else {
-        const pinnedList = pinnedProductIds
-          .map(pid => productIdMap.get(pid))
-          .filter(Boolean);
-        list = pinnedList;
-        showingPinnedList = pinnedList.length > 0;
-        hintEl.textContent = '📌 釘選常用商品（可於搜尋或商品庫點 📌 調整）';
+        list = pinnedProductIds.map(pid => productIdMap.get(pid)).filter(Boolean);
+        showingPinnedList = list.length > 0;
+        hintEl.innerHTML = `釘選的常用商品（商品右上角的 ${icon('pin', 'ico-xs')} 可以釘選／取消）`;
         countEl.textContent = `${list.length} 件常用`;
       }
 
-      if (clearPinsBtn) {
-        clearPinsBtn.classList.toggle('hidden', !showingPinnedList);
-      }
+      if (clearPinsBtn) clearPinsBtn.classList.toggle('hidden', !showingPinnedList);
 
       if (list.length === 0) {
-        container.innerHTML = q
-          ? `<div class="col-span-full text-center text-muted text-sm py-10">找不到符合「${escapeHtml(q)}」的商品</div>`
+        const emptyMsg = q
+          ? `找不到符合「${escapeHtml(q)}」的商品`
+          : (posChip === 'recent' ? '這台裝置還沒有結帳紀錄' : (posChip.startsWith('c:') ? '這個分類目前沒有上架商品' : ''));
+        container.innerHTML = emptyMsg
+          ? `<div class="col-span-full text-center text-muted text-sm py-10">${emptyMsg}</div>`
           : `<div class="col-span-full flex flex-col items-center justify-center text-center bg-white/70 border border-dashed border-line rounded-2xl py-12 px-4 text-muted">
-               <div class="text-3xl mb-2 opacity-60">📌</div>
+               <div class="mb-2 opacity-60">${icon('pin', 'ico-xl')}</div>
                <div class="text-sm font-bold text-ink mb-1">尚未釘選任何常用商品</div>
-               <div class="text-xs leading-relaxed">在上方輸入關鍵字搜尋，或到「商品庫」點選商品旁的 📌，即可將常用商品固定在這裡。</div>
+               <div class="text-xs leading-relaxed">在上方輸入關鍵字搜尋，或到「商品庫」點商品旁的釘選圖示，就能把常用商品固定在這裡。</div>
              </div>`;
         return;
       }
+
+      const qtyInCart = new Map();
+      cart.forEach(it => qtyInCart.set(String(it.product.id), (qtyInCart.get(String(it.product.id)) || 0) + it.qty));
 
       container.innerHTML = list.map(p => {
         const isPub = p.published && p.enabled;
         const pinned = isProductPinned(p);
         const encodedId = encodeURIComponent(String(p.id));
-        const stockClass = p.inventory <= 0 ? 'text-red-500 font-bold' : 'text-muted';
+        const inCart = qtyInCart.get(String(p.id)) || 0;
+        const stockText = p.inventory <= 0 ? `<span class="text-red-500 font-bold">庫存 ${p.inventory}</span>`
+          : (p.inventory <= 3 ? `<span class="text-amber-700 font-bold">剩 ${p.inventory}</span>` : `<span>庫存 ${p.inventory}</span>`);
+        const border = !isPub ? 'border-amber-300 bg-amber-50/40' : (inCart ? 'border-terracotta ring-2 ring-terracotta/20' : 'border-line hover:border-terracotta/60');
         return `
-          <div onclick="handlePosCardClick('${encodedId}')"
-            class="relative bg-white border ${isPub ? (pinned ? 'border-terracotta/50 hover:border-terracotta' : 'border-line hover:border-terracotta/60') : 'border-amber-300 bg-amber-50/40'} rounded-2xl p-3 shadow-sm cursor-pointer active:scale-[0.98] transition flex flex-col justify-between gap-2">
+          <div onclick="handlePosCardClick('${encodedId}')" data-pos-card="${escapeHtml(String(p.id))}"
+            class="relative bg-white border ${border} rounded-2xl p-3 shadow-sm cursor-pointer active:scale-[0.98] transition flex flex-col justify-between gap-2">
+            ${inCart ? `<span class="pos-card-qty" title="購物車裡已有 ${inCart} 件">${inCart}</span>` : ''}
             <button type="button" onclick="togglePinProduct('${encodedId}', event)" title="${pinned ? '取消釘選' : '釘選常用'}" aria-pressed="${pinned ? 'true' : 'false'}"
-              class="absolute top-1.5 right-1.5 z-10 w-8 h-8 rounded-full border text-xs flex items-center justify-center transition active:scale-90 ${pinned ? 'bg-terracotta/15 border-terracotta/50 shadow-sm' : 'bg-cream/90 border-line/70 opacity-40 grayscale hover:opacity-80'}">
-              📌
+              class="absolute top-1.5 right-1.5 z-10 w-9 h-9 rounded-full flex items-center justify-center transition active:scale-90 ${pinned ? 'text-terracotta bg-terracotta/10' : 'text-muted/40 hover:text-muted'}">
+              ${icon('pin', 'ico-sm')}
             </button>
             <div class="pr-8">
               <div class="font-bold text-sm text-ink leading-snug line-clamp-2">${escapeHtml(p.name)}</div>
@@ -1960,9 +2233,9 @@
               <div class="font-extrabold text-base text-terracotta">
                 ${Number(p.price) === 0 ? '<span class="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">現場填價</span>' : '$' + formatNum(p.price)}
               </div>
-              <div class="text-[11px] ${stockClass} flex items-center gap-1">
+              <div class="text-[11px] text-muted flex items-center gap-1">
                 ${!isPub ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">未上架</span>' : ''}
-                <span>庫存 ${p.inventory}</span>
+                ${stockText}
               </div>
             </div>
           </div>`;
@@ -2028,6 +2301,8 @@
       } else {
         cart.push({ product, qty: 1, unitPrice });
       }
+      lastAddedCartKey = `${product.id}|${unitPrice}`;
+      lastAddedAt = Date.now();
       renderCart();
       showToast(`已加入：${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`);
     }
@@ -2046,33 +2321,67 @@
 
     function setDiscountMode(mode) {
       discountMode = mode === 'percent' ? 'percent' : 'amount';
-      const amtBtn = document.getElementById('disc-mode-amount');
-      const rateSel = document.getElementById('cart-discount-rate');
-      const amtBox = document.getElementById('disc-input-amount');
-      const pctBox = document.getElementById('disc-input-percent');
-
-      if (discountMode === 'amount') {
-        if (rateSel) {
-          rateSel.value = '';
-          rateSel.className = 'px-1.5 py-0.5 rounded-md font-semibold text-muted bg-transparent outline-none cursor-pointer transition [&>option]:text-ink [&>option]:bg-white';
-        }
-        if (amtBtn) amtBtn.className = 'px-2 py-0.5 rounded-md font-bold bg-terracotta text-white transition whitespace-nowrap';
-        if (amtBox) amtBox.classList.remove('hidden');
-        if (pctBox) pctBox.classList.add('hidden');
-      } else {
-        if (amtBtn) amtBtn.className = 'px-2 py-0.5 rounded-md font-semibold text-muted hover:text-ink transition whitespace-nowrap';
-        if (rateSel) rateSel.className = 'px-1.5 py-0.5 rounded-md font-bold bg-terracotta text-white outline-none cursor-pointer transition [&>option]:text-ink [&>option]:bg-white';
-        if (amtBox) amtBox.classList.add('hidden');
-        if (pctBox) pctBox.classList.remove('hidden');
-      }
+      if (discountMode === 'amount') document.getElementById('cart-discount-rate').value = '';
+      else document.getElementById('cart-discount').value = 0;
       renderCart();
     }
 
-    function onDiscountRateChange(val) {
-      if (val) {
-        setDiscountMode('percent');
+    function clearManualDiscount() {
+      document.getElementById('cart-discount').value = 0;
+      document.getElementById('cart-discount-rate').value = '';
+      setDiscountMode('amount');
+    }
+
+    // 「打幾折」的寫法：9 → 9折、95 → 95折
+    function discountRateLabel(raw) {
+      const n = Number(raw);
+      if (!raw || Number.isNaN(n)) return '';
+      return n < 10 ? `${n}折` : `${String(n).replace(/0$/, '')}折`;
+    }
+
+    function openDiscountNumpad(mode) {
+      const m = mode || discountMode;
+      const { subtotal, promoDiscount } = getCartTotals();
+      const base = Math.max(0, subtotal - promoDiscount);
+      if (m === 'percent') {
+        openNumpad({
+          title: '手動折扣',
+          modes: [{ id: 'amount', label: '折抵 $' }, { id: 'percent', label: '打幾折' }],
+          mode: 'percent',
+          onModeChange: (id) => openDiscountNumpad(id),
+          prefix: '打', suffix: '折',
+          value: discountMode === 'percent' ? document.getElementById('cart-discount-rate').value : '',
+          maxLength: 2,
+          presets: [{ label: '95折', value: '95' }, { label: '9折', value: '90' }, { label: '85折', value: '85' }, { label: '8折', value: '80' }],
+          preview: (v) => {
+            const n = Number(v);
+            if (!v || !(n > 0 && n < 100 && n !== 10)) return '輸入 1～99，例如 9 或 90 都是打 9 折';
+            const mult = n < 10 ? n / 10 : n / 100;
+            const after = Math.round(base * mult);
+            return `折掉 NT$ ${formatNum(base - after)}，應收 NT$ ${formatNum(after)}`;
+          },
+          validate: (v) => (!v || (Number(v) > 0 && Number(v) < 100 && Number(v) !== 10)) ? '' : '請輸入 1～99（例如 9 或 90 都是 9 折）',
+          onConfirm: (v) => {
+            document.getElementById('cart-discount-rate').value = v && Number(v) > 0 ? String(Number(v)) : '';
+            setDiscountMode(v && Number(v) > 0 ? 'percent' : 'amount');
+          }
+        });
       } else {
-        setDiscountMode('amount');
+        openNumpad({
+          title: '手動折扣',
+          modes: [{ id: 'amount', label: '折抵 $' }, { id: 'percent', label: '打幾折' }],
+          mode: 'amount',
+          onModeChange: (id) => openDiscountNumpad(id),
+          prefix: '−NT$',
+          value: discountMode === 'amount' ? String(Number(document.getElementById('cart-discount').value) || '') : '',
+          maxLength: 6,
+          preview: (v) => `折完應收 NT$ ${formatNum(Math.max(0, base - (Number(v) || 0)))}`,
+          validate: (v) => (Number(v) || 0) > base ? `折扣不能超過 NT$ ${formatNum(base)}` : '',
+          onConfirm: (v) => {
+            document.getElementById('cart-discount').value = Number(v) || 0;
+            setDiscountMode('amount');
+          }
+        });
       }
     }
 
@@ -2081,78 +2390,121 @@
       const totalQty = cart.reduce((s, x) => s + x.qty, 0);
       document.getElementById('cart-count').textContent = `${totalQty} 件`;
 
+      const freshKey = (Date.now() - lastAddedAt < 1500) ? lastAddedCartKey : null;
       if (cart.length === 0) {
-        container.innerHTML = `<div class="text-center text-muted text-sm py-10">掃描條碼或點選左側商品開始結帳</div>`;
+        container.innerHTML = `<div class="flex flex-col items-center justify-center text-center text-muted text-sm py-10 gap-2">
+            ${icon('scan', 'ico-xl')}<div>掃描條碼或點左邊的商品開始結帳</div></div>`;
       } else {
-        container.innerHTML = cart.map((item, idx) => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <span class="w-5 text-center text-xs font-bold text-muted shrink-0">${idx + 1}.</span>
-            <div class="min-w-0 flex-1">
-              <div class="font-bold text-sm text-ink truncate">${escapeHtml(item.product.name)}</div>
-              <div class="text-xs text-muted flex items-center gap-1.5 mt-0.5">
-                ${item.product.variant_name ? `<span class="truncate">${escapeHtml(item.product.variant_name)}</span>·` : ''}
-                <button type="button" onclick="editCartItemPrice(${idx})" class="underline decoration-dotted text-terracotta font-semibold hover:opacity-80">
-                  $${formatNum(item.unitPrice)} (改價)
-                </button>
+        container.innerHTML = cart.map((item, idx) => {
+          const orig = Number(item.product.price) || 0;
+          const changed = orig > 0 && item.unitPrice !== orig;
+          const isFresh = freshKey === `${item.product.id}|${item.unitPrice}`;
+          return `
+          <div class="cart-row${isFresh ? ' just-added' : ''}" data-cart-row="${idx}">
+            <div class="min-w-0">
+              <div class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</div>
+              <div class="text-xs text-muted truncate">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</div>
+            </div>
+            <div class="text-base font-extrabold text-right whitespace-nowrap">$${formatNum(item.unitPrice * item.qty)}</div>
+            <div class="cr-sub">
+              <button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">
+                ${changed ? `<s>$${formatNum(orig)}</s> 改 $${formatNum(item.unitPrice)}` : `單價 $${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}
+              </button>
+              <div class="flex items-center gap-1.5">
+                <div class="ll-step">
+                  <button type="button" onclick="changeCartQty(${idx}, -1)" aria-label="減少一件">${icon('minus')}</button>
+                  <span>${item.qty}</span>
+                  <button type="button" onclick="changeCartQty(${idx}, 1)" aria-label="增加一件">${icon('plus')}</button>
+                </div>
+                <button type="button" onclick="removeCartItem(${idx})" class="cart-del" title="從購物車移除">${icon('x')}</button>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg border border-line bg-cream/60 font-bold hover:bg-cream">－</button>
-              <span class="w-6 text-center text-sm font-bold">${item.qty}</span>
-              <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg border border-line bg-cream/60 font-bold hover:bg-cream">＋</button>
-              <span class="w-16 text-right text-sm font-extrabold text-ink">$${formatNum(item.unitPrice * item.qty)}</span>
-              <button type="button" onclick="removeCartItem(${idx})" class="w-6 h-6 rounded-lg text-muted hover:text-red-500 text-xs font-bold">✕</button>
-            </div>
-          </div>`).join('');
+          </div>`;
+        }).join('');
+        if (freshKey) {
+          const row = container.querySelector('.cart-row.just-added');
+          if (row) {
+            row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            setTimeout(() => row.classList.remove('just-added'), 1400);
+          }
+        }
       }
 
       const { subtotal, promoDiscount, promoApplied, promoHint, manualDiscount, total } = getCartTotals();
       document.getElementById('cart-subtotal').textContent = `NT$ ${formatNum(subtotal)}`;
+      document.getElementById('cart-subtotal-qty').textContent = totalQty ? `（${totalQty} 件）` : '';
       document.getElementById('cart-total').textContent = `NT$ ${formatNum(total)}`;
-      const previewEl = document.getElementById('cart-discount-preview');
-      if (previewEl) previewEl.textContent = `- NT$ ${formatNum(manualDiscount)}`;
+      document.getElementById('checkout-btn-amount').textContent = cart.length ? `NT$ ${formatNum(total)}` : '';
+
+      const promoLine = document.getElementById('cart-promo-line');
+      if (promoLine) {
+        promoLine.classList.toggle('hidden', !(promoDiscount > 0));
+        document.getElementById('cart-promo-line-amount').textContent = `−NT$ ${formatNum(promoDiscount)}`;
+      }
+
+      // 手動折扣按鈕
+      const discBtn = document.getElementById('disc-btn');
+      const discClear = document.getElementById('disc-clear-btn');
+      if (discBtn) {
+        if (manualDiscount > 0) {
+          const rateRaw = document.getElementById('cart-discount-rate').value;
+          const label = discountMode === 'percent' ? `${discountRateLabel(rateRaw)} ` : '';
+          discBtn.innerHTML = `${icon('percent', 'ico-sm')}${label}−NT$ ${formatNum(manualDiscount)}`;
+          discBtn.className = 'inline-flex items-center gap-1.5 text-[13px] font-bold border border-terracotta/40 rounded-[10px] px-2.5 py-1.5 bg-terracotta/10 text-terracotta';
+          discClear.classList.remove('hidden');
+        } else {
+          discBtn.innerHTML = `${icon('percent', 'ico-sm')}加折扣`;
+          discBtn.className = 'inline-flex items-center gap-1.5 text-[13px] font-bold border border-dashed border-[#d8c8b8] rounded-[10px] px-2.5 py-1.5 bg-white text-ink';
+          discClear.classList.add('hidden');
+        }
+      }
 
       const promoBox = document.getElementById('cart-promo-box');
       const promoHintEl = document.getElementById('cart-promo-hint');
       if (promoBox) {
         if (promoApplied) {
           promoBox.classList.remove('hidden');
+          promoBox.classList.add('flex');
           document.getElementById('cart-promo-name').textContent = promoApplied.promo.name;
           const amtEl = document.getElementById('cart-promo-amount');
-          const toggleBtn = document.getElementById('cart-promo-toggle');
           const noteEl = document.getElementById('cart-promo-note');
+          const sw = document.getElementById('cart-promo-switch');
+          const swText = document.getElementById('cart-promo-toggle-text');
           if (autoPromoEnabled) {
-            promoBox.className = 'min-w-0 flex-1 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2 py-1 flex items-center justify-between gap-1';
-            amtEl.textContent = `- NT$ ${formatNum(promoDiscount)}`;
-            amtEl.className = 'text-[11px] font-bold text-emerald-700 whitespace-nowrap shrink-0';
-            toggleBtn.textContent = '停用';
-            toggleBtn.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 shrink-0 whitespace-nowrap leading-none';
+            promoBox.className = 'flex rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 px-2.5 py-2 items-center gap-2 text-[13px] font-bold';
+            amtEl.textContent = `−NT$ ${formatNum(promoDiscount)}`;
+            amtEl.className = 'whitespace-nowrap shrink-0 text-emerald-700';
+            swText.textContent = '已套用';
+            sw.classList.add('on');
             noteEl.textContent = promoApplied.detail || '';
-            noteEl.classList.add('hidden');
           } else {
-            promoBox.className = 'min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1 flex items-center justify-between gap-1 opacity-85';
+            promoBox.className = 'flex rounded-xl border border-line bg-white text-muted px-2.5 py-2 items-center gap-2 text-[13px] font-bold';
             amtEl.textContent = '已停用';
-            amtEl.className = 'text-[11px] font-semibold text-muted line-through whitespace-nowrap shrink-0';
-            toggleBtn.textContent = '啟用';
-            toggleBtn.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cream border border-line text-ink hover:bg-line/60 shrink-0 whitespace-nowrap leading-none';
+            amtEl.className = 'whitespace-nowrap shrink-0 line-through';
+            swText.textContent = '停用中';
+            sw.classList.remove('on');
             noteEl.textContent = `原可折抵 NT$ ${formatNum(promoApplied.discount)}`;
-            noteEl.classList.add('hidden');
           }
         } else {
           promoBox.classList.add('hidden');
+          promoBox.classList.remove('flex');
         }
       }
       if (promoHintEl) {
         if (promoHint && (!promoApplied || !autoPromoEnabled)) {
-          promoHintEl.textContent = promoHint;
+          document.getElementById('cart-promo-hint-text').textContent = promoHint;
           promoHintEl.classList.remove('hidden');
+          promoHintEl.classList.add('flex');
         } else {
           promoHintEl.classList.add('hidden');
+          promoHintEl.classList.remove('flex');
         }
       }
 
       updateChangeDisplay();
       persistActiveCart();
+      // 左邊商品格的「購物車已有幾件」小圓點
+      if (!document.getElementById('tab-pos').classList.contains('hidden')) renderPosSearchResults();
     }
 
     function persistActiveCart() {
@@ -2301,12 +2653,14 @@
       if (count > 0) {
         badge.textContent = count;
         badge.classList.remove('hidden');
-        btn.classList.add('border-terracotta/50', 'bg-terracotta/5', 'text-terracotta');
-        btn.classList.remove('border-line', 'bg-white', 'text-ink');
+        badge.classList.add('flex');
+        btn.style.borderColor = '#d97757';
+        btn.style.color = '#bf5f40';
       } else {
         badge.classList.add('hidden');
-        btn.classList.remove('border-terracotta/50', 'bg-terracotta/5', 'text-terracotta');
-        btn.classList.add('border-line', 'bg-white', 'text-ink');
+        badge.classList.remove('flex');
+        btn.style.borderColor = '';
+        btn.style.color = '';
       }
     }
 
@@ -2524,27 +2878,18 @@
     function selectPayMethod(method) {
       payMethod = method;
       document.querySelectorAll('.pay-btn').forEach(b => {
-        const active = b.dataset.pay === method;
-        if (b.dataset.pay === 'line_pay') {
-          b.className = active
-            ? 'pay-btn py-2.5 px-2 rounded-xl border-2 border-terracotta bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center ring-2 ring-terracotta/30 shadow-sm'
-            : 'pay-btn py-2.5 px-2 rounded-xl border-2 border-[#00B900] bg-[#00B900] text-white text-sm font-bold transition flex items-center justify-center opacity-90 hover:opacity-100';
-          return;
-        }
-        b.className = active
-          ? 'pay-btn py-2.5 rounded-xl border-2 border-terracotta bg-terracotta/10 text-terracotta text-sm font-bold transition'
-          : 'pay-btn py-2.5 rounded-xl border-2 border-line bg-white text-ink text-sm font-bold transition';
+        b.classList.toggle('is-active', b.dataset.pay === method);
       });
       document.getElementById('cash-panel').style.display = method === 'cash' ? 'flex' : 'none';
       const hint = document.getElementById('non-cash-hint');
       if (method === 'line_pay') {
-        hint.classList.remove('hidden');
-        hint.textContent = '💚 LINE Pay 手動確認：請確認客人已出示付款成功畫面後再按結帳。';
+        hint.classList.remove('hidden'); hint.classList.add('flex');
+        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>LINE Pay：請確認客人已出示付款成功畫面後再按結帳。</span>`;
       } else if (method === 'transfer') {
-        hint.classList.remove('hidden');
-        hint.textContent = '🏦 轉帳手動確認：請確認客人已完成轉帳並核對入帳畫面。';
+        hint.classList.remove('hidden'); hint.classList.add('flex');
+        hint.innerHTML = `${icon('bank', 'ico-sm')}<span>轉帳：請確認客人已完成轉帳並核對入帳畫面。</span>`;
       } else {
-        hint.classList.add('hidden');
+        hint.classList.add('hidden'); hint.classList.remove('flex');
       }
       persistActiveCart();
     }
@@ -2660,7 +3005,7 @@
           return {
             discount: 0,
             detail: '',
-            nearHint: `💡 再加購 NT$ ${formatNum(diff)} 即可享「${promo.name}」`
+            nearHint: `再買 NT$ ${formatNum(diff)} 即可享「${promo.name}」`
           };
         }
         return { discount: 0, detail: '', nearHint: '' };
@@ -2683,7 +3028,7 @@
           return {
             discount: 0,
             detail: '',
-            nearHint: `💡 再加購 NT$ ${formatNum(diff)} 即可享「${promo.name}」`
+            nearHint: `再買 NT$ ${formatNum(diff)} 即可享「${promo.name}」`
           };
         }
         return { discount: 0, detail: '', nearHint: '' };
@@ -2711,7 +3056,7 @@
           return {
             discount: 0,
             detail: '',
-            nearHint: `🎁 已達「${promo.name}」門檻！請再刷入 ${needMore} 件贈品進購物車，系統將自動免費折抵並扣庫存`
+            nearHint: `已達「${promo.name}」門檻！請再刷入 ${needMore} 件贈品進購物車，系統將自動免費折抵並扣庫存`
           };
         }
         return { discount: 0, detail: '', nearHint: '' };
@@ -2736,7 +3081,7 @@
           return {
             discount: 0,
             detail: '',
-            nearHint: `🏷️ 再加 1 件同範圍商品即可享「${promo.name}」`
+            nearHint: `再加 1 件同範圍商品即可享「${promo.name}」`
           };
         }
         return { discount: 0, detail: '', nearHint: '' };
@@ -2794,12 +3139,26 @@
     }
 
     function promoTypeBadge(type) {
-      if (type === 'spend_off') return { label: '滿額折', cls: 'bg-amber-100 text-amber-800' };
-      if (type === 'spend_percent') return { label: '滿額打折', cls: 'bg-purple-100 text-purple-800' };
-      if (type === 'buy_n_get_m') return { label: '買 N 送 M', cls: 'bg-emerald-100 text-emerald-800' };
-      if (type === 'nth_discount') return { label: '第二件折', cls: 'bg-sky-100 text-sky-800' };
-      return { label: type, cls: 'bg-cream text-ink' };
+      if (type === 'spend_off') return { label: '滿額折現', accent: '#d97757', bg: '#fdeee7', fg: '#bf5f40', icon: 'tag' };
+      if (type === 'spend_percent') return { label: '滿額打折', accent: '#3b6fb6', bg: '#eaf1fb', fg: '#3b6fb6', icon: 'percent' };
+      if (type === 'buy_n_get_m') return { label: '買幾送幾', accent: '#1f6b45', bg: '#ecf7f1', fg: '#1f6b45', icon: 'gift' };
+      if (type === 'nth_discount') return { label: '第二件折扣', accent: '#7a4fb0', bg: '#f4eefb', fg: '#7a4fb0', icon: 'spark' };
+      return { label: type, accent: '#8c7f73', bg: '#faf7f2', fg: '#3d352e', icon: 'tag' };
     }
+
+    // 促銷卡片上的大字規則（數字用主色標出來）
+    function promoRuleHeadline(p) {
+      const em = (v) => `<em class="not-italic text-terracotta">${v}</em>`;
+      const rate = (r) => { r = Number(r) || 0; return r % 10 === 0 ? r / 10 : r; };
+      if (p.promo_type === 'spend_off') return `滿 ${em('$' + formatNum(p.threshold_amount))} 折 ${em('$' + formatNum(p.discount_amount))}`;
+      if (p.promo_type === 'spend_percent') return `滿 ${em('$' + formatNum(p.threshold_amount))} 打 ${em(rate(p.discount_rate || 90))} 折`;
+      if (p.promo_type === 'buy_n_get_m') return `買 ${em(p.buy_qty)} 送 ${em(p.free_qty)}`;
+      if (p.promo_type === 'nth_discount') return `第二件 ${em(rate(p.discount_rate))} 折`;
+      return escapeHtml(promoRuleSummary(p));
+    }
+
+    let promoFilter = 'all';
+    function setPromoFilter(f) { promoFilter = f; renderPromosTab(); }
 
     function promoRuleSummary(p) {
       if (p.promo_type === 'spend_off') return `滿 NT$ ${formatNum(p.threshold_amount)} 現折 NT$ ${formatNum(p.discount_amount)}`;
@@ -2828,52 +3187,85 @@
       if (banner && bannerText) {
         if (!isDemoMode && promoLoadError) {
           banner.classList.remove('hidden');
-          bannerText.textContent = '⚠️ 促銷規則讀取失敗，目前結帳不會自動套用任何促銷。請確認網路後按「重新讀取」。';
+          bannerText.innerHTML = `${icon('alert', 'ico-sm')}促銷規則讀取失敗，目前結帳不會自動套用任何促銷。請確認網路後按「重新讀取」。`;
         } else {
           banner.classList.add('hidden');
         }
       }
 
+      const todayStr = getLocalDateStr();
+      const statusOf = (p) => !p.active ? 'off' : (isPromoWithinDateRange(p, todayStr) ? 'live' : 'out');
+      const counts = { all: allPromotions.length, live: 0, out: 0, off: 0 };
+      allPromotions.forEach(p => counts[statusOf(p)]++);
+      const chips = document.getElementById('promo-filter-chips');
+      if (chips) {
+        chips.innerHTML = [['all', '全部'], ['live', '生效中'], ['out', '還沒開始／已過期'], ['off', '已停用']]
+          .map(([k, l]) => `<button type="button" class="ll-chip${promoFilter === k ? ' is-active' : ''}" onclick="setPromoFilter('${k}')">${l} <span class="cnt">${counts[k]}</span></button>`).join('');
+      }
+
       if (allPromotions.length === 0) {
-        listEl.innerHTML = `<div class="col-span-full text-center text-muted text-sm py-12 bg-white border border-dashed border-line rounded-2xl">尚未建立任何促銷規則，點右上角「＋ 新增促銷規則」開始設定！</div>`;
+        listEl.innerHTML = `<div class="col-span-full text-center text-muted text-sm py-12 bg-white border border-dashed border-line rounded-2xl">還沒有任何促銷，點上面的類型就能新增。</div>`;
+        return;
+      }
+      const shown = allPromotions.filter(p => promoFilter === 'all' || statusOf(p) === promoFilter);
+      if (shown.length === 0) {
+        listEl.innerHTML = `<div class="col-span-full text-center text-muted text-sm py-12 bg-white border border-dashed border-line rounded-2xl">這個篩選沒有促銷</div>`;
         return;
       }
 
-      const todayStr = getLocalDateStr();
-      listEl.innerHTML = allPromotions.map(p => {
+      const dayMs = 86400000;
+      const today = new Date(`${todayStr}T00:00:00`);
+      listEl.innerHTML = shown.map(p => {
         const badge = promoTypeBadge(p.promo_type);
-        const inDate = isPromoWithinDateRange(p, todayStr);
-        const dateLabel = (p.start_date || p.end_date)
-          ? `${p.start_date ? String(p.start_date).slice(0, 10) : '即日起'} ～ ${p.end_date ? String(p.end_date).slice(0, 10) : '不限期'}`
-          : '常駐（不限日期）';
-        const statusText = !p.active ? '已停用' : (inDate ? '生效中' : '非檔期內');
-        const statusCls = !p.active
-          ? 'bg-line text-muted'
-          : (inDate ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800');
-
+        const st = statusOf(p);
+        const start = p.start_date ? String(p.start_date).slice(0, 10) : '';
+        const end = p.end_date ? String(p.end_date).slice(0, 10) : '';
+        const md = (d) => { const [, m, dd] = d.split('-'); return `${Number(m)}/${Number(dd)}`; };
+        let dateLabel = '常駐（不限日期）';
+        let progress = null;
+        if (start || end) {
+          dateLabel = `${start ? md(start) : '即日起'} ～ ${end ? md(end) : '不限期'}`;
+          if (start && today < new Date(`${start}T00:00:00`)) dateLabel += '・還沒開始';
+          else if (end) {
+            const endD = new Date(`${end}T00:00:00`);
+            const left = Math.round((endD - today) / dayMs);
+            if (left < 0) dateLabel += '・已過期';
+            else {
+              dateLabel += left === 0 ? '・今天最後一天' : `・還剩 ${left} 天`;
+              if (start) {
+                const total = Math.max(1, Math.round((endD - new Date(`${start}T00:00:00`)) / dayMs) + 1);
+                progress = Math.min(100, Math.max(0, Math.round(((total - left - 1) / total) * 100)));
+              }
+            }
+          }
+        }
+        const stPill = st === 'live'
+          ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">● 生效中</span>'
+          : (st === 'out' ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">非檔期內</span>'
+            : '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-line text-muted whitespace-nowrap">已停用</span>');
         return `
-          <div class="bg-white border ${p.active ? 'border-line' : 'border-line/60 opacity-70'} rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
-            <div class="flex flex-col gap-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${badge.cls}">${badge.label}</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${statusCls}">${statusText}</span>
-                </div>
-                <button type="button" onclick="togglePromoActive('${p.id}')"
-                  class="text-xs font-bold px-2.5 py-1 rounded-lg border border-line bg-cream/60 hover:bg-cream shrink-0">
-                  ${p.active ? '停用' : '啟用'}
-                </button>
-              </div>
-              <div class="font-bold text-base text-ink leading-snug">${escapeHtml(p.name)}</div>
-              <div class="text-sm font-extrabold text-terracotta">${escapeHtml(promoRuleSummary(p))}</div>
-              <div class="text-xs text-muted flex flex-col gap-0.5">
-                <span>📦 ${escapeHtml(promoScopeLabel(p))}</span>
-                <span>📅 ${escapeHtml(dateLabel)}</span>
-              </div>
+          <div class="promo-card${p.active ? '' : ' is-off'}" style="--accent:${badge.accent}" data-promo-card="${escapeHtml(String(p.id))}">
+            <div class="flex justify-between items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1" style="background:${badge.bg};color:${badge.fg}">${icon(badge.icon, 'ico-xs')}${badge.label}</span>
+              ${stPill}
             </div>
-            <div class="flex justify-end gap-2 pt-2 border-t border-dashed border-line">
-              <button type="button" onclick="openPromoModal('${p.id}')" class="px-3 py-1.5 rounded-xl border border-line bg-white text-xs font-semibold hover:bg-cream">編輯</button>
-              <button type="button" onclick="requestDeletePromo('${p.id}')" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-bold text-red-600 hover:bg-red-100">刪除</button>
+            <div>
+              <div class="text-[22px] font-black leading-tight text-ink">${promoRuleHeadline(p)}</div>
+              <div class="text-[13px] font-bold text-muted mt-0.5">${escapeHtml(p.name)}</div>
+            </div>
+            <div class="flex flex-col gap-1 text-[12.5px] text-muted">
+              <span class="flex items-center gap-1.5">${icon('box', 'ico-xs')}${escapeHtml(promoScopeLabel(p))}</span>
+              <span class="flex items-center gap-1.5">${icon('calendar', 'ico-xs')}${escapeHtml(dateLabel)}</span>
+            </div>
+            ${progress !== null ? `<div class="h-2 rounded-full bg-line overflow-hidden"><i class="block h-full" style="width:${progress}%;background:${badge.accent}"></i></div>` : ''}
+            <div class="flex justify-between items-center pt-2.5 mt-auto border-t border-dashed border-line">
+              <button type="button" onclick="togglePromoActive('${p.id}')" class="flex items-center gap-2 text-[13px] font-bold" title="${p.active ? '按一下停用' : '按一下啟用'}">
+                <span class="ll-switch${p.active ? ' on' : ''}"></span>${p.active ? '啟用中' : '已停用'}
+              </button>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openPromoModal('${p.id}')" class="ll-sq" title="編輯">${icon('edit', 'ico-sm')}</button>
+                <button type="button" onclick="requestDeletePromo('${p.id}')" class="ll-sq danger" title="刪除">${icon('trash', 'ico-sm')}</button>
+              </div>
             </div>
           </div>`;
       }).join('');
@@ -2893,12 +3285,12 @@
       document.getElementById('promo-scope-barcodes-wrap').classList.toggle('hidden', s !== 'barcodes');
     }
 
-    function openPromoModal(id = null) {
+    function openPromoModal(id = null, presetType = null) {
       const p = id ? allPromotions.find(x => String(x.id) === String(id)) : null;
       document.getElementById('promo-modal-title').textContent = p ? '編輯促銷規則' : '新增促銷規則';
       document.getElementById('promo-id').value = p ? p.id : '';
       document.getElementById('promo-name').value = p ? p.name : '';
-      document.getElementById('promo-type').value = p ? p.promo_type : 'spend_off';
+      document.getElementById('promo-type').value = p ? p.promo_type : (presetType || 'spend_off');
       document.getElementById('promo-threshold').value = p?.threshold_amount ?? 500;
       document.getElementById('promo-off-amount').value = p?.discount_amount ?? 50;
       document.getElementById('promo-sp-threshold').value = p?.threshold_amount ?? 1000;
@@ -3038,24 +3430,42 @@
     }
 
     // 收現專屬數字鍵盤
+    // 現金快捷金額：剛好＋往上湊整的 2 個常見金額
+    function quickCashOptions(total) {
+      const opts = [];
+      for (const step of [100, 500, 1000]) {
+        const v = Math.ceil(total / step) * step;
+        if (v > total && !opts.includes(v)) opts.push(v);
+      }
+      if (!opts.includes(1000) && total < 1000) opts.push(1000);
+      return opts.slice(0, 2);
+    }
+
     function updateChangeDisplay() {
       const { total } = getCartTotals();
       const raw = document.getElementById('cash-received')?.value || '';
       const received = Number(raw) || 0;
       const chEl = document.getElementById('cash-change');
+      const row = document.getElementById('quick-cash-row');
+      if (row) {
+        const exactActive = raw !== '' && received === total && total > 0;
+        row.innerHTML = `<button type="button" class="quick-cash${exactActive ? ' is-active' : ''}" onclick="setQuickCash('exact')">剛好</button>` +
+          quickCashOptions(total).map(v => `<button type="button" class="quick-cash${received === v ? ' is-active' : ''}" onclick="setQuickCash('set:${v}')">$${formatNum(v)}</button>`).join('') +
+          `<button type="button" class="quick-cash" style="flex:.7" onclick="openCashNumpad()" title="輸入其他金額">${icon('edit', 'ico-sm')}</button>`;
+      }
       if (!chEl) return;
       if (!raw || received === 0) {
         chEl.textContent = 'NT$ 0';
-        chEl.className = 'text-sage text-base';
+        chEl.className = 'text-sage';
         return;
       }
       const change = received - total;
       if (change < 0) {
-        chEl.textContent = `還差 NT$ ${formatNum(Math.abs(change))}`;
-        chEl.className = 'text-red-500 text-base';
+        chEl.textContent = `還差 ${formatNum(Math.abs(change))}`;
+        chEl.className = 'text-red-500';
       } else {
         chEl.textContent = `NT$ ${formatNum(change)}`;
-        chEl.className = 'text-sage text-base';
+        chEl.className = 'text-sage';
       }
     }
 
@@ -3065,11 +3475,20 @@
       if (!inp) return;
       if (val === 'exact') {
         inp.value = total > 0 ? String(total) : '';
+      } else if (String(val).startsWith('set:')) {
+        inp.value = String(Number(String(val).slice(4)) || '');
       } else {
         const cur = Number(inp.value) || 0;
         inp.value = String(cur + Number(val));
       }
       updateChangeDisplay();
+      persistActiveCart();
+    }
+
+    function updateAutoPrintToggle() {
+      const on = document.getElementById('auto-print-receipt').checked;
+      document.getElementById('auto-print-switch').classList.toggle('on', on);
+      document.getElementById('auto-print-label').classList.toggle('off', !on);
     }
 
     function clearCashReceived() {
@@ -3188,7 +3607,7 @@
       const btn = document.getElementById('checkout-btn');
       checkoutInFlight = true;
       btn.disabled = true;
-      btn.textContent = '結帳處理中...';
+      document.getElementById('checkout-btn-text').textContent = '結帳處理中...';
 
       try {
         let finalOrderNumber = uncertainTx?.orderNumber || generateOrderNumber();
@@ -3328,6 +3747,7 @@
           throw error;
         }
 
+        rememberRecentSold();
         await finalizeCommittedOrder(rpcResult, receiptPayload, shouldPrint, total);
       } catch (err) {
         console.error(err);
@@ -3335,7 +3755,7 @@
       } finally {
         checkoutInFlight = false;
         btn.disabled = false;
-        btn.textContent = '確認結帳';
+        document.getElementById('checkout-btn-text').textContent = '確認結帳';
       }
     }
 
@@ -3471,7 +3891,7 @@
       { id: 'low_stock', label: '庫存少（≤2）', group: 'stock', test: p => Number(p.inventory) > 0 && Number(p.inventory) <= 2 },
       { id: 'new_7d', label: '近 7 天新品', group: 'new', test: p => isProductNewWithin(p, 7) },
       { id: 'new_30d', label: '近 30 天新品', group: 'new', test: p => isProductNewWithin(p, 30) },
-      { id: 'pinned', label: '📌 已釘選', group: 'pinned', test: p => isProductPinned(p) },
+      { id: 'pinned', label: '已釘選', group: 'pinned', test: p => isProductPinned(p) },
       { id: 'no_factory', label: '沒有原廠條碼', group: 'factory', test: p => !(p.factory_barcode && String(p.factory_barcode).trim()) },
       { id: 'zero_price', label: '售價 = 0', group: 'price', test: p => Number(p.price) === 0 }
     ];
@@ -3855,13 +4275,13 @@
             </button>
             <div class="flex items-center gap-1.5 ml-auto">
               <button type="button" onclick="togglePinProduct('${encodedId}', event)" title="${pinned ? '取消釘選常用' : '釘選至結帳常用'}"
-                class="px-2 py-1 rounded-lg border text-xs font-semibold transition ${pinned ? 'bg-terracotta/15 border-terracotta/50 text-terracotta' : 'bg-white border-line text-muted hover:bg-cream'}">📌</button>
+                class="px-2 py-1 rounded-lg border text-xs font-semibold transition ${pinned ? 'bg-terracotta/15 border-terracotta/50 text-terracotta' : 'bg-white border-line text-muted hover:bg-cream'}">${icon('pin', 'ico-sm')}</button>
               <button type="button" onclick="addProductFromLibrary('${encodedId}', event)" title="加入購物車"
                 class="px-2 py-1 rounded-lg border border-sage/40 bg-sage/10 text-sage text-xs font-bold hover:bg-sage/20">＋結帳</button>
               <button type="button" onclick="openProductModal('${p.id}')"
                 class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">編輯</button>
               <button type="button" onclick="addProductToLabelQueue('${p.id}')" title="加入標籤待印清單"
-                class="px-2 py-1 rounded-lg border border-line bg-cream/60 text-xs font-semibold hover:bg-cream">🏷️</button>
+                class="px-2 py-1 rounded-lg border border-line bg-cream/60 text-xs font-semibold hover:bg-cream">${icon('barcode', 'ico-sm')}</button>
             </div>
           </div>`;
         }).join('');
@@ -3870,13 +4290,13 @@
         <div data-product-group="${escapeHtml(g.key)}" class="bg-white border border-line rounded-2xl shadow-sm overflow-hidden shrink-0">
           <div class="flex items-center gap-3 p-2.5 ${multi ? 'cursor-pointer hover:bg-cream/40' : ''}" ${multi ? `onclick="toggleProdGroup('${encKey}')"` : ''}>
             <div class="w-14 h-14 rounded-xl bg-cream overflow-hidden shrink-0 flex items-center justify-center text-xl text-muted/50">
-              ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.remove()" />` : '🛍️'}
+              ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.remove()" />` : icon('image', 'ico-lg')}
             </div>
             <div class="min-w-0 flex-1">
               <div class="font-bold text-sm text-ink leading-snug">${highlightTokens(first.name, tokens)}</div>
               <div class="flex flex-wrap items-center gap-1 mt-1">
                 ${catPills}
-                ${isNew ? '<span class="px-1.5 py-0.5 rounded-md bg-terracotta/15 text-terracotta text-[11px] font-bold">✨ 新品</span>' : ''}
+                ${isNew ? '<span class="px-1.5 py-0.5 rounded-md bg-terracotta/15 text-terracotta text-[11px] font-bold">新品</span>' : ''}
                 ${multi && anyOut ? '<span class="px-1.5 py-0.5 rounded-md bg-red-50 text-red-600 text-[11px] font-bold">有款式缺貨</span>' : ''}
               </div>
             </div>
@@ -4191,21 +4611,168 @@
         document.getElementById('kpi-cash').textContent = `NT$ ${formatNum(cashTotal)}`;
         document.getElementById('kpi-linepay').textContent = `NT$ ${formatNum(linePayTotal)}`;
         document.getElementById('kpi-transfer').textContent = `NT$ ${formatNum(transferTotal)}`;
+        renderReportExtras(dateStr, orders, { totalSales, activeCount, cashTotal, linePayTotal, transferTotal });
 
         const banner = document.getElementById('closing-status-banner');
         const closedRev = closing ? (closing.total_revenue ?? closing.total_sales ?? 0) : 0;
         const closedCnt = closing ? (closing.transaction_count ?? closing.order_count ?? 0) : 0;
-        banner.textContent = closing
-          ? `✅ ${dateStr} 已完成日結紀錄（紀錄總額：NT$ ${formatNum(closedRev)}，共 ${closedCnt} 筆）`
-          : `ℹ️ ${dateStr} 尚未執行日結紀錄`;
+        banner.innerHTML = closing
+          ? `<b class="text-sage">已日結</b>　${escapeHtml(dateStr)} 紀錄總額 NT$ ${formatNum(closedRev)}，共 ${closedCnt} 筆。`
+          : `<b class="text-sage">還沒日結</b>　打烊前按右邊按鈕記錄這天的營業額。`;
+        document.getElementById('closing-card').className = `flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 border ${closing ? 'bg-emerald-50 border-emerald-200' : 'bg-[#eef5f1] border-[#cfe2d7]'}`;
+        document.getElementById('closing-icon').innerHTML = `<use href="#i-${closing ? 'check' : 'moon'}"/>`;
+        document.getElementById('closing-icon').style.color = '#5c7c6b';
 
-        const listEl = document.getElementById('report-orders-list');
-        if (orders.length === 0) {
-          listEl.innerHTML = `<div class="py-10 text-center text-muted text-sm">此日期尚無成交訂單</div>`;
-          return;
+        renderReportOrders();
+        loadReportCompare(dateStr, totalSales);
+      } catch (err) {
+        console.error(err);
+        showToast('讀取報表失敗：' + err.message, 'error');
+      }
+    }
+
+    // ---------- 報表：日期切換、付款比例、每小時、賣最好、訂單篩選 ----------
+    let reportPayFilter = 'all';
+    function setReportDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      document.getElementById('report-date').value = getLocalDateStr(d);
+      loadReport();
+    }
+
+    function shiftReportDate(delta) {
+      const cur = document.getElementById('report-date').value || getLocalDateStr();
+      const d = new Date(`${cur}T12:00:00`);
+      d.setDate(d.getDate() + delta);
+      document.getElementById('report-date').value = getLocalDateStr(d);
+      loadReport();
+    }
+
+    function openReportDatePicker() {
+      const inp = document.getElementById('report-date');
+      try { if (inp.showPicker) { inp.showPicker(); return; } } catch (e) { /* 不支援就改用 focus */ }
+      inp.focus();
+      inp.click();
+    }
+
+    function setReportPayFilter(f) { reportPayFilter = f; renderReportOrders(); }
+
+    function renderReportExtras(dateStr, orders, t) {
+      const today = getLocalDateStr();
+      const yd = new Date(); yd.setDate(yd.getDate() - 1);
+      const wk = ['日', '一', '二', '三', '四', '五', '六'][new Date(`${dateStr}T12:00:00`).getDay()];
+      const [, m, dd] = dateStr.split('-');
+      const prefix = dateStr === today ? '今天 ' : (dateStr === getLocalDateStr(yd) ? '昨天 ' : '');
+      document.getElementById('report-date-label').textContent = `${prefix}${Number(m)}/${Number(dd)}（${wk}）`;
+      document.getElementById('report-today-chip').classList.toggle('is-active', dateStr === today);
+      document.getElementById('report-yday-chip').classList.toggle('is-active', dateStr === getLocalDateStr(yd));
+
+      const live = orders.filter(o => o.status !== 'voided');
+      const voided = orders.length - live.length;
+      document.getElementById('kpi-void').textContent = voided ? `作廢 ${voided} 筆` : '';
+      document.getElementById('kpi-avg').textContent = `NT$ ${formatNum(t.activeCount ? Math.round(t.totalSales / t.activeCount) : 0)}`;
+
+      // 賣出件數與排行（扣掉已退貨、不含促銷／折扣列）
+      const agg = new Map();
+      let itemCount = 0;
+      for (const o of live) {
+        for (const it of (o.order_items || [])) {
+          if (!it.product_id || it.barcode === 'PROMO' || it.barcode === 'DISCOUNT' || Number(it.subtotal) < 0) continue;
+          const q = (Number(it.quantity) || 0) - (Number(it.refunded_qty) || 0);
+          if (q <= 0) continue;
+          itemCount += q;
+          const key = `${it.name}｜${it.variant_name || ''}`;
+          const cur = agg.get(key) || { name: it.name, variant: it.variant_name || '', qty: 0 };
+          cur.qty += q;
+          agg.set(key, cur);
         }
+      }
+      document.getElementById('kpi-items').textContent = itemCount ? `共賣出 ${itemCount} 件` : '';
+      const top = [...agg.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+      document.getElementById('report-top').innerHTML = top.length ? top.map((x, i) => `
+        <div class="grid grid-cols-[22px_1fr_auto] gap-2 items-center text-[13.5px]">
+          <span class="w-[22px] h-[22px] rounded-[7px] flex items-center justify-center text-xs font-extrabold ${i === 0 ? 'bg-terracotta text-white' : 'bg-cream text-muted'}">${i + 1}</span>
+          <span class="truncate">${escapeHtml(x.name)}${x.variant ? `<span class="text-muted">｜${escapeHtml(x.variant)}</span>` : ''}</span>
+          <b class="whitespace-nowrap">${x.qty} 件</b>
+        </div>`).join('') : '<div class="text-sm text-muted py-6 text-center">這天還沒有賣出商品</div>';
 
-        listEl.innerHTML = orders.map(o => {
+      // 付款比例條
+      const sum = t.cashTotal + t.linePayTotal + t.transferTotal;
+      const pct = (v) => sum ? (v / sum) * 100 : 0;
+      document.getElementById('pay-split').innerHTML = sum
+        ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.transferTotal)}%;background:#3b6fb6"></i>`
+        : '';
+      document.getElementById('kpi-drawer').textContent = `日結對帳：這天現金收入 NT$ ${formatNum(t.cashTotal)}（不含開店零用金）`;
+
+      // 每小時營業額
+      const byHour = new Map();
+      for (const o of live) {
+        const h = new Date(o.created_at).getHours();
+        byHour.set(h, (byHour.get(h) || 0) + (Number(o.total) || 0));
+      }
+      const hours = [...byHour.keys()];
+      const from = Math.min(12, ...hours);
+      const to = Math.max(20, ...hours);
+      const max = Math.max(1, ...byHour.values());
+      const peak = byHour.size ? [...byHour.entries()].sort((a, b) => b[1] - a[1])[0][0] : -1;
+      let bars = '';
+      for (let h = from; h <= to; h++) {
+        const v = byHour.get(h) || 0;
+        bars += `<div title="${h}:00～${h + 1}:00　NT$ ${formatNum(v)}"><i class="${h === peak ? 'top' : ''}" style="height:${Math.round((v / max) * 100)}px"></i>${h}</div>`;
+      }
+      document.getElementById('report-hours').innerHTML = bars;
+    }
+
+    // 跟上週同一天比較（讀不到就不顯示）
+    async function loadReportCompare(dateStr, totalSales) {
+      const el = document.getElementById('kpi-compare');
+      el.textContent = '';
+      try {
+        const d = new Date(`${dateStr}T12:00:00`);
+        d.setDate(d.getDate() - 7);
+        const prevStr = getLocalDateStr(d);
+        const startIso = new Date(`${prevStr}T00:00:00`).toISOString();
+        const endIso = new Date(`${prevStr}T23:59:59.999`).toISOString();
+        let prev = [];
+        if (isDemoMode) {
+          prev = demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso);
+        } else {
+          if (!sb) return;
+          const { data, error } = await sb.from('orders').select('total,status').gte('created_at', startIso).lte('created_at', endIso).limit(5000);
+          if (error) return;
+          prev = data || [];
+        }
+        if (document.getElementById('report-date').value && document.getElementById('report-date').value !== dateStr) return;
+        const prevTotal = prev.filter(o => o.status !== 'voided').reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const wk = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+        if (!prevTotal) { el.textContent = `上週${wk}沒有營業額可以比較`; return; }
+        const diff = Math.round(((totalSales - prevTotal) / prevTotal) * 100);
+        el.textContent = `比上週${wk}（NT$ ${formatNum(prevTotal)}）${diff >= 0 ? '+' : ''}${diff}%`;
+      } catch (e) { /* 比較只是參考，失敗不影響報表 */ }
+    }
+
+    function payMethodPill(method) {
+      if (method === 'cash') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fdeee7] text-[#bf5f40]">現金</span>';
+      if (method === 'line_pay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e3f7e3] text-[#0a7a0a]">LINE Pay</span>';
+      if (method === 'transfer') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#eaf1fb] text-[#3b6fb6]">轉帳</span>';
+      return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream">${escapeHtml(method || '')}</span>`;
+    }
+
+    function renderReportOrders() {
+      const orders = currentReportOrders || [];
+      const chips = document.getElementById('report-pay-chips');
+      const cnt = (m) => orders.filter(o => m === 'all' || o.payment_method === m).length;
+      chips.innerHTML = [['all', '全部'], ['cash', '現金'], ['line_pay', 'LINE Pay'], ['transfer', '轉帳']]
+        .map(([k, l]) => `<button type="button" class="ll-chip${reportPayFilter === k ? ' is-active' : ''}" onclick="setReportPayFilter('${k}')">${l} <span class="cnt">${cnt(k)}</span></button>`).join('');
+
+      const listEl = document.getElementById('report-orders-list');
+      const shown = orders.filter(o => reportPayFilter === 'all' || o.payment_method === reportPayFilter);
+      if (shown.length === 0) {
+        listEl.innerHTML = `<div class="py-10 text-center text-muted text-sm">${orders.length ? '這個付款方式沒有訂單' : '這天還沒有成交訂單'}</div>`;
+        return;
+      }
+
+        listEl.innerHTML = shown.map(o => {
           const isVoided = o.status === 'voided';
           const isPartialRefund = o.status === 'partial_refund';
           const items = o.order_items || [];
@@ -4227,41 +4794,31 @@
               ? `<span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 border border-amber-200 text-amber-800 font-bold">部分退貨</span>`
               : '');
 
+          const t = new Date(o.created_at);
+          const hhmm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
           return `
-            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 ${isVoided ? 'bg-gray-50/80 opacity-65' : 'hover:bg-cream/30'}">
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <strong class="text-sm font-mono ${isVoided ? 'line-through text-muted' : ''}">${escapeHtml(o.order_number)}</strong>
-                  <span class="text-xs px-2 py-0.5 rounded-full bg-cream border border-line font-semibold">${payMethodLabel(o.payment_method)}</span>
-                  ${statusBadge}
-                  <span class="text-xs text-muted">${formatDateTime(o.created_at)}</span>
-                </div>
-                <div class="text-xs text-muted mt-1 leading-relaxed">${itemsSummary || '無明細'}</div>
+            <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 ${isVoided ? 'opacity-55' : 'hover:bg-cream/30'}">
+              <div class="w-[52px] shrink-0">
+                <div class="font-extrabold text-[15px]">${hhmm}</div>
+                <div class="text-[10px] text-muted font-mono truncate" title="${escapeHtml(o.order_number)}">${escapeHtml(String(o.order_number).slice(-4))}</div>
               </div>
-              <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                <strong class="text-base mr-1 ${isVoided ? 'line-through text-muted' : 'text-terracotta'}">NT$ ${formatNum(o.total)}</strong>
-                ${!isVoided ? `
-                  <button type="button" onclick="reprintOrder('${o.id}')" class="px-3 py-1.5 rounded-xl border border-line bg-white text-xs font-semibold hover:bg-cream">
-                    🖨️ 補印收據
-                  </button>
-                ` : ''}
-                ${hasRefundableItems ? `
-                  <button type="button" onclick="openRefundModal('${o.id}')" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-800 hover:bg-amber-100">
-                    ↩ 部分退貨
-                  </button>
-                ` : ''}
-                ${!isVoided ? `
-                  <button type="button" onclick="requestVoidOrder('${o.id}')" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-bold text-red-600 hover:bg-red-100">
-                    作廢
-                  </button>
-                ` : ''}
+              <div class="min-w-0 flex-1">
+                <div class="text-[13px] text-muted leading-relaxed line-clamp-2">${itemsSummary || '無明細'}</div>
+                <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                  ${payMethodPill(o.payment_method)}
+                  ${statusBadge}
+                  ${isVoided ? '<span class="text-[11px] text-muted">庫存已補回</span>' : ''}
+                  <span class="text-[11px] text-muted font-mono">${escapeHtml(o.order_number)}</span>
+                </div>
+              </div>
+              <strong class="text-base font-black whitespace-nowrap ${isVoided ? 'line-through text-muted' : ''}">NT$ ${formatNum(o.total)}</strong>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${!isVoided ? `<button type="button" onclick="reprintOrder('${o.id}')" class="ll-sq" title="補印收據">${icon('printer', 'ico-sm')}</button>` : ''}
+                ${hasRefundableItems ? `<button type="button" onclick="openRefundModal('${o.id}')" class="ll-btn sm" style="color:#92400e;border-color:#fcd34d">${icon('undo', 'ico-sm')}部分退貨</button>` : ''}
+                ${!isVoided ? `<button type="button" onclick="requestVoidOrder('${o.id}')" class="ll-btn sm danger">${icon('ban', 'ico-sm')}作廢</button>` : ''}
               </div>
             </div>`;
         }).join('');
-      } catch (err) {
-        console.error(err);
-        showToast('讀取報表失敗：' + err.message, 'error');
-      }
     }
 
     async function reprintOrder(orderId) {
@@ -4800,16 +5357,19 @@
     }
 
     function renderReceiptTemplatePanel() {
-      const sel = document.getElementById('rt-select');
-      if (!sel) return;
-      sel.innerHTML = receiptTemplates.map(t =>
-        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}${t.is_active ? '（使用中）' : ''}</option>`
-      ).join('') || '<option value="">（尚未建立樣式）</option>';
+      const chips = document.getElementById('rt-chips');
+      if (!chips) return;
+      chips.innerHTML = receiptTemplates.map(t => {
+        const cls = ['tpl-chip', t.is_active ? 'is-live' : '', t.id === editingReceiptTemplateId ? 'is-selected' : ''].join(' ');
+        return `<button type="button" class="${cls}" data-rt-id="${escapeHtml(t.id)}" onclick="selectReceiptTemplate(this.dataset.rtId)">${t.is_active ? icon('check', 'ico-sm') : ''}${escapeHtml(t.name)}${t.is_active ? '<span class="text-[11px] font-bold text-sage">使用中</span>' : ''}</button>`;
+      }).join('') + `<button type="button" class="tpl-chip add" onclick="saveAsNewReceiptTemplate()" title="把目前表單的內容另存成一份新樣式">${icon('plus', 'ico-sm')}新樣式</button>`;
       const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
-      if (tpl) sel.value = tpl.id;
       const store = tpl ? normalizeReceiptStore(tpl.store) : currentReceiptStore();
       document.getElementById('rt-name').value = tpl ? tpl.name : '';
       document.querySelectorAll('[data-rt-field]').forEach(el => { el.value = store[el.dataset.rtField] || ''; });
+      const active = receiptTemplates.find(t => t.is_active);
+      const sub = document.getElementById('ps-receipt-sub');
+      if (sub) sub.textContent = active ? `使用中：${active.name}` : '收據上方的店家資料';
       updateReceiptTemplateButtons();
       renderReceiptPreview();
     }
@@ -4819,7 +5379,7 @@
       const hint = document.getElementById('rt-active-hint');
       const active = receiptTemplates.find(t => t.is_active);
       if (!tpl) hint.textContent = '還沒有存過樣式：填好後按「另存成新樣式」。';
-      else if (tpl.is_active) hint.textContent = '✅ 這份是「使用中」的樣式，結帳和補印都會用它（所有裝置共用）。';
+      else if (tpl.is_active) hint.textContent = '這份是「使用中」的樣式，結帳和補印都會用它（所有裝置共用）。';
       else hint.textContent = `正在編輯「${tpl.name}」，目前使用中的是「${active ? active.name : '—'}」。按「設為使用中」才會套用到收據。`;
       document.getElementById('rt-save-btn').disabled = !tpl;
       document.getElementById('rt-activate-btn').style.display = tpl && !tpl.is_active ? '' : 'none';
@@ -4836,6 +5396,29 @@
 
     function onReceiptFormInput() {
       renderReceiptPreview();
+    }
+
+    let printSubtab = 'receipt';
+    function setPrintSubtab(tab) {
+      printSubtab = tab;
+      document.querySelectorAll('[data-print-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.printTab === tab));
+      document.querySelectorAll('[data-print-panel]').forEach(p => {
+        const on = p.dataset.printPanel === tab;
+        p.classList.toggle('hidden', !on);
+        if (p.id !== 'print-panel-receipt') p.classList.toggle('flex', on);
+        else p.classList.toggle('grid', on);
+      });
+      if (tab === 'bridge') loadPrintJobs();
+    }
+
+    function updatePrintSubtabStatus(jobs) {
+      const b = document.getElementById('ps-bridge-sub');
+      if (b) {
+        const waiting = (jobs || []).filter(j => j.status === 'pending' && describePrintJobStatus(j).label === '待列印').length;
+        b.textContent = `${bridgeEnabled ? '這台：橋接中' : '這台沒有開啟橋接'}${jobs ? `・待印 ${waiting} 張` : ''}`;
+      }
+      const l = document.getElementById('ps-label-sub');
+      if (l) l.textContent = `待印 ${labelQueue.reduce((s, x) => s + x.qty, 0)} 張`;
     }
 
     function selectReceiptTemplate(id) {
@@ -4984,19 +5567,20 @@
       const btn = document.getElementById('bridge-toggle-btn');
       const badge = document.getElementById('bridge-badge');
       if (bridgeEnabled) {
-        btn.textContent = '⏹ 停止筆電列印橋接';
-        btn.className = 'px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600';
-        badge.textContent = `🖨️ 橋接中（${getBridgeDeviceName()}）`;
+        btn.innerHTML = `${icon('stop', 'ico-sm')}停止筆電列印橋接`;
+        btn.className = 'll-btn danger';
+        document.getElementById('bridge-badge-text').textContent = `橋接中（${getBridgeDeviceName()}）`;
         badge.classList.remove('hidden');
         startBridgeRealtime();
         showToast(`已啟用筆電自動列印橋接（${CONFIG.PRINT_MAX_AGE_MINUTES} 分鐘以前的舊單不會自動列印）`, 'info', 4000);
       } else {
         btn.textContent = '啟用筆電列印橋接';
-        btn.className = 'px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90';
+        btn.className = 'll-btn sage';
         badge.classList.add('hidden');
         stopBridgeRealtime();
         showToast('已停止筆電列印橋接');
       }
+      updatePrintSubtabStatus(null);
     }
 
     function startBridgeRealtime() {
@@ -5123,6 +5707,7 @@
           if (error) throw error;
           jobs = data || [];
         }
+        updatePrintSubtabStatus(jobs);
         if (jobs.length === 0) {
           listEl.innerHTML = `<div class="py-4 text-center text-muted">尚無列印紀錄</div>`;
           return;
@@ -5130,14 +5715,14 @@
         listEl.innerHTML = jobs.map(j => {
           const st = describePrintJobStatus(j);
           return `
-          <div class="py-1.5 flex items-center justify-between gap-2">
+          <div class="py-2 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <span class="font-mono font-bold">${escapeHtml(j.payload?.order_number || j.job_type)}</span>
               <span class="text-muted ml-2">${formatDateTime(j.created_at)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span class="px-2 py-0.5 rounded-full font-bold max-w-[180px] truncate ${st.cls}" title="${escapeHtml(st.label)}">${escapeHtml(st.label)}</span>
-              ${st.canRequeue ? `<button type="button" onclick="requeuePrintJob('${escapeHtml(String(j.id))}')" class="px-2 py-0.5 rounded-lg border border-line bg-white font-semibold hover:bg-cream">重印</button>` : ''}
+              ${st.canRequeue ? `<button type="button" onclick="requeuePrintJob('${escapeHtml(String(j.id))}')" class="ll-btn sm">${icon('printer', 'ico-sm')}重印</button>` : ''}
             </div>
           </div>`;
         }).join('');
@@ -5161,15 +5746,13 @@
         return;
       }
       resEl.innerHTML = matches.map(p => `
-        <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
+        <div class="py-2 flex items-center justify-between gap-2 text-[13px]">
           <div class="min-w-0 flex-1">
             <span class="font-mono text-muted mr-1.5">${escapeHtml(p.barcode)}</span>
             <strong class="text-ink">${escapeHtml(p.name)}</strong>
             ${p.variant_name ? `<span class="text-muted ml-1">(${escapeHtml(p.variant_name)})</span>` : ''}
           </div>
-          <button type="button" onclick="addProductToLabelQueue('${p.id}')" class="px-2.5 py-1 rounded-lg bg-terracotta text-white font-bold shrink-0">
-            ＋ 加入
-          </button>
+          <button type="button" onclick="addProductToLabelQueue('${p.id}')" class="ll-btn sm pri shrink-0">${icon('plus', 'ico-sm')}加入</button>
         </div>
       `).join('');
     }
@@ -5197,22 +5780,23 @@
       if (!listEl || !countEl) return;
       const totalLabels = labelQueue.reduce((s, x) => s + x.qty, 0);
       countEl.textContent = String(totalLabels);
+      updatePrintSubtabStatus(null);
 
       if (labelQueue.length === 0) {
         listEl.innerHTML = `<div class="py-4 text-center text-muted">尚未加入任何待印標籤</div>`;
         return;
       }
       listEl.innerHTML = labelQueue.map((item, idx) => `
-        <div class="py-1.5 flex items-center justify-between gap-2">
+        <div class="py-2 flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1 truncate">
             <span class="font-mono text-muted mr-1">${escapeHtml(item.product.barcode)}</span>
             <strong>${escapeHtml(item.product.name)}</strong>
             ${item.product.variant_name ? `<span class="text-muted"> (${escapeHtml(item.product.variant_name)})</span>` : ''}
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="updateLabelQty(${idx}, -1)" class="w-6 h-6 rounded border border-line bg-cream font-bold">－</button>
-            <span class="w-6 text-center font-bold">${item.qty}</span>
-            <button type="button" onclick="updateLabelQty(${idx}, 1)" class="w-6 h-6 rounded border border-line bg-cream font-bold">＋</button>
+          <div class="ll-step shrink-0">
+            <button type="button" onclick="updateLabelQty(${idx}, -1)" aria-label="少一張">${icon('minus')}</button>
+            <span>${item.qty}</span>
+            <button type="button" onclick="updateLabelQty(${idx}, 1)" aria-label="多一張">${icon('plus')}</button>
           </div>
         </div>
       `).join('');
@@ -5284,7 +5868,8 @@
       const progText = document.getElementById('sync-progress-text');
       const badge = document.getElementById('sync-status-badge');
       if (progText) progText.textContent = `正在同步官網商品... 已過 ${sec} 秒（約需 50 秒）`;
-      if (badge) badge.textContent = `🔄 同步中 ${sec}s`;
+      const badgeText = document.getElementById('sync-status-text');
+      if (badgeText) badgeText.textContent = `同步中 ${sec}s`;
     }
 
     async function runEasystoreSync(dryRun = false) {
@@ -5347,7 +5932,7 @@
           safeRemoveLocal('ll_sync_secret');
           document.getElementById('sync-clear-secret-btn')?.classList.add('hidden');
           resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
-          resBox.innerHTML = `<div class="font-bold">❌ 同步密鑰錯誤（HTTP 401）</div><div>請確認密鑰是否正確後再試一次。</div>`;
+          resBox.innerHTML = `<div class="font-bold">同步密鑰錯誤（HTTP 401）</div><div>請確認密鑰是否正確後再試一次。</div>`;
           resBox.classList.remove('hidden');
           showToast('同步密鑰錯誤，請重新輸入', 'error');
           return;
@@ -5357,7 +5942,7 @@
         if (!res.ok) {
           const errMsg = data.error || data.message || `HTTP ${res.status}`;
           resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
-          resBox.innerHTML = `<div class="font-bold">❌ 同步失敗</div><div>${escapeHtml(errMsg)}</div>`;
+          resBox.innerHTML = `<div class="font-bold">同步失敗</div><div>${escapeHtml(errMsg)}</div>`;
           resBox.classList.remove('hidden');
           showToast('同步官網失敗：' + errMsg, 'error', 4000);
           return;
@@ -5370,7 +5955,7 @@
 
         const warningsHtml = warnings.length > 0
           ? `<div class="mt-1.5 pt-1.5 border-t border-amber-200/80 text-amber-900">
-               <div class="font-bold mb-0.5">⚠️ 注意事項（${warnings.length} 筆）：</div>
+               <div class="font-bold mb-0.5">注意事項（${warnings.length} 筆）：</div>
                <ul class="list-disc pl-4 space-y-0.5 max-h-28 overflow-y-auto">
                  ${warnings.map(w => `<li>${escapeHtml(typeof w === 'string' ? w : JSON.stringify(w))}</li>`).join('')}
                </ul>
@@ -5380,7 +5965,7 @@
         if (aborted) {
           resBox.className = 'rounded-2xl border border-red-300 bg-red-50 p-3.5 text-xs text-red-900 leading-relaxed flex flex-col gap-1';
           resBox.innerHTML = `
-            <div class="font-bold text-red-700">🛑 系統已自動停止寫入（異常保護）</div>
+            <div class="font-bold text-red-700">系統已自動停止寫入（異常保護）</div>
             <div>預計新增 <strong>${inserts}</strong> 款、更新 <strong>${updates}</strong> 款（耗時 ${elapsedSec} 秒）。請檢查官網資料或通知 Muse。</div>
             ${warningsHtml}
           `;
@@ -5392,7 +5977,7 @@
         if (dryRun) {
           resBox.className = 'rounded-2xl border border-sky-200 bg-sky-50/80 p-3.5 text-xs text-sky-950 leading-relaxed flex flex-col gap-1';
           resBox.innerHTML = `
-            <div class="font-bold text-sky-800">🔍 試跑預覽完成（未寫入資料庫，耗時 ${elapsedSec} 秒）</div>
+            <div class="font-bold text-sky-800">試跑預覽完成（未寫入資料庫，耗時 ${elapsedSec} 秒）</div>
             <div>預計新增 <strong>${inserts}</strong> 款、預計更新 <strong>${updates}</strong> 款。</div>
             ${warningsHtml}
           `;
@@ -5406,7 +5991,7 @@
 
           resBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-xs text-emerald-950 leading-relaxed flex flex-col gap-1';
           resBox.innerHTML = `
-            <div class="font-bold text-emerald-800">✅ 官網商品同步完成（耗時 ${elapsedSec} 秒）</div>
+            <div class="font-bold text-emerald-800">官網商品同步完成（耗時 ${elapsedSec} 秒）</div>
             <div>已新增 <strong>${inserts}</strong> 款、更新 <strong>${updates}</strong> 款，POS 商品庫已同步更新。</div>
             ${data.push ? `<div>店內庫存異動送到官網：成功 <strong>${Number(data.push.sent || 0)}</strong> 筆${Number(data.push.retry || 0) ? `，稍後重送 ${Number(data.push.retry)} 筆` : ''}${Number(data.push.failed || 0) ? `，<span class="text-red-700 font-bold">失敗 ${Number(data.push.failed)} 筆</span>` : ''}。</div>` : ''}
             ${warningsHtml}
@@ -5419,7 +6004,7 @@
         const isAbort = err && err.name === 'AbortError';
         const msg = isAbort ? '等待超過 120 秒逾時，請稍後重新整理商品庫確認是否已寫入。' : (err?.message || '網路連線異常');
         resBox.className = 'rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 leading-relaxed flex flex-col gap-1';
-        resBox.innerHTML = `<div class="font-bold">❌ ${isAbort ? '同步等待逾時' : '連線失敗'}</div><div>${escapeHtml(msg)}</div>`;
+        resBox.innerHTML = `<div class="font-bold">${isAbort ? '同步等待逾時' : '連線失敗'}</div><div>${escapeHtml(msg)}</div>`;
         resBox.classList.remove('hidden');
         showToast(msg, 'error', 4500);
       } finally {
@@ -5430,7 +6015,7 @@
         }
         dryBtn.disabled = false;
         runBtn.disabled = false;
-        closeBtn.textContent = '✕';
+        closeBtn.innerHTML = icon('x', 'ico-sm');
         progBox.classList.add('hidden');
         badge.classList.add('hidden');
       }
@@ -5453,28 +6038,148 @@
       el.classList.remove('flex');
     }
 
-    function openPriceModal(title, desc, defaultVal, callback, inputLabel = '本次結帳單價（NT$）') {
-      document.getElementById('price-modal-title').textContent = title;
-      document.getElementById('price-modal-label').textContent = inputLabel;
-      document.getElementById('price-modal-desc').textContent = desc;
-      const inp = document.getElementById('price-modal-input');
-      inp.value = defaultVal === '' ? '' : String(defaultVal);
-      priceModalCallback = callback;
-      openModal('price-modal');
-      setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    // ---------- 共用數字鍵盤 ----------
+    let npState = null;
+    function isTouchDevice() {
+      try { return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0; } catch { return false; }
     }
 
-    function confirmPriceModal() {
-      const val = Number(document.getElementById('price-modal-input').value);
-      if (Number.isNaN(val) || val < 0) {
-        showToast('請輸入正確的金額', 'warn');
-        return;
+    function openNumpad(opts) {
+      npState = { maxLength: 7, ...opts, buffer: String(opts.value ?? '').replace(/[^\d]/g, '') };
+      if (npState.buffer === '0') npState.buffer = '';
+      document.getElementById('np-title').textContent = opts.title || '輸入數字';
+      const desc = document.getElementById('np-desc');
+      desc.textContent = opts.desc || '';
+      desc.classList.toggle('hidden', !opts.desc);
+      const lbl = document.getElementById('np-label');
+      lbl.textContent = opts.label || '';
+      lbl.classList.toggle('hidden', !opts.label);
+      document.getElementById('np-prefix').textContent = opts.prefix || '';
+      document.getElementById('np-suffix').textContent = opts.suffix || '';
+      const modes = document.getElementById('np-modes');
+      if (opts.modes && opts.modes.length) {
+        modes.innerHTML = opts.modes.map(m => `<button type="button" class="${m.id === opts.mode ? 'is-active' : ''}" onclick="npSetMode('${m.id}')">${escapeHtml(m.label)}</button>`).join('');
+        modes.classList.remove('hidden');
+      } else {
+        modes.classList.add('hidden');
       }
-      const cb = priceModalCallback;
-      priceModalCallback = null;
-      closeModal('price-modal');
-      if (typeof cb === 'function') cb(Math.round(val));
+      renderNumpad();
+      openModal('numpad-modal');
+      document.activeElement?.blur?.();
     }
+
+    function renderNumpad() {
+      if (!npState) return;
+      const b = npState.buffer;
+      document.getElementById('np-value').textContent = b === '' ? '0' : formatNum(Number(b));
+      document.getElementById('np-value').style.color = b === '' ? '#c9bcae' : '';
+      const presets = document.getElementById('np-presets');
+      if (npState.presets && npState.presets.length) {
+        presets.innerHTML = npState.presets.map(p => `<button type="button" class="np-preset${String(Number(b)) === String(p.value) ? ' is-active' : ''}" onclick="npPreset('${p.value}')">${escapeHtml(p.label)}</button>`).join('');
+        presets.classList.remove('hidden');
+        presets.classList.add('flex');
+      } else {
+        presets.classList.add('hidden');
+        presets.classList.remove('flex');
+      }
+      const prev = document.getElementById('np-preview');
+      const err = npState.validate ? npState.validate(b) : '';
+      prev.textContent = err || (npState.preview ? npState.preview(b) : '');
+      prev.className = `text-[13px] text-right min-h-[18px] -mt-1 ${err ? 'text-red-500 font-bold' : 'text-muted'}`;
+    }
+
+    function npPress(key) {
+      if (!npState) return;
+      if (key === 'clear') npState.buffer = '';
+      else if (key === 'back') npState.buffer = npState.buffer.slice(0, -1);
+      else if (/^\d$/.test(key)) {
+        if (npState.buffer.length >= npState.maxLength) return;
+        npState.buffer = (npState.buffer === '0' ? '' : npState.buffer) + key;
+      }
+      renderNumpad();
+    }
+
+    function npPreset(v) {
+      if (!npState) return;
+      npState.buffer = String(v);
+      renderNumpad();
+    }
+
+    function npSetMode(id) {
+      if (!npState || id === npState.mode) return;
+      const cb = npState.onModeChange;
+      if (typeof cb === 'function') cb(id);
+    }
+
+    function closeNumpad() {
+      const cancel = npState?.onCancel;
+      npState = null;
+      closeModal('numpad-modal');
+      if (typeof cancel === 'function') cancel();
+    }
+
+    function npConfirm() {
+      if (!npState) return;
+      const err = npState.validate ? npState.validate(npState.buffer) : '';
+      if (err) { showToast(err, 'warn'); return; }
+      const cb = npState.onConfirm;
+      const val = npState.buffer;
+      npState = null;
+      closeModal('numpad-modal');
+      if (typeof cb === 'function') cb(val);
+    }
+
+    // 表單裡的數字欄位（加了 data-numpad）：觸控裝置點下去跳出 POS 數字鍵盤，不跳 iPad 打字鍵盤
+    function setupNumpadInputs() {
+      if (!isTouchDevice()) return;
+      document.querySelectorAll('input[data-numpad]').forEach(el => {
+        el.setAttribute('inputmode', 'none');
+        el.setAttribute('data-numpad-touch', '1');
+      });
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest?.('input[data-numpad]');
+        if (!el || el.readOnly || el.disabled) return;
+        e.preventDefault();
+        el.blur();
+        const labelText = el.dataset.numpad || el.closest('label')?.textContent?.trim() ||
+          (el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent?.trim() : '') || '輸入數字';
+        const min = el.min !== '' ? Number(el.min) : null;
+        const max = el.max !== '' ? Number(el.max) : null;
+        openNumpad({
+          title: labelText,
+          value: el.value,
+          validate: (v) => {
+            if (v === '') return '';
+            const n = Number(v);
+            if (min !== null && n < min) return `最小是 ${min}`;
+            if (max !== null && n > max) return `最大是 ${max}`;
+            return '';
+          },
+          onConfirm: (v) => {
+            el.value = v === '' ? (min !== null ? String(min) : '0') : String(Number(v));
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      }, true);
+    }
+
+    function openPriceModal(title, desc, defaultVal, callback, inputLabel = '本次結帳單價（NT$）') {
+      const isMoney = /NT\$|單價|價/.test(inputLabel);
+      openNumpad({
+        title,
+        desc,
+        label: inputLabel,
+        prefix: isMoney ? 'NT$' : '',
+        suffix: isMoney ? '' : '件',
+        value: defaultVal === '' ? '' : String(defaultVal),
+        onConfirm: (v) => {
+          if (typeof callback === 'function') callback(Math.round(Number(v) || 0));
+        }
+      });
+    }
+
+
 
     function openConfirmModal(title, msg, onConfirm, okLabel = '確定', okBtnClass = 'bg-red-500 hover:bg-red-600') {
       document.getElementById('confirm-modal-title').textContent = title;
@@ -5516,10 +6221,10 @@
     }
 
     function payMethodLabel(method) {
-      if (method === 'cash') return '💵 現金';
-      if (method === 'line_pay') return '💚 LINE Pay';
-      if (method === 'transfer') return '🏦 轉帳';
-      return method || '其他';
+      if (method === 'cash') return '現金';
+      if (method === 'line_pay') return 'LINE Pay';
+      if (method === 'transfer') return '轉帳';
+      return method || '';
     }
 
     function formatNum(num) {
@@ -5537,6 +6242,11 @@
     function getLocalDateStr(d = new Date()) {
       const pad = n => String(n).padStart(2, '0');
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    // SVG 圖示（圖示庫在 <body> 最上面）
+    function icon(name, cls = '') {
+      return `<svg class="ico ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
     }
 
     function escapeHtml(str) {
@@ -5680,6 +6390,16 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.12', items: [
+        '結帳頁重新設計：購物車每一行變大，＋／－ 更好按；改過價的商品會變黃色並顯示原價；剛掃進來的那一行會亮一下。',
+        '折扣改成按「加折扣」跳出數字鍵盤，可以切換「折抵金額」或「打幾折」。',
+        '收現金有快捷按鈕（剛好、往上湊整的金額），按一下就算好找零；應收金額和結帳按鈕都放大了。',
+        '結帳左邊多了一排快速分類：常用、最近賣出、主要商品類型，不打字也能找。',
+        '只填數字的地方（改價、折扣、進貨、盤點、售價、促銷設定）都改成跳出 POS 自己的大數字鍵盤，iPad 不會再跳出打字鍵盤。',
+        '全系統的小圖示換成統一風格的線條圖示。',
+        '上方分頁放大並加上圖示；手機直拿時分頁會移到畫面最下面。「變更密碼」「登出」改到點右上角名字打開。',
+        '促銷、報表、列印中心重新設計：報表多了每小時營業額、賣最好的 5 樣、跟上週同一天比較；列印中心分成「收據樣式／收據印表機／條碼標籤」三頁。'
+      ] },
       { v: '1.11', items: [
         '商品庫重新設計：左邊是篩選面板（快速篩選＋分類），分類分成「類型」「品牌」「活動・預購」，可以複選，也能打字找分類。',
         '搜尋可以打好幾個字用空格分開（例如「pion 和紙」），找到的字會標黃色。',
@@ -5717,7 +6437,7 @@
       else list = APP_CHANGELOG.filter(c => versionNum(c.v) > versionNum(seen) && versionNum(c.v) <= versionNum(APP_VERSION));
       safeSetLocal('ll_seen_version', APP_VERSION);
       if (!list.length) return false;
-      document.getElementById('whats-new-title').textContent = all ? '📋 各版本更新內容' : `🎉 已更新到 v${APP_VERSION}`;
+      document.getElementById('whats-new-title').textContent = all ? '各版本更新內容' : `已更新到 v${APP_VERSION}`;
       document.getElementById('whats-new-body').innerHTML = list.map(c => `
         <div>
           <div class="font-bold text-ink mb-1">v${escapeHtml(c.v)}</div>

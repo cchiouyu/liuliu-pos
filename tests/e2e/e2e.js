@@ -114,6 +114,13 @@ async function exactCash(page) {
   await page.keyboard.press('Enter');
 }
 
+async function numpad(page, value) {
+  await page.waitForSelector('#numpad-modal:not(.hidden)');
+  await page.click('#numpad-modal button:has-text("清除")');
+  await page.keyboard.type(String(value));
+  await page.keyboard.press('Enter');
+}
+
 async function scan(page, code) {
   await page.fill('#pos-scan-input', code);
   await page.press('#pos-scan-input', 'Enter');
@@ -243,14 +250,12 @@ async function scan(page, code) {
     await page.locator('#prod-table-body [data-product-group]', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     await page.click('button:has-text("＋ 進貨")');
-    await page.fill('#price-modal-input', '5');
-    await page.click('#price-modal button:has-text("確認")');
+    await numpad(page, '5');
     await page.waitForTimeout(800);
     check(sql("select inventory from products where barcode='107523'") === '55', '進貨 +5 → 55');
     check(sql("select count(*) from inventory_movements where reason='restock'") === '1', '進貨留下異動紀錄');
-    await page.click('button:has-text("📋 盤點")');
-    await page.fill('#price-modal-input', '52');
-    await page.click('#price-modal button:has-text("確認")');
+    await page.click('button:has-text("盤點（輸入實際數量）")');
+    await numpad(page, '52');
     await page.waitForTimeout(800);
     check(sql("select inventory from products where barcode='107523'") === '52', '盤點實際 52 → 52');
     await page.click('#product-modal button:has-text("取消")');
@@ -271,8 +276,7 @@ async function scan(page, code) {
     await page.locator('#prod-table-body [data-product-group]', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     await page.click('button:has-text("＋ 進貨")');
-    await page.fill('#price-modal-input', '3');
-    await page.click('#price-modal button:has-text("確認")');
+    await numpad(page, '3');
     await page.waitForTimeout(800);
     check(sql("select adjustment||'/'||reason||'/'||status from easystore_outbox order by id desc limit 1") === '3/restock/pending', '官網商品進貨 +3 → 排入待送網店');
     check(Number(sql("select inventory from products where barcode='107521'")) === pencilBefore + 3, '官網商品仍可在 POS 進貨');
@@ -284,6 +288,8 @@ async function scan(page, code) {
     const pendingBefore = Number(sql("select count(*) from print_jobs where status='pending'"));
     await page.click('.nav-tab[data-tab="print"]');
     await page.waitForTimeout(500);
+    await page.click('[data-print-tab="bridge"]');
+    await page.waitForTimeout(300);
     await page.click('#bridge-toggle-btn');
     await page.waitForTimeout(12000); // 跑 3 輪輪詢以上
     const printed = await page.evaluate(() => window.__printCount);
@@ -308,6 +314,7 @@ async function scan(page, code) {
     check(sql("select amount||'/'||refund_method from refunds") === '320/transfer', '退款紀錄寫入（320、轉帳）');
 
     // ---------- 10. 登出 ----------
+    await page.click('#staff-badge');
     await page.click('#pin-lock-btn');
     await page.click('#confirm-modal-ok');
     await page.waitForTimeout(800);
@@ -420,7 +427,7 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     await page.evaluate(() => switchTab('print'));
     await page.waitForTimeout(800);
-    check((await page.locator('#rt-select').textContent()).includes('平常（使用中）'), '列印中心顯示樣式「平常（使用中）」');
+    check((await page.locator('#rt-chips .tpl-chip.is-live').textContent()).includes('平常'), '列印中心顯示樣式「平常」是使用中（綠框）');
     check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '表單帶入使用中樣式的內容');
     await page.fill('#rt-name', '市集擺攤');
     await page.fill('#rt-f-address', '審計新村 B12 攤位');
@@ -436,7 +443,7 @@ async function scan(page, code) {
     await page.click('#rt-activate-btn');
     await page.waitForTimeout(1000);
     check(sql("select name from receipt_templates where is_active") === '市集擺攤', '設為使用中 → 資料庫切換成「市集擺攤」');
-    check((await page.locator('#rt-select').textContent()).includes('市集擺攤（使用中）'), '選單標示新的使用中樣式');
+    check((await page.locator('#rt-chips .tpl-chip.is-live').textContent()).includes('市集擺攤'), '樣式卡片標示新的使用中樣式');
     await page.evaluate(() => switchTab('pos'));
     await scan(page, '107522');
     await exactCash(page);
@@ -447,9 +454,9 @@ async function scan(page, code) {
     await page.waitForTimeout(800);
     check(!(await visible(page, '#rt-delete-btn')), '使用中的樣式沒有刪除按鈕');
     const oldId = sql("select id from receipt_templates where name='平常'");
-    await page.selectOption('#rt-select', oldId);
+    await page.click(`#rt-chips [data-rt-id="${oldId}"]`);
     await page.waitForTimeout(300);
-    check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '切換選單 → 載入「平常」的內容來編輯');
+    check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '點「平常」卡片 → 載入「平常」的內容來編輯');
     await page.fill('#rt-f-thanks', '下次見');
     await page.click('#rt-save-btn');
     await page.waitForTimeout(800);
@@ -548,6 +555,132 @@ async function scan(page, code) {
     await page.waitForTimeout(300);
     check((await grp.locator('[data-variant-row]').count()) === 1 && (await grp.textContent()).includes('符合 1 / 2 款'), '搜尋條碼 → 只列出符合的款式並標示「符合 1 / 2 款」');
     await context.close();
+
+    // ---------- 19. v1.12：結帳購物車、數字鍵盤、圖示、分頁、報表、列印中心 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP);
+    await page.waitForTimeout(800);
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForTimeout(1500);
+    if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
+    const noEmoji = await page.evaluate(() => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(document.body.innerText.replace(/[✿◆]/g, '')));
+    check(noEmoji, '畫面上沒有 emoji（已換成線條圖示）');
+    check((await page.locator('.nav-tab.is-active').getAttribute('data-tab')) === 'pos' && (await page.locator('.nav-tab svg').count()) === 5, '上方 5 個分頁都有圖示，結帳分頁是選中的');
+    const tabH = await page.locator('.nav-tab[data-tab="reports"]').evaluate(el => el.getBoundingClientRect().height);
+    check(tabH >= 44, `分頁按鈕夠高好按（${Math.round(tabH)}px）`);
+    await scan(page, '107521');
+    await scan(page, '107521');
+    await scan(page, '107522');
+    await page.waitForTimeout(300);
+    check((await page.locator('#cart-items .cart-row').count()) === 2 && (await page.locator('#cart-items .cart-row').first().locator('.ll-step span').textContent()) === '2', '同一商品掃兩次 → 一行數量 2');
+    const totalOf = async () => Number((await page.locator('#cart-total').textContent()).replace(/[^\d]/g, ''));
+    const base = await totalOf();
+    check((await page.locator('#checkout-btn-amount').textContent()).includes(String(base)), '結帳按鈕上直接寫應收金額');
+    await page.click('#disc-btn');
+    await numpad(page, '20');
+    await page.waitForTimeout(200);
+    check((await totalOf()) === base - 20 && (await page.locator('#disc-btn').textContent()).includes('20'), '加折扣 → 數字鍵盤輸入 20 → 應收少 20');
+    await page.click('#disc-btn');
+    await page.click('#np-modes button:has-text("打幾折")');
+    await page.click('#np-presets button:has-text("9折")');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    check((await totalOf()) === Math.round(base * 0.9) && (await page.locator('#disc-btn').textContent()).includes('9折'), '切到「打幾折」選 9 折 → 應收打 9 折');
+    await page.click('#disc-clear-btn');
+    await page.waitForTimeout(200);
+    check((await totalOf()) === base, '取消手動折扣 → 回到原價');
+    await page.locator('#cart-items .cart-row').first().locator('.cart-unit').click();
+    await numpad(page, '50');
+    await page.waitForTimeout(200);
+    check((await page.locator('#cart-items .cart-row').first().locator('.cart-unit').getAttribute('class')).includes('changed'), '改價後那一行變黃色並顯示原價');
+    const t2 = await totalOf();
+    const quick = page.locator('#quick-cash-row button').nth(1);
+    const quickVal = Number((await quick.textContent()).replace(/[^\d]/g, ''));
+    await quick.click();
+    await page.waitForTimeout(200);
+    check(quickVal > t2 && (await page.inputValue('#cash-received')) === String(quickVal) && (await page.locator('#cash-change').textContent()).includes(String(quickVal - t2)), `快捷金額 $${quickVal} → 找零 ${quickVal - t2}`);
+    await page.fill('#pos-scan-input', '鉛筆');
+    await page.waitForTimeout(300);
+    check((await page.locator('#pos-results .pos-card-qty').first().textContent()) === '2', '商品格顯示購物車已有 2 件');
+    await page.fill('#pos-scan-input', '');
+    await page.click('#auto-print-label');
+    check(!(await page.isChecked('#auto-print-receipt')), '「印收據」開關可以關掉');
+    await page.click('#auto-print-label');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check((await toast(page)).includes('結帳完成'), 'v1.12 結帳頁可以正常結帳');
+    check(sql("select total from orders order by created_at desc limit 1") === String(t2), '訂單金額 = 改價後的應收 ' + t2);
+    await page.click('[data-pos-chip="recent"]');
+    await page.waitForTimeout(300);
+    check((await page.locator('#pos-results [data-pos-card]').count()) === 2, '快速分類「最近賣出」列出剛賣掉的 2 樣');
+    await page.click('[data-pos-chip="pinned"]');
+    // 報表
+    await page.click('.nav-tab[data-tab="reports"]');
+    await page.waitForTimeout(1500);
+    check((await page.locator('#report-date-label').textContent()).includes('今天'), '報表日期顯示「今天」');
+    check((await page.locator('#report-top').textContent()).includes('鉛筆'), '「賣最好的 5 樣」列出鉛筆');
+    check((await page.locator('#report-hours i.top').count()) === 1, '每小時營業額標出最忙的時段');
+    await page.click('#report-pay-chips button:has-text("轉帳")');
+    await page.waitForTimeout(200);
+    const transferRows = await page.locator('#report-orders-list [onclick^="reprintOrder"]').count();
+    check(transferRows === Number(sql("select count(*) from orders where payment_method='transfer' and status <> 'voided' and created_at::date = now()::date")), '訂單可以只看「轉帳」');
+    await page.click('button[onclick="shiftReportDate(-1)"]');
+    await page.waitForTimeout(800);
+    check((await page.locator('#report-date-label').textContent()).includes('昨天'), '按「‹」換到前一天');
+    // 促銷
+    await page.click('.nav-tab[data-tab="promos"]');
+    await page.waitForTimeout(500);
+    await page.click('.promo-tile:has-text("買幾送幾")');
+    await page.waitForTimeout(300);
+    check((await page.inputValue('#promo-type')) === 'buy_n_get_m' && await visible(page, '#promo-fields-buy_n_get_m'), '點「買幾送幾」→ 開啟對應的新增表單');
+    await page.click('#promo-modal button[title="關閉"]');
+    // 列印中心
+    await page.click('.nav-tab[data-tab="print"]');
+    await page.waitForTimeout(500);
+    check(await visible(page, '#print-panel-receipt') && !(await visible(page, '#print-panel-labels')), '列印中心預設顯示「收據樣式」');
+    await page.click('[data-print-tab="labels"]');
+    await page.fill('#label-search', '鉛筆');
+    await page.click('#label-search-results button:has-text("加入")');
+    await page.waitForTimeout(200);
+    check((await page.locator('#ps-label-sub').textContent()).includes('待印 1 張'), '條碼標籤卡片顯示待印張數');
+    // 使用者選單
+    await page.click('#staff-badge');
+    check(await visible(page, '#pin-config-btn') && await visible(page, '#pin-lock-btn'), '點右上角名字 → 打開「變更密碼／登出」');
+    await context.close();
+
+    // 觸控裝置（iPad）：數字欄位不跳打字鍵盤，改跳 POS 數字鍵盤
+    {
+      const tctx = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+      await setupRoutes(tctx);
+      const tp = await tctx.newPage();
+      tp.on('pageerror', e => results.push({ ok: false, label: 'page error (touch): ' + e.message }));
+      await tp.goto(APP);
+      await tp.waitForTimeout(800);
+      await login(tp, 'staff@test', 'correct-pass');
+      await tp.waitForTimeout(1500);
+      if (await visible(tp, '#whats-new-modal')) await tp.click('#whats-new-ok');
+      await tp.evaluate(() => { switchTab('promos'); openPromoModal(null, 'spend_off'); });
+      await tp.waitForTimeout(300);
+      check((await tp.getAttribute('#promo-threshold', 'inputmode')) === 'none', '觸控裝置：數字欄位設定成不跳出打字鍵盤');
+      await tp.tap('#promo-threshold');
+      await tp.waitForTimeout(300);
+      check(await visible(tp, '#numpad-modal'), '觸控裝置：點數字欄位 → 跳出 POS 數字鍵盤');
+      await tp.click('#numpad-modal button:has-text("清除")');
+      for (const k of ['8', '0', '0']) await tp.click(`#numpad-modal .np-key:text-is("${k}")`);
+      await tp.click('#np-ok');
+      check((await tp.inputValue('#promo-threshold')) === '800', '數字鍵盤輸入 800 → 填回欄位');
+      const navBottom = await tp.evaluate(() => getComputedStyle(document.getElementById('main-nav')).position);
+      check(navBottom === 'static' || navBottom === 'relative', '平板直拿（820 寬）：分頁仍在上方');
+      await tctx.close();
+      const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await setupRoutes(mctx);
+      const mp = await mctx.newPage();
+      await mp.goto(APP + '?demo=1');
+      await mp.waitForTimeout(1500);
+      const pos = await mp.evaluate(() => { const r = document.getElementById('main-nav').getBoundingClientRect(); return { fixed: getComputedStyle(document.getElementById('main-nav')).position, bottom: Math.round(r.bottom), h: innerHeight }; });
+      check(pos.fixed === 'fixed' && Math.abs(pos.bottom - pos.h) <= 2, '手機直拿：分頁在畫面最下方');
+      await mctx.close();
+    }
   } finally {
     await browser.close();
   }
