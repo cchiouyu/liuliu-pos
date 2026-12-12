@@ -211,7 +211,7 @@
     @keyframes connPulse { 50% { opacity: .35; } }
     .conn-dot span { position: absolute; top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #3aa86b; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
     .conn-dot span:empty { display: none; }
-    #auto-print-default-switch.on { background: #10b981; }
+    #auto-print-default-switch.on, #checkout-sound-switch.on { background: #10b981; }
     .set-card { background: #fff; border: 1px solid #e8dfd5; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
     .set-card h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #8a7d70; }
     .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -420,7 +420,7 @@
           </div>
         </div>
 
-        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2 pl-2 -ml-2"></div>
+        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2.5 pl-2.5 pr-1"></div>
       </div>
 
       <!-- 右側：購物車與結帳 -->
@@ -515,8 +515,8 @@
               <input id="auto-print-receipt" type="checkbox" checked class="sr-only" style="position:absolute;opacity:0;width:1px;height:1px" onchange="updateAutoPrintToggle()" />
               <svg class="ico"><use href="#i-printer"/></svg>印收據<span id="auto-print-switch" class="ll-switch on" style="transform:scale(.8)"></span>
             </label>
-            <button type="button" id="checkout-btn" onclick="submitOrder()">
-              <svg class="ico ico-lg"><use href="#i-check"/></svg><span id="checkout-btn-text">確認結帳</span><span id="checkout-btn-amount" class="text-sm font-bold opacity-90"></span>
+            <button type="button" id="checkout-btn" onclick="requestCheckout()">
+              <svg class="ico ico-lg"><use href="#i-check"/></svg><span id="checkout-btn-text">結帳</span><span id="checkout-btn-amount" class="text-sm font-bold opacity-90"></span>
             </button>
           </div>
         </div>
@@ -734,6 +734,10 @@
             <div class="set-row">
               <div class="min-w-0"><b>結帳後自動印收據（預設）</b><p>這台裝置打開 POS 時，「印收據」預設要不要打開。結帳時仍可以在購物車下方臨時切換。</p></div>
               <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>結帳完成提示音</b><p>結帳成功時發出「叮咚」一聲。iPad 開著靜音模式時會聽不到。</p></div>
+              <button type="button" id="checkout-sound-btn" onclick="toggleCheckoutSound()" role="switch" aria-label="結帳完成提示音" class="shrink-0 p-1"><span id="checkout-sound-switch" class="ll-switch on"></span></button>
             </div>
           </div>
 
@@ -1121,13 +1125,34 @@
     </div>
   </div>
 
+  <!-- 6.4 結帳前再次核對（v1.14） -->
+  <div id="checkout-confirm-modal" class="fixed inset-0 z-40 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[24px] p-5 w-full max-w-[400px] flex flex-col gap-3.5 shadow-xl">
+      <h3 class="font-extrabold text-lg text-center">確認結帳？</h3>
+      <div class="rounded-2xl bg-cream border border-line px-4 py-3 flex flex-col gap-2 text-[15px]">
+        <div class="flex justify-between"><span class="text-muted">商品</span><b id="cc-qty"></b></div>
+        <div id="cc-discount-row" class="flex justify-between"><span class="text-muted">折扣</span><b id="cc-discount" class="text-terracotta"></b></div>
+        <div class="flex justify-between"><span class="text-muted">付款方式</span><b id="cc-method"></b></div>
+        <div class="flex justify-between items-baseline border-t border-dashed border-line pt-2"><span class="font-bold">應收</span><b id="cc-total" class="text-[28px] font-black text-terracotta leading-none"></b></div>
+        <div id="cc-cash-rows" class="flex flex-col gap-2">
+          <div class="flex justify-between"><span class="text-muted">收現</span><b id="cc-received"></b></div>
+          <div class="flex justify-between items-baseline"><span class="font-bold">找零</span><b id="cc-change" class="text-[24px] font-black text-sage leading-none"></b></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-[1fr_1.5fr] gap-2.5">
+        <button type="button" onclick="closeModal('checkout-confirm-modal')" class="ll-btn justify-center" style="height:54px">返回修改</button>
+        <button type="button" id="cc-ok" onclick="confirmCheckout()" class="h-[54px] rounded-2xl bg-terracotta text-white text-lg font-extrabold inline-flex items-center justify-center gap-2 hover:bg-terracotta-dark"><svg class="ico ico-lg"><use href="#i-check"/></svg>確認結帳</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 6.5 結帳結果無法確認 Modal（網路中斷時） -->
   <div id="tx-confirm-modal" class="fixed inset-0 z-40 bg-black/60 hidden items-center justify-center p-4">
     <div class="bg-white border-4 border-amber-400 rounded-3xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
       <h3 class="font-extrabold text-base text-amber-800 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-alert"/></svg>無法確認這筆是否已結帳成功</h3>
       <p id="tx-confirm-desc" class="text-sm text-ink leading-relaxed"></p>
       <div class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed font-semibold">
-        請不要清空購物車重新刷一次。系統已替這筆交易編上序號，按「重新確認」或再按一次「確認結帳」都不會重複開單、重複扣庫存。
+        請不要清空購物車重新刷一次。系統已替這筆交易編上序號，按「重新確認」或再按一次「結帳」都不會重複開單、重複扣庫存。
       </div>
       <div id="tx-confirm-status" class="text-xs text-muted min-h-[16px]"></div>
       <div class="flex justify-end gap-2">
@@ -1836,6 +1861,7 @@
       document.getElementById('set-version').textContent = `POS v${APP_VERSION}`;
       document.getElementById('set-device-desc').textContent = `${deviceKind()}・${bridgeEnabled ? '這台正在當收據列印橋接' : '沒有開啟收據列印橋接'}`;
       updateAutoPrintDefaultSwitch();
+      updateCheckoutSoundSwitch();
       document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
       const info = await fetchSyncInfo();
       const d = describeSyncInfo(info);
@@ -2278,8 +2304,15 @@
           return;
         }
 
+        // 結帳核對視窗：Enter＝確認、Esc＝返回
+        if (!document.getElementById('checkout-confirm-modal').classList.contains('hidden')) {
+          if (e.key === 'Enter') { e.preventDefault(); confirmCheckout(); }
+          else if (e.key === 'Escape') { e.preventDefault(); closeModal('checkout-confirm-modal'); }
+          return;
+        }
+
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal', 'report-cal-modal']
+        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal', 'report-cal-modal', 'checkout-confirm-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -2964,7 +2997,7 @@
 
     function holdCurrentOrder(silent = false) {
       if (uncertainTx) {
-        if (!silent) showToast('上一筆結帳結果尚未確認，請先按「確認結帳」或「重新確認」', 'warn', 4000);
+        if (!silent) showToast('上一筆結帳結果尚未確認，請先按「結帳」或「重新確認」', 'warn', 4000);
         if (!silent) openUncertainTxModal();
         return null;
       }
@@ -3878,6 +3911,92 @@
       }
     }
 
+    // ---------- 結帳前核對視窗與完成提示音（v1.14） ----------
+    let chimeCtx = null;
+    function unlockChime() {
+      try {
+        if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (chimeCtx.state === 'suspended') chimeCtx.resume();
+      } catch (e) { chimeCtx = null; }
+    }
+
+    function checkoutSoundOn() { return safeGetLocal('ll_checkout_sound', '1') !== '0'; }
+
+    // 「叮咚」兩聲上揚的提示音（不需要音檔）
+    function playCheckoutChime(force = false) {
+      if (!force && !checkoutSoundOn()) return;
+      unlockChime();
+      if (!chimeCtx) return;
+      const t0 = chimeCtx.currentTime + 0.02;
+      [[1046.5, 0], [1568, 0.13]].forEach(([freq, delay]) => {
+        const osc = chimeCtx.createOscillator();
+        const gain = chimeCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + delay);
+        gain.gain.exponentialRampToValueAtTime(0.35, t0 + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
+        osc.connect(gain).connect(chimeCtx.destination);
+        osc.start(t0 + delay);
+        osc.stop(t0 + delay + 0.6);
+      });
+    }
+
+    function toggleCheckoutSound() {
+      const on = !checkoutSoundOn();
+      safeSetLocal('ll_checkout_sound', on ? '1' : '0');
+      updateCheckoutSoundSwitch();
+      if (on) playCheckoutChime(true);
+      showToast(on ? '結帳完成會發出提示音' : '已關閉結帳提示音');
+    }
+
+    function updateCheckoutSoundSwitch() {
+      const on = checkoutSoundOn();
+      document.getElementById('checkout-sound-switch')?.classList.toggle('on', on);
+      document.getElementById('checkout-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function requestCheckout() {
+      unlockChime(); // iPad 需要在按下按鈕時先啟用聲音
+      if (checkoutInFlight) return;
+      if (cart.length === 0) { showToast('購物車是空的', 'warn'); return; }
+      if (!isDemoMode && (!sb || !dbReady)) {
+        showToast('尚未連線資料庫，暫停結帳', 'error', 4000);
+        showConnectionError('目前無法確認資料庫連線。');
+        return;
+      }
+      const { discount, total } = getCartTotals();
+      const rawCash = (document.getElementById('cash-received').value || '').trim();
+      let received = total;
+      if (payMethod === 'cash') {
+        if (!rawCash) {
+          showToast('請輸入收現金額（剛好收足可按「剛好」）', 'warn', 3500);
+          openCashNumpad();
+          return;
+        }
+        received = Number(rawCash) || 0;
+        if (received < total) { showToast('收現金額不足', 'error'); return; }
+      }
+      const qty = cart.reduce((s, x) => s + x.qty, 0);
+      document.getElementById('cc-qty').textContent = `${cart.length} 樣・共 ${qty} 件`;
+      document.getElementById('cc-discount-row').classList.toggle('hidden', !(discount > 0));
+      document.getElementById('cc-discount').textContent = `−NT$ ${formatNum(discount)}`;
+      document.getElementById('cc-method').textContent = payMethodLabel(payMethod);
+      document.getElementById('cc-total').textContent = `NT$ ${formatNum(total)}`;
+      const isCash = payMethod === 'cash';
+      document.getElementById('cc-cash-rows').classList.toggle('hidden', !isCash);
+      document.getElementById('cc-received').textContent = `NT$ ${formatNum(received)}`;
+      document.getElementById('cc-change').textContent = `NT$ ${formatNum(received - total)}`;
+      openModal('checkout-confirm-modal');
+    }
+
+    function confirmCheckout() {
+      if (document.getElementById('checkout-confirm-modal').classList.contains('hidden')) return;
+      unlockChime();
+      closeModal('checkout-confirm-modal');
+      submitOrder();
+    }
+
     async function submitOrder() {
       if (checkoutInFlight) return;
       if (cart.length === 0) { showToast('購物車是空的', 'warn'); return; }
@@ -4003,6 +4122,7 @@
           clearCart();
           renderPosSearchResults();
           renderProductsTable();
+          playCheckoutChime();
           showToast(`結帳完成（展示模式，未寫入資料庫）！單號 ${finalOrderNumber}`);
           document.getElementById('pos-scan-input').focus();
           return;
@@ -4054,7 +4174,7 @@
       } finally {
         checkoutInFlight = false;
         btn.disabled = false;
-        document.getElementById('checkout-btn-text').textContent = '確認結帳';
+        document.getElementById('checkout-btn-text').textContent = '結帳';
       }
     }
 
@@ -4063,6 +4183,7 @@
       const committedNumber = rpcResult?.order_number || receiptPayload.order_number;
       const committedTotal = Number(rpcResult?.total);
       uncertainTx = null;
+      playCheckoutChime();
 
       if (rpcResult?.duplicate && !Number.isNaN(committedTotal) && committedTotal !== Number(expectedTotal)) {
         // 同一序號先前已成立，但金額與目前購物車不同（購物車在網路中斷後被修改過）
@@ -4140,7 +4261,7 @@
         uncertainTx = null;
         persistActiveCart();
         closeModal('tx-confirm-modal');
-        showToast('已確認上一筆「沒有」成立，購物車保留中，可再按一次「確認結帳」', 'warn', 5000);
+        showToast('已確認上一筆「沒有」成立，購物車保留中，可再按一次「結帳」', 'warn', 5000);
       } finally {
         btn.disabled = false;
       }
@@ -6809,6 +6930,9 @@
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
       { v: '1.14', items: [
+        '結帳按鈕改成「結帳」，按下去會先跳出核對視窗：幾樣幾件、付款方式、應收、收現與找零，確認無誤再按「確認結帳」。（接條碼槍鍵盤時，Enter＝確認、Esc＝返回）',
+        '結帳成功時會「叮咚」一聲。不想要的話可以到「設定」關掉。',
+        '修正：結帳頁最左邊那一排商品右上角的數量標記被切掉一角。',
         '上方分頁的「列印中心」改成「設定」：多了「一般設定」，可以切換點選加入購物車、變更密碼、登出、與官網同步、重新載入商品；收據樣式、收據印表機、條碼標籤也都在這裡。',
         '右上角只留登入者和一顆連線燈號（綠色＝已連線）。點燈號可以看到現在有幾台裝置在線。',
         '購物車每一樣商品前面多了編號（1、2、3…），方便跟客人對商品。',

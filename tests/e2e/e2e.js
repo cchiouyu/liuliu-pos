@@ -121,6 +121,13 @@ async function numpad(page, value) {
   await page.keyboard.press('Enter');
 }
 
+// 按「結帳」→ 跳出核對視窗時按「確認結帳」（v1.14）
+async function checkout(page) {
+  await page.click('#checkout-btn');
+  await page.waitForTimeout(150);
+  if (await page.locator('#checkout-confirm-modal').isVisible()) await page.click('#cc-ok');
+}
+
 async function scan(page, code) {
   await page.fill('#pos-scan-input', code);
   await page.press('#pos-scan-input', 'Enter');
@@ -155,14 +162,26 @@ async function scan(page, code) {
     await scan(page, '107521');
     await scan(page, '107523');
     await page.waitForTimeout(300);
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(400);
     check(await visible(page, '#cash-numpad-modal'), '現金未輸入收現 → 要求輸入（開啟數字鍵盤）');
     await page.keyboard.type('500');
     await page.keyboard.press('Enter');
+    check((await page.textContent('#checkout-btn-text')) === '結帳', '按鈕文字是「結帳」');
     await page.click('#checkout-btn');
+    await page.waitForTimeout(200);
+    check(await visible(page, '#checkout-confirm-modal'), '按「結帳」→ 先跳出「確認結帳？」核對視窗');
+    const cc = await page.evaluate(() => ['cc-qty', 'cc-method', 'cc-total', 'cc-received', 'cc-change'].map(id => document.getElementById(id).textContent).join('|'));
+    check(cc === '2 樣・共 2 件|現金|NT$ 385|NT$ 500|NT$ 115', '核對視窗顯示件數、付款方式、應收、收現、找零（' + cc + '）');
+    await page.click('#checkout-confirm-modal button:has-text("返回修改")');
+    check(!(await visible(page, '#checkout-confirm-modal')) && sql("select count(*) from orders") === '0', '按「返回修改」→ 不會結帳');
+    await page.evaluate(() => { window.__chimes = 0; const orig = playCheckoutChime; window.playCheckoutChime = (...a) => { window.__chimes++; return orig(...a); }; });
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Enter');
     await page.waitForTimeout(1500);
-    check((await toast(page)).includes('結帳完成'), '結帳成功：' + (await toast(page)));
+    check((await toast(page)).includes('結帳完成'), '在核對視窗按 Enter 確認 → 結帳成功：' + (await toast(page)));
+    check((await page.evaluate(() => window.__chimes)) === 1, '結帳成功時發出一次提示音');
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
     check(sql("select total||'/'||cash_received||'/'||change_amount from orders") === '385/500/115', '金額 385、收現 500、找零 115 正確寫入');
     check(sql("select inventory from products where barcode='107523'") === '9', '庫存 10 → 9');
@@ -174,7 +193,7 @@ async function scan(page, code) {
     await scan(page, '107522');
     await exactCash(page);
     knobs.createOrderMode = 'drop_response';
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(await visible(page, '#tx-confirm-modal'), '回應遺失 → 顯示「無法確認是否已結帳」');
     check(sql("select count(*) from orders") === '2', '（伺服器端其實已成立第 2 張）');
@@ -192,10 +211,10 @@ async function scan(page, code) {
     await scan(page, '107522');
     await exactCash(page);
     knobs.createOrderMode = 'drop_response';
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select count(*) from orders") === '3', '關掉視窗後再按結帳 → 仍只成立 1 張（共 3 張）');
     check(sql("select inventory from products where barcode='107522'") === '8', '庫存只扣 1 次（9 → 8）');
@@ -204,14 +223,14 @@ async function scan(page, code) {
     await scan(page, '107521');
     await exactCash(page);
     knobs.createOrderMode = 'drop_request';
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(await visible(page, '#tx-confirm-modal'), '請求未送達 → 顯示確認視窗');
     await page.click('#tx-confirm-btn');
     await page.waitForTimeout(1200);
     check((await toast(page)).includes('沒有'), '重新確認 → 告知「沒有成立」');
     check(sql("select count(*) from orders") === '3', '確實沒有成立');
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select count(*) from orders") === '4', '再按結帳 → 成立 1 張');
 
@@ -219,7 +238,7 @@ async function scan(page, code) {
     await scan(page, '107521');
     await exactCash(page);
     knobs.createOrderMode = 'drop_request';
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1200);
     await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
     await page.click('button[onclick="requestClearCart()"]');
@@ -232,7 +251,7 @@ async function scan(page, code) {
     check((await page.locator('#cart-count').textContent()).includes('1 件'), '重新整理後購物車保留');
     check(await visible(page, '#tx-confirm-modal') || (await toast(page)).includes('沒有'), '重新整理後自動確認上一筆');
     if (await visible(page, '#tx-confirm-modal')) await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select count(*) from orders") === '5', '重新整理後再結帳 → 只成立 1 張');
 
@@ -366,7 +385,7 @@ async function scan(page, code) {
     check(!(await visible(page, '#pin-screen')) && await visible(page, '#demo-banner'), '?demo=1 → 不需登入、顯示展示模式提示條');
     await scan(page, '100001');
     await exactCash(page);
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(800);
     check((await toast(page)).includes('展示模式'), '展示模式結帳明確標示「未寫入資料庫」');
     await context.close();
@@ -447,7 +466,7 @@ async function scan(page, code) {
     await page.evaluate(() => switchTab('pos'));
     await scan(page, '107522');
     await exactCash(page);
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select payload->'store'->>'address' from print_jobs order by created_at desc limit 1") === '審計新村 B12 攤位', '之後結帳的收據使用「市集擺攤」樣式');
     await page.evaluate(() => { switchTab('print'); setPrintSubtab('receipt'); });
@@ -607,7 +626,7 @@ async function scan(page, code) {
     await page.click('#auto-print-label');
     check(!(await page.isChecked('#auto-print-receipt')), '「印收據」開關可以關掉');
     await page.click('#auto-print-label');
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check((await toast(page)).includes('結帳完成'), 'v1.12 結帳頁可以正常結帳');
     check(sql("select total from orders order by created_at desc limit 1") === String(t2), '訂單金額 = 改價後的應收 ' + t2);
@@ -616,7 +635,7 @@ async function scan(page, code) {
     await scan(page, '107522');
     await page.click('.pay-btn[data-pay="pxpay"]');
     check((await page.locator('#non-cash-hint').textContent()).includes('全支付'), '選全支付 → 顯示確認付款提示、不用輸入收現');
-    await page.click('#checkout-btn');
+    await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select payment_method||'/'||total from orders order by created_at desc limit 1") === 'pxpay/85', '全支付結帳寫入資料庫');
     await page.click('.pay-btn[data-pay="cash"]');
@@ -640,6 +659,7 @@ async function scan(page, code) {
     check(await page.evaluate(() => document.getElementById('report-next-btn').disabled === false), '看昨天時可以按「›」');
     await page.click('#report-date-label');
     check(await visible(page, '#report-cal-modal'), '點日期 → 跳出月曆');
+    await page.waitForFunction(() => (document.querySelector('#cal-grid .cal-day.is-today small')?.textContent || '').trim() !== '', null, { timeout: 5000 }).catch(() => {});
     const calAmt = await page.locator('#cal-grid .cal-day.is-today small').textContent();
     check(calAmt.trim().length > 0, '月曆上今天有顯示營業額（' + calAmt + '）');
     await page.click('#cal-grid .cal-day.is-today');
