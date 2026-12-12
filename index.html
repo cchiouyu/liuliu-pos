@@ -165,7 +165,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.10</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.11</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -379,65 +379,71 @@
 
     <!-- TAB 2: 商品管理 (Products) -->
     <section id="tab-products" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-hidden">
+      <!-- 上方：搜尋、篩選（窄螢幕）、排序、同步、新增 -->
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <input id="prod-search" type="text" placeholder="搜尋品名、款式、本店／原廠條碼、SKU、分類..." oninput="prodPage=1; renderProductsTable()"
-          class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-line bg-white text-sm outline-none focus:border-terracotta" />
-        <select id="prod-collection-filter" onchange="selectProdCollection(this.value)"
-          class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta max-w-[180px]">
-          <option value="all">全部分類</option>
-        </select>
-        <select id="prod-filter" onchange="prodPage=1; renderProductsTable()"
-          class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta">
-          <option value="all">全部商品</option>
-          <option value="new_7d">✨ 近 7 天新品</option>
-          <option value="new_30d">✨ 近 30 天新品</option>
-          <option value="pinned">📌 已釘選</option>
-          <option value="published">上架中</option>
-          <option value="unpublished">未上架</option>
-          <option value="has_factory">有原廠條碼</option>
-          <option value="no_factory">未填原廠條碼</option>
-          <option value="zero_stock">庫存 ≤ 0</option>
-          <option value="zero_price">售價 = 0</option>
-        </select>
-        <select id="prod-sort" onchange="prodPage=1; renderProductsTable()"
+        <div class="flex-1 min-w-[220px] flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-terracotta/50 bg-white focus-within:border-terracotta transition">
+          <span class="text-sm">🔍</span>
+          <input id="prod-search" type="text" autocomplete="off" placeholder="搜尋品名、款式、品牌、分類、條碼…（空格分開＝同時符合）" oninput="onProdSearchInput()"
+            class="flex-1 min-w-0 bg-transparent text-sm outline-none" />
+          <button type="button" id="prod-search-clear" onclick="clearProdSearch()" title="清除搜尋"
+            class="hidden w-6 h-6 rounded-full bg-cream text-muted text-xs font-bold hover:bg-line">×</button>
+        </div>
+        <button type="button" id="prod-filter-toggle" onclick="toggleProdFilterDrawer(true)"
+          class="lg:hidden px-3.5 py-2 rounded-xl border border-line bg-white text-sm font-bold hover:bg-cream whitespace-nowrap">
+          篩選<span id="prod-filter-count"></span>
+        </button>
+        <select id="prod-sort" onchange="onProdSortChange()"
           class="px-3 py-2 rounded-xl border border-line bg-white text-sm font-semibold outline-none focus:border-terracotta">
           <option value="default">預設排序</option>
-          <option value="newest">✨ 最新上架優先</option>
-          <option value="oldest">最早上架優先</option>
+          <option value="newest">✨ 最新上架</option>
+          <option value="oldest">最早上架</option>
+          <option value="name">品名</option>
+          <option value="stock_asc">庫存少 → 多</option>
+          <option value="price_asc">售價低 → 高</option>
+          <option value="price_desc">售價高 → 低</option>
         </select>
         <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl border border-sage/40 bg-sage/10 text-sage text-sm font-bold hover:bg-sage/20 transition whitespace-nowrap">
           🔄 同步官網
         </button>
-        <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold shadow-sm hover:bg-terracotta-dark">
+        <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-terracotta text-white text-sm font-bold shadow-sm hover:bg-terracotta-dark whitespace-nowrap">
           ＋ 新增商品
         </button>
       </div>
 
-      <!-- 快捷分類標籤列（可左右滑動點選，支援滑鼠滾輪左右捲動） -->
-      <div id="prod-category-pills" class="flex items-center gap-1.5 overflow-x-auto scroll-smooth-touch pb-1.5 shrink-0"></div>
+      <div class="flex-1 min-h-0 flex gap-3">
+        <!-- 篩選面板：寬螢幕固定在左邊；手機／直拿平板從下方滑出 -->
+        <div id="prod-filter-backdrop" onclick="toggleProdFilterDrawer(false)" class="hidden lg:hidden fixed inset-0 z-40 bg-black/40"></div>
+        <aside id="prod-filter-panel"
+          class="hidden lg:flex fixed lg:static inset-x-0 bottom-0 z-50 lg:z-auto max-h-[82vh] lg:max-h-none lg:w-64 shrink-0 flex-col gap-3 bg-white border border-line rounded-t-3xl lg:rounded-2xl p-3.5 shadow-2xl lg:shadow-sm overflow-y-auto">
+          <div class="flex items-center justify-between lg:hidden">
+            <h3 class="font-bold text-base">篩選</h3>
+            <button type="button" onclick="toggleProdFilterDrawer(false)" class="w-8 h-8 rounded-full bg-cream text-muted font-bold">×</button>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold text-muted mb-1.5">快速篩選</h4>
+            <div id="prod-quick-filters" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="flex flex-col min-h-0">
+            <h4 class="text-xs font-bold text-muted mb-1.5">分類 <span class="font-normal">（可複選）</span></h4>
+            <div id="prod-cat-tabs" class="flex bg-cream rounded-xl p-0.5 mb-2"></div>
+            <input id="prod-cat-search" type="text" autocomplete="off" placeholder="找分類，例如：印章、Pion" oninput="renderProdCategoryList()"
+              class="w-full px-3 py-1.5 mb-1.5 rounded-lg border border-line bg-white text-sm outline-none focus:border-terracotta" />
+            <div id="prod-cat-list" class="flex flex-col gap-0.5 lg:max-h-[46vh] overflow-y-auto"></div>
+          </div>
+          <button type="button" id="prod-drawer-apply" onclick="toggleProdFilterDrawer(false)"
+            class="lg:hidden sticky bottom-0 py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold shadow-md">看商品</button>
+        </aside>
 
-      <div class="flex-1 min-h-0 bg-white border border-line rounded-2xl shadow-sm overflow-auto scroll-smooth-touch">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead class="bg-cream sticky top-0 z-10 text-xs text-muted border-b border-line">
-            <tr>
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">本店條碼</th>
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">原廠條碼</th>
-              <th class="py-2.5 px-3 font-bold">品名 / 款式 / SKU</th>
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">售價</th>
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">庫存</th>
-              <th class="py-2.5 px-3 font-bold whitespace-nowrap">狀態（點擊切換）</th>
-              <th class="py-2.5 px-3 font-bold w-60">操作</th>
-            </tr>
-          </thead>
-          <tbody id="prod-table-body" class="divide-y divide-line/70"></tbody>
-        </table>
-      </div>
-
-      <div class="flex justify-between items-center text-xs text-muted px-1 shrink-0">
-        <span id="prod-page-info"></span>
-        <div class="flex gap-2">
-          <button type="button" onclick="changeProdPage(-1)" class="px-3 py-1.5 rounded-lg border border-line bg-white font-semibold hover:bg-cream">上一頁</button>
-          <button type="button" onclick="changeProdPage(1)" class="px-3 py-1.5 rounded-lg border border-line bg-white font-semibold hover:bg-cream">下一頁</button>
+        <div class="flex-1 min-w-0 min-h-0 flex flex-col gap-2">
+          <div id="prod-active-filters" class="flex flex-wrap items-center gap-1.5 shrink-0 min-h-[28px]"></div>
+          <div id="prod-table-body" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch flex flex-col gap-2 pb-1"></div>
+          <div class="flex justify-between items-center text-xs text-muted px-1 shrink-0">
+            <span id="prod-page-info"></span>
+            <div class="flex gap-2">
+              <button type="button" onclick="changeProdPage(-1)" class="px-3 py-1.5 rounded-lg border border-line bg-white font-semibold hover:bg-cream">上一頁</button>
+              <button type="button" onclick="changeProdPage(1)" class="px-3 py-1.5 rounded-lg border border-line bg-white font-semibold hover:bg-cream">下一頁</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -3424,230 +3430,467 @@
     // =========================================================================
     // TAB 2: 商品管理、分類篩選、一鍵上架切換、釘選與自動編碼 (107521 接續)
     // =========================================================================
+    // 商品的所有分類：官網商品用同步下來的 collections 陣列；POS 自建商品用「分類」欄位（可在 POS 編輯）
     function parseProductCollections(p) {
-      if (!p || !p.collection) return [];
+      if (!p) return [];
+      if (p.easystore_variant_id != null && Array.isArray(p.collections) && p.collections.length) {
+        return p.collections.map(c => String(c || '').trim()).filter(Boolean);
+      }
+      if (!p.collection) return [];
       return String(p.collection)
-        .split(/[,，、]/)
+        .split(/[,，]/)
         .map(s => s.trim())
         .filter(Boolean);
     }
 
+    // 分類名稱顯示用：官網的花體英文字轉成一般字、去掉 :candy: 這類代碼
+    function collectionLabel(name) {
+      return String(name || '').normalize('NFKC').replace(/:[a-z0-9_+-]+:/gi, '').replace(/\s+/g, ' ').trim() || String(name || '');
+    }
+
+    // 分類分組：類型（◆ 開頭）、活動・預購、其他都算品牌
+    const PROD_CAT_GROUPS = [
+      { id: 'type', label: '類型' },
+      { id: 'brand', label: '品牌' },
+      { id: 'event', label: '活動・預購' }
+    ];
+    function collectionGroup(name) {
+      const raw = String(name || '');
+      const label = collectionLabel(raw);
+      if (/預購|新品|推薦|聖誕|christmas|年節|限定|特價|優惠|活動|週年|福袋|ɴᴇᴡ|\bnew\b/i.test(raw + ' ' + label)) return 'event';
+      if (/^[◆◇■□●○★☆]/.test(label) || /活頁本|內頁紙/.test(label)) return 'type';
+      return 'brand';
+    }
+
+    // 快速篩選：同一組只能選一個（例如「有庫存」和「缺貨」不會同時成立）
+    const PROD_QUICK_FILTERS = [
+      { id: 'published', label: '上架中', group: 'pub', test: p => p.published && p.enabled },
+      { id: 'unpublished', label: '未上架', group: 'pub', test: p => !(p.published && p.enabled) },
+      { id: 'in_stock', label: '有庫存', group: 'stock', test: p => Number(p.inventory) > 0 },
+      { id: 'out_stock', label: '缺貨', group: 'stock', test: p => Number(p.inventory) <= 0 },
+      { id: 'low_stock', label: '庫存少（≤2）', group: 'stock', test: p => Number(p.inventory) > 0 && Number(p.inventory) <= 2 },
+      { id: 'new_7d', label: '近 7 天新品', group: 'new', test: p => isProductNewWithin(p, 7) },
+      { id: 'new_30d', label: '近 30 天新品', group: 'new', test: p => isProductNewWithin(p, 30) },
+      { id: 'pinned', label: '📌 已釘選', group: 'pinned', test: p => isProductPinned(p) },
+      { id: 'no_factory', label: '沒有原廠條碼', group: 'factory', test: p => !(p.factory_barcode && String(p.factory_barcode).trim()) },
+      { id: 'zero_price', label: '售價 = 0', group: 'price', test: p => Number(p.price) === 0 }
+    ];
+
+    function isProductNewWithin(p, days) {
+      if (!p.created_at) return false;
+      const t = new Date(p.created_at).getTime();
+      return !Number.isNaN(t) && Date.now() - t <= days * 86400000;
+    }
+
+    // 篩選狀態（記在這台裝置，切分頁或重新整理後還在）
+    const prodFilterState = (() => {
+      const st = { quick: new Set(), cats: new Set(), catTab: 'type' };
+      try {
+        const saved = JSON.parse(safeGetLocal('ll_prod_filters', '') || 'null');
+        if (saved) {
+          (saved.quick || []).forEach(q => { if (PROD_QUICK_FILTERS.some(f => f.id === q)) st.quick.add(q); });
+          (saved.cats || []).forEach(c => st.cats.add(String(c)));
+          if (PROD_CAT_GROUPS.some(g => g.id === saved.catTab)) st.catTab = saved.catTab;
+          st.q = typeof saved.q === 'string' ? saved.q : '';
+          st.sort = typeof saved.sort === 'string' ? saved.sort : 'default';
+        }
+      } catch (e) { /* 沒有存過 */ }
+      return st;
+    })();
+    const prodExpandedGroups = new Set();
+    let prodFilterRestored = false;
+
+    function saveProdFilterState() {
+      safeSetLocal('ll_prod_filters', JSON.stringify({
+        quick: [...prodFilterState.quick],
+        cats: [...prodFilterState.cats],
+        catTab: prodFilterState.catTab,
+        q: document.getElementById('prod-search')?.value || '',
+        sort: document.getElementById('prod-sort')?.value || 'default'
+      }));
+    }
+
+    function restoreProdFilterInputs() {
+      if (prodFilterRestored) return;
+      prodFilterRestored = true;
+      const qEl = document.getElementById('prod-search');
+      const sortEl = document.getElementById('prod-sort');
+      if (qEl && prodFilterState.q) qEl.value = prodFilterState.q;
+      if (sortEl && prodFilterState.sort && [...sortEl.options].some(o => o.value === prodFilterState.sort)) sortEl.value = prodFilterState.sort;
+    }
+
+    function productGroupKey(p) {
+      if (p.easystore_product_id) return 'es:' + p.easystore_product_id;
+      if (p.handle) return 'h:' + p.handle;
+      return 'id:' + p.id;
+    }
+
+    function prodSearchTokens() {
+      const q = (document.getElementById('prod-search')?.value || '').normalize('NFKC').trim().toLowerCase();
+      return q ? q.split(/\s+/).filter(Boolean) : [];
+    }
+
+    function productSearchText(p) {
+      return [p.name, p.variant_name, p.barcode, p.factory_barcode, p.sku, ...parseProductCollections(p).map(collectionLabel)]
+        .filter(Boolean).join(' ').normalize('NFKC').toLowerCase();
+    }
+
+    // 把找到的字標成黃色（先切開再逐段跳脫，避免破壞 HTML）
+    function highlightTokens(text, tokens) {
+      const raw = String(text ?? '');
+      if (!tokens.length || !raw) return escapeHtml(raw);
+      const re = new RegExp('(' + tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+      return raw.split(re).map((seg, i) => i % 2 === 1 ? `<mark class="bg-amber-200/80 rounded px-0.5">${escapeHtml(seg)}</mark>` : escapeHtml(seg)).join('');
+    }
+
+    // 依目前條件篩出款式（不含分類條件時用來算分類旁的件數）
+    function filterProductsBase() {
+      const tokens = prodSearchTokens();
+      const quick = PROD_QUICK_FILTERS.filter(f => prodFilterState.quick.has(f.id));
+      return allProducts.filter(p => {
+        for (const f of quick) if (!f.test(p)) return false;
+        if (tokens.length) {
+          const hay = productSearchText(p);
+          for (const t of tokens) if (!hay.includes(t)) return false;
+        }
+        return true;
+      });
+    }
+
+    // 分類條件：同一組（類型／品牌／活動）裡選多個＝其中一個符合就好；不同組要同時符合
+    function matchesCategoryFilter(p) {
+      if (!prodFilterState.cats.size) return true;
+      const cats = parseProductCollections(p);
+      const byGroup = new Map();
+      for (const c of prodFilterState.cats) {
+        const g = c === '__uncategorized__' ? 'none' : collectionGroup(c);
+        if (!byGroup.has(g)) byGroup.set(g, []);
+        byGroup.get(g).push(c);
+      }
+      for (const [g, list] of byGroup) {
+        if (g === 'none') { if (cats.length) return false; continue; }
+        if (!list.some(c => cats.includes(c))) return false;
+      }
+      return true;
+    }
+
     function populateCollectionFilter() {
-      const sel = document.getElementById('prod-collection-filter');
       const datalist = document.getElementById('collection-options');
-      if (!sel) return;
+      const names = new Set();
+      for (const p of allProducts) parseProductCollections(p).forEach(c => names.add(c));
+      if (datalist) {
+        datalist.innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'zh-Hant'))
+          .map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+      }
+      // 已不存在的分類從篩選條件拿掉
+      for (const c of [...prodFilterState.cats]) {
+        if (c !== '__uncategorized__' && !names.has(c)) prodFilterState.cats.delete(c);
+      }
+    }
 
-      const prevVal = sel.value || 'all';
-      const countMap = new Map();
-      let uncategorizedCount = 0;
+    function renderProdQuickFilters() {
+      const el = document.getElementById('prod-quick-filters');
+      if (!el) return;
+      el.innerHTML = PROD_QUICK_FILTERS.map(f => {
+        const on = prodFilterState.quick.has(f.id);
+        return `<button type="button" data-quick="${f.id}" onclick="toggleProdQuickFilter('${f.id}')"
+          class="px-2.5 py-1 rounded-full border text-xs font-bold transition ${on ? 'bg-terracotta text-white border-terracotta' : 'bg-white text-ink border-line hover:bg-cream'}">${escapeHtml(f.label)}</button>`;
+      }).join('');
+    }
 
-      for (const p of allProducts) {
+    function renderProdCategoryList(baseRows) {
+      const tabsEl = document.getElementById('prod-cat-tabs');
+      const listEl = document.getElementById('prod-cat-list');
+      if (!tabsEl || !listEl) return;
+      const rows = baseRows || filterProductsBase();
+      // 每個分類有幾個商品（同一商品的多個款式只算一次）
+      const counts = new Map();
+      let uncategorized = new Set();
+      const seenPerCat = new Map();
+      for (const p of rows) {
+        const key = productGroupKey(p);
         const cats = parseProductCollections(p);
-        if (cats.length === 0) {
-          uncategorizedCount += 1;
-        } else {
-          for (const c of cats) {
-            countMap.set(c, (countMap.get(c) || 0) + 1);
-          }
+        if (!cats.length) uncategorized.add(key);
+        for (const c of cats) {
+          if (!seenPerCat.has(c)) seenPerCat.set(c, new Set());
+          seenPerCat.get(c).add(key);
         }
       }
+      for (const [c, set] of seenPerCat) counts.set(c, set.size);
+      const allNames = new Set();
+      for (const p of allProducts) parseProductCollections(p).forEach(c => allNames.add(c));
 
-      const sortedCats = Array.from(countMap.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
-      window._cachedCategories = { sortedCats, uncategorizedCount };
+      const groupSelected = (gid) => [...prodFilterState.cats].filter(c => c !== '__uncategorized__' && collectionGroup(c) === gid).length;
+      tabsEl.innerHTML = PROD_CAT_GROUPS.map(g => {
+        const on = prodFilterState.catTab === g.id;
+        const n = groupSelected(g.id);
+        return `<button type="button" onclick="setProdCatTab('${g.id}')"
+          class="flex-1 py-1.5 rounded-lg text-xs font-bold transition ${on ? 'bg-white text-terracotta shadow-sm' : 'text-muted hover:text-ink'}">${g.label}${n ? ` <span class="inline-block min-w-[16px] px-1 rounded-full bg-terracotta text-white text-[10px]">${n}</span>` : ''}</button>`;
+      }).join('');
 
-      let optionsHtml = `<option value="all">全部分類 (${allProducts.length})</option>`;
-      for (const [cat, cnt] of sortedCats) {
-        optionsHtml += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)} (${cnt})</option>`;
+      const f = (document.getElementById('prod-cat-search')?.value || '').normalize('NFKC').trim().toLowerCase();
+      // 找分類時不分組，所有分類一起找
+      let names = [...allNames].filter(c => f ? collectionLabel(c).toLowerCase().includes(f) : collectionGroup(c) === prodFilterState.catTab);
+      names.sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0) || collectionLabel(a).localeCompare(collectionLabel(b), 'zh-Hant'));
+      let html = names.map(c => {
+        const on = prodFilterState.cats.has(c);
+        const n = counts.get(c) || 0;
+        return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm ${on ? 'bg-terracotta/10 font-bold' : 'hover:bg-cream'} ${n === 0 && !on ? 'opacity-45' : ''}">
+          <input type="checkbox" class="w-4 h-4 accent-terracotta shrink-0" ${on ? 'checked' : ''} onchange="toggleProdCategory(decodeURIComponent('${encodeURIComponent(c)}'))" />
+          <span class="min-w-0 flex-1 leading-snug">${escapeHtml(collectionLabel(c))}</span>
+          <span class="text-[11px] text-muted shrink-0">${n}</span>
+        </label>`;
+      }).join('');
+      if (!f && prodFilterState.catTab === 'brand' && uncategorized.size) {
+        const on = prodFilterState.cats.has('__uncategorized__');
+        html += `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer text-sm ${on ? 'bg-terracotta/10 font-bold' : 'hover:bg-cream'}">
+          <input type="checkbox" class="w-4 h-4 accent-terracotta shrink-0" ${on ? 'checked' : ''} onchange="toggleProdCategory('__uncategorized__')" />
+          <span class="flex-1 text-muted">未分類</span><span class="text-[11px] text-muted">${uncategorized.size}</span></label>`;
       }
-      if (uncategorizedCount > 0) {
-        optionsHtml += `<option value="__uncategorized__">未分類 (${uncategorizedCount})</option>`;
-      }
-      sel.innerHTML = optionsHtml;
-
-      const validValues = new Set(['all', '__uncategorized__', ...sortedCats.map(([c]) => c)]);
-      sel.value = validValues.has(prevVal) ? prevVal : 'all';
-
-      if (datalist) {
-        datalist.innerHTML = sortedCats.map(([cat]) => `<option value="${escapeHtml(cat)}"></option>`).join('');
-      }
-
-      renderCategoryPills();
+      listEl.innerHTML = html || '<div class="text-xs text-muted px-2 py-3">找不到分類</div>';
     }
 
-    function renderCategoryPills() {
-      const container = document.getElementById('prod-category-pills');
-      const sel = document.getElementById('prod-collection-filter');
-      if (!container || !sel) return;
-
-      const current = sel.value || 'all';
-      const { sortedCats = [], uncategorizedCount = 0 } = window._cachedCategories || {};
-
-      const pillBtn = (val, label, count) => {
-        const active = current === val;
-        const cls = active
-          ? 'bg-terracotta text-white border-terracotta shadow-sm'
-          : 'bg-white text-ink border-line hover:bg-cream';
-        return `<button type="button" onclick="selectProdCollection(decodeURIComponent('${encodeURIComponent(val)}'))"
-          class="whitespace-nowrap px-3 py-1 rounded-full border text-xs font-semibold transition shrink-0 ${cls}">
-          ${escapeHtml(label)} <span class="opacity-75">(${count})</span>
-        </button>`;
-      };
-
-      let html = pillBtn('all', '全部', allProducts.length);
-      for (const [cat, cnt] of sortedCats) {
-        html += pillBtn(cat, cat, cnt);
+    function toggleProdQuickFilter(id) {
+      const def = PROD_QUICK_FILTERS.find(f => f.id === id);
+      if (!def) return;
+      if (prodFilterState.quick.has(id)) prodFilterState.quick.delete(id);
+      else {
+        PROD_QUICK_FILTERS.forEach(f => { if (f.group === def.group) prodFilterState.quick.delete(f.id); });
+        prodFilterState.quick.add(id);
       }
-      if (uncategorizedCount > 0) {
-        html += pillBtn('__uncategorized__', '未分類', uncategorizedCount);
-      }
-      container.innerHTML = html;
-    }
-
-    function selectProdCollection(val) {
-      const sel = document.getElementById('prod-collection-filter');
-      if (sel) sel.value = val;
       prodPage = 1;
-      renderCategoryPills();
       renderProductsTable();
     }
 
-    function renderProductsTable() {
-      const q = (document.getElementById('prod-search').value || '').trim().toLowerCase();
-      const filter = document.getElementById('prod-filter').value;
-      const colFilter = document.getElementById('prod-collection-filter')?.value || 'all';
-      const sortMode = document.getElementById('prod-sort')?.value || 'default';
-      const nowMs = Date.now();
-      const sevenDaysMs = 7 * 86400000;
-      const thirtyDaysMs = 30 * 86400000;
+    function toggleProdCategory(c) {
+      if (prodFilterState.cats.has(c)) prodFilterState.cats.delete(c);
+      else prodFilterState.cats.add(c);
+      prodPage = 1;
+      renderProductsTable();
+    }
 
-      const filtered = allProducts.filter(p => {
-        if (filter === 'new_7d' || filter === 'new_30d') {
-          if (!p.created_at) return false;
-          const createdMs = new Date(p.created_at).getTime();
-          if (Number.isNaN(createdMs)) return false;
-          const limitMs = filter === 'new_7d' ? sevenDaysMs : thirtyDaysMs;
-          if (nowMs - createdMs > limitMs) return false;
-        }
-        if (filter === 'pinned' && !isProductPinned(p)) return false;
-        if (filter === 'published' && (!p.published || !p.enabled)) return false;
-        if (filter === 'unpublished' && (p.published && p.enabled)) return false;
-        if (filter === 'has_factory' && !(p.factory_barcode && String(p.factory_barcode).trim())) return false;
-        if (filter === 'no_factory' && (p.factory_barcode && String(p.factory_barcode).trim())) return false;
-        if (filter === 'zero_stock' && p.inventory > 0) return false;
-        if (filter === 'zero_price' && Number(p.price) !== 0) return false;
-
-        if (colFilter !== 'all') {
-          const cats = parseProductCollections(p);
-          if (colFilter === '__uncategorized__') {
-            if (cats.length > 0) return false;
-          } else {
-            if (!cats.includes(colFilter)) return false;
-          }
-        }
-
-        if (!q) return true;
-        return (p.barcode && String(p.barcode).toLowerCase().includes(q)) ||
-          (p.factory_barcode && String(p.factory_barcode).toLowerCase().includes(q)) ||
-          (p.name && p.name.toLowerCase().includes(q)) ||
-          (p.variant_name && p.variant_name.toLowerCase().includes(q)) ||
-          (p.sku && p.sku.toLowerCase().includes(q)) ||
-          (p.collection && p.collection.toLowerCase().includes(q));
-      });
-
-      if (sortMode === 'newest' || sortMode === 'oldest') {
-        const dir = sortMode === 'newest' ? -1 : 1;
-        filtered.sort((a, b) => {
-          const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
-          const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
-          if (ta !== tb) return (ta - tb) * dir;
-          return String(a.id).localeCompare(String(b.id)) * dir;
-        });
+    // 點商品上的分類標籤 → 只看這個分類
+    function selectProdCollection(c) {
+      if (!c || c === 'all') prodFilterState.cats.clear();
+      else {
+        prodFilterState.cats.add(c);
+        if (c !== '__uncategorized__') prodFilterState.catTab = collectionGroup(c);
       }
+      prodPage = 1;
+      renderProductsTable();
+    }
 
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PROD_PAGE_SIZE));
+    function setProdCatTab(id) {
+      prodFilterState.catTab = id;
+      const se = document.getElementById('prod-cat-search');
+      if (se) se.value = '';
+      renderProdCategoryList();
+      saveProdFilterState();
+    }
+
+    function onProdSearchInput() {
+      prodPage = 1;
+      renderProductsTable();
+    }
+
+    function clearProdSearch() {
+      const el = document.getElementById('prod-search');
+      el.value = '';
+      prodPage = 1;
+      renderProductsTable();
+      el.focus();
+    }
+
+    function onProdSortChange() {
+      prodPage = 1;
+      renderProductsTable();
+    }
+
+    function clearAllProdFilters() {
+      prodFilterState.quick.clear();
+      prodFilterState.cats.clear();
+      document.getElementById('prod-search').value = '';
+      prodPage = 1;
+      renderProductsTable();
+    }
+
+    function toggleProdFilterDrawer(open) {
+      const panel = document.getElementById('prod-filter-panel');
+      const backdrop = document.getElementById('prod-filter-backdrop');
+      panel.classList.toggle('hidden', !open);
+      panel.classList.toggle('flex', !!open);
+      backdrop.classList.toggle('hidden', !open);
+    }
+
+    function toggleProdGroup(key) {
+      const k = decodeURIComponent(key);
+      if (prodExpandedGroups.has(k)) prodExpandedGroups.delete(k);
+      else prodExpandedGroups.add(k);
+      renderProductsTable(true);
+    }
+
+    function renderProdActiveFilters(groupCount, variantCount) {
+      const el = document.getElementById('prod-active-filters');
+      if (!el) return;
+      const q = (document.getElementById('prod-search')?.value || '').trim();
+      const tag = (label, onclick) => `<span class="inline-flex items-center gap-1 pl-2.5 pr-1 py-0.5 rounded-full bg-terracotta/10 text-terracotta text-xs font-bold">${escapeHtml(label)}
+        <button type="button" onclick="${onclick}" class="w-5 h-5 rounded-full bg-white text-[11px] leading-none hover:bg-terracotta hover:text-white" title="取消">×</button></span>`;
+      const tags = [];
+      if (q) tags.push(tag(`搜尋「${q}」`, 'clearProdSearch()'));
+      for (const c of prodFilterState.cats) {
+        tags.push(tag(c === '__uncategorized__' ? '未分類' : collectionLabel(c), `toggleProdCategory(decodeURIComponent('${encodeURIComponent(c)}'))`));
+      }
+      for (const f of PROD_QUICK_FILTERS) if (prodFilterState.quick.has(f.id)) tags.push(tag(f.label, `toggleProdQuickFilter('${f.id}')`));
+      el.innerHTML = (tags.length
+        ? tags.join('') + `<button type="button" onclick="clearAllProdFilters()" class="text-xs text-muted underline hover:text-terracotta ml-1">清除全部</button>`
+        : '<span class="text-xs text-muted">沒有篩選條件，顯示全部商品</span>') +
+        `<span class="ml-auto text-xs text-muted">共 <b class="text-ink">${groupCount}</b> 個商品（${variantCount} 個款式）</span>`;
+      const nFilters = prodFilterState.quick.size + prodFilterState.cats.size;
+      const cnt = document.getElementById('prod-filter-count');
+      if (cnt) cnt.textContent = nFilters ? ` (${nFilters})` : '';
+      const apply = document.getElementById('prod-drawer-apply');
+      if (apply) apply.textContent = `看 ${groupCount} 個商品`;
+      document.getElementById('prod-search-clear')?.classList.toggle('hidden', !q);
+    }
+
+    function renderProductsTable(keepScroll = false) {
+      restoreProdFilterInputs();
+      const listEl = document.getElementById('prod-table-body');
+      if (!listEl) return;
+      const prevScroll = listEl.scrollTop;
+      const tokens = prodSearchTokens();
+      const sortMode = document.getElementById('prod-sort')?.value || 'default';
+
+      const base = filterProductsBase();
+      const filtered = base.filter(matchesCategoryFilter);
+      renderProdQuickFilters();
+      renderProdCategoryList(base);
+
+      // 同一個商品的款式收在一起（保留原本順序）
+      const groups = new Map();
+      for (const p of filtered) {
+        const key = productGroupKey(p);
+        if (!groups.has(key)) groups.set(key, { key, rows: [] });
+        groups.get(key).rows.push(p);
+      }
+      const totalByGroup = new Map();
+      for (const p of allProducts) {
+        const key = productGroupKey(p);
+        if (groups.has(key)) totalByGroup.set(key, (totalByGroup.get(key) || 0) + 1);
+      }
+      let list = [...groups.values()];
+      const tMax = g => Math.max(...g.rows.map(p => p.created_at ? new Date(p.created_at).getTime() || 0 : 0));
+      const minPrice = g => Math.min(...g.rows.map(p => Number(p.price) || 0));
+      const maxPrice = g => Math.max(...g.rows.map(p => Number(p.price) || 0));
+      const stockSum = g => g.rows.reduce((a, p) => a + (Number(p.inventory) || 0), 0);
+      if (sortMode === 'newest') list.sort((a, b) => tMax(b) - tMax(a));
+      else if (sortMode === 'oldest') list.sort((a, b) => tMax(a) - tMax(b));
+      else if (sortMode === 'name') list.sort((a, b) => String(a.rows[0].name || '').localeCompare(String(b.rows[0].name || ''), 'zh-Hant'));
+      else if (sortMode === 'stock_asc') list.sort((a, b) => stockSum(a) - stockSum(b));
+      else if (sortMode === 'price_asc') list.sort((a, b) => minPrice(a) - minPrice(b));
+      else if (sortMode === 'price_desc') list.sort((a, b) => maxPrice(b) - maxPrice(a));
+
+      renderProdActiveFilters(list.length, filtered.length);
+      saveProdFilterState();
+
+      const totalPages = Math.max(1, Math.ceil(list.length / PROD_PAGE_SIZE));
       if (prodPage > totalPages) prodPage = totalPages;
       if (prodPage < 1) prodPage = 1;
+      const slice = list.slice((prodPage - 1) * PROD_PAGE_SIZE, prodPage * PROD_PAGE_SIZE);
+      document.getElementById('prod-page-info').textContent = `第 ${prodPage} / ${totalPages} 頁`;
 
-      const slice = filtered.slice((prodPage - 1) * PROD_PAGE_SIZE, prodPage * PROD_PAGE_SIZE);
-      document.getElementById('prod-page-info').textContent = `共 ${filtered.length} 件商品｜第 ${prodPage} / ${totalPages} 頁`;
-
-      const tbody = document.getElementById('prod-table-body');
-      if (slice.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-muted text-sm">沒有符合篩選條件的商品</td></tr>`;
+      if (!slice.length) {
+        listEl.innerHTML = `<div class="py-12 text-center text-muted text-sm bg-white border border-line rounded-2xl">沒有符合條件的商品
+          ${prodFilterState.quick.size || prodFilterState.cats.size || tokens.length ? '<div class="mt-2"><button type="button" onclick="clearAllProdFilters()" class="text-terracotta underline font-bold">清除全部條件</button></div>' : ''}</div>`;
         return;
       }
 
-      tbody.innerHTML = slice.map(p => {
-        const isPub = p.published && p.enabled;
-        const pinned = isProductPinned(p);
-        const encodedId = encodeURIComponent(String(p.id));
-        const cats = parseProductCollections(p);
-        const catBadges = cats.map(c =>
-          `<button type="button" onclick="selectProdCollection(decodeURIComponent('${encodeURIComponent(c)}'))"
-            class="inline-block px-1.5 py-0.5 rounded bg-cream border border-line text-[11px] text-muted hover:border-terracotta hover:text-terracotta transition">
-            ${escapeHtml(c)}
-          </button>`
-        ).join(' ');
+      // 掃條碼或打完整條碼 → 直接展開那個商品
+      const exact = tokens.length === 1 ? barcodeMap.get(tokens[0]) : null;
+      const exactKey = exact ? productGroupKey(exact) : null;
 
-        let createdBadge = '';
-        if (p.created_at) {
-          const cd = new Date(p.created_at);
-          if (!Number.isNaN(cd.getTime())) {
-            const isRecent = (nowMs - cd.getTime()) <= sevenDaysMs;
-            const mmdd = `${String(cd.getMonth() + 1).padStart(2, '0')}/${String(cd.getDate()).padStart(2, '0')}`;
-            createdBadge = isRecent
-              ? `<span class="inline-block px-1.5 py-0.5 rounded bg-terracotta/15 text-terracotta text-[10px] font-bold">NEW ${mmdd}</span>`
-              : `<span class="text-[11px] text-muted/75">建檔 ${mmdd}</span>`;
-          }
-        }
+      listEl.innerHTML = slice.map(g => {
+        const first = g.rows[0];
+        const total = totalByGroup.get(g.key) || g.rows.length;
+        const multi = total > 1;
+        const expanded = !multi || prodExpandedGroups.has(g.key) || g.key === exactKey ||
+          (tokens.length > 0 && g.rows.length < total);
+        const prices = g.rows.map(p => Number(p.price) || 0);
+        const pMin = Math.min(...prices), pMax = Math.max(...prices);
+        const priceText = pMin === pMax ? `NT$ ${formatNum(pMin)}` : `NT$ ${formatNum(pMin)}–${formatNum(pMax)}`;
+        const stock = stockSum(g);
+        const anyOut = g.rows.some(p => Number(p.inventory) <= 0);
+        const isNew = g.rows.some(p => isProductNewWithin(p, 7));
+        const cats = parseProductCollections(first);
+        const img = g.rows.find(p => p.image_url)?.image_url || '';
+        const encKey = encodeURIComponent(g.key);
+        const catPills = cats.slice(0, 4).map(c => {
+          const grp = collectionGroup(c);
+          const cls = grp === 'brand' ? 'bg-indigo-50 text-indigo-700' : grp === 'event' ? 'bg-amber-50 text-amber-700' : 'bg-cream text-muted';
+          return `<button type="button" onclick="event.stopPropagation(); selectProdCollection(decodeURIComponent('${encodeURIComponent(c)}'))"
+            class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${cls} hover:ring-1 hover:ring-terracotta">${escapeHtml(collectionLabel(c))}</button>`;
+        }).join('') + (cats.length > 4 ? `<span class="text-[11px] text-muted">+${cats.length - 4}</span>` : '');
 
-        return `
-        <tr class="hover:bg-cream/40">
-          <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">${escapeHtml(p.barcode)}</td>
-          <td class="py-2.5 px-3 font-mono text-xs whitespace-nowrap">
-            ${p.factory_barcode
-              ? `<span class="text-sage font-semibold">${escapeHtml(p.factory_barcode)}</span>`
-              : `<button type="button" onclick="openProductModal('${p.id}', true)" title="點擊快速補登原廠條碼" class="text-muted/50 hover:text-terracotta transition px-1">—</button>`}
-          </td>
-          <td class="py-2.5 px-3">
-            <div class="font-bold text-ink">${escapeHtml(p.name)}</div>
-            <div class="text-xs text-muted flex flex-wrap items-center gap-1.5 mt-0.5">
-              ${p.variant_name ? `<span>${escapeHtml(p.variant_name)}</span>` : ''}
-              ${p.sku ? `<span class="font-mono text-[11px] bg-line/40 px-1.5 rounded">SKU: ${escapeHtml(p.sku)}</span>` : ''}
-              ${catBadges}
-              ${createdBadge}
+        const variantRows = g.rows.map(p => {
+          const isPub = p.published && p.enabled;
+          const pinned = isProductPinned(p);
+          const encodedId = encodeURIComponent(String(p.id));
+          return `
+          <div data-variant-row class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 ${multi ? 'sm:pl-[76px]' : ''} text-sm">
+            <div class="min-w-[110px] flex-1">
+              <div class="font-semibold text-ink">${multi ? highlightTokens(p.variant_name || '（無款式名稱）', tokens) : (p.variant_name ? highlightTokens(p.variant_name, tokens) : '<span class="text-muted text-xs">單一款式</span>')}</div>
+              ${p.sku ? `<div class="font-mono text-[11px] text-muted">SKU ${highlightTokens(p.sku, tokens)}</div>` : ''}
             </div>
-          </td>
-          <td class="py-2.5 px-3 font-bold text-terracotta whitespace-nowrap">NT$ ${formatNum(p.price)}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap ${p.inventory <= 0 ? 'text-red-500 font-bold' : 'text-ink'}">${p.inventory}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap">
+            <div class="font-mono text-xs leading-tight w-[112px]">
+              <div title="本店條碼">${highlightTokens(p.barcode, tokens)}</div>
+              ${p.factory_barcode
+                ? `<div class="text-sage" title="原廠條碼">${highlightTokens(p.factory_barcode, tokens)}</div>`
+                : `<button type="button" onclick="openProductModal('${p.id}', true)" class="text-muted/70 hover:text-terracotta text-[11px]">＋原廠條碼</button>`}
+            </div>
+            <div class="w-[78px] text-right font-bold text-terracotta whitespace-nowrap">NT$ ${formatNum(p.price)}</div>
+            <div class="w-[52px] text-right whitespace-nowrap ${Number(p.inventory) <= 0 ? 'text-red-500 font-bold' : 'text-ink'}" title="庫存">${p.inventory}</div>
             <button type="button" onclick="toggleProductPublished('${p.id}')"
-              class="px-2.5 py-1 rounded-full text-xs font-bold transition ${isPub ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+              class="px-2.5 py-1 rounded-full text-xs font-bold transition whitespace-nowrap ${isPub ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
               ${isPub ? '● 上架中' : '○ 未上架'}
             </button>
-          </td>
-          <td class="py-2.5 px-3 whitespace-nowrap">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 ml-auto">
               <button type="button" onclick="togglePinProduct('${encodedId}', event)" title="${pinned ? '取消釘選常用' : '釘選至結帳常用'}"
-                class="px-2 py-1 rounded-lg border text-xs font-semibold transition ${pinned ? 'bg-terracotta/15 border-terracotta/50 text-terracotta' : 'bg-white border-line text-muted hover:bg-cream'}">
-                📌
-              </button>
+                class="px-2 py-1 rounded-lg border text-xs font-semibold transition ${pinned ? 'bg-terracotta/15 border-terracotta/50 text-terracotta' : 'bg-white border-line text-muted hover:bg-cream'}">📌</button>
               <button type="button" onclick="addProductFromLibrary('${encodedId}', event)" title="加入購物車"
-                class="px-2 py-1 rounded-lg border border-sage/40 bg-sage/10 text-sage text-xs font-bold hover:bg-sage/20">
-                ＋結帳
-              </button>
+                class="px-2 py-1 rounded-lg border border-sage/40 bg-sage/10 text-sage text-xs font-bold hover:bg-sage/20">＋結帳</button>
               <button type="button" onclick="openProductModal('${p.id}')"
-                class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">
-                編輯
-              </button>
+                class="px-2.5 py-1 rounded-lg border border-line bg-white text-xs font-semibold hover:bg-cream">編輯</button>
               <button type="button" onclick="addProductToLabelQueue('${p.id}')" title="加入標籤待印清單"
-                class="px-2 py-1 rounded-lg border border-line bg-cream/60 text-xs font-semibold hover:bg-cream">
-                🏷️
-              </button>
+                class="px-2 py-1 rounded-lg border border-line bg-cream/60 text-xs font-semibold hover:bg-cream">🏷️</button>
             </div>
-          </td>
-        </tr>`;
+          </div>`;
+        }).join('');
+
+        return `
+        <div data-product-group="${escapeHtml(g.key)}" class="bg-white border border-line rounded-2xl shadow-sm overflow-hidden shrink-0">
+          <div class="flex items-center gap-3 p-2.5 ${multi ? 'cursor-pointer hover:bg-cream/40' : ''}" ${multi ? `onclick="toggleProdGroup('${encKey}')"` : ''}>
+            <div class="w-14 h-14 rounded-xl bg-cream overflow-hidden shrink-0 flex items-center justify-center text-xl text-muted/50">
+              ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.remove()" />` : '🛍️'}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm text-ink leading-snug">${highlightTokens(first.name, tokens)}</div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                ${catPills}
+                ${isNew ? '<span class="px-1.5 py-0.5 rounded-md bg-terracotta/15 text-terracotta text-[11px] font-bold">✨ 新品</span>' : ''}
+                ${multi && anyOut ? '<span class="px-1.5 py-0.5 rounded-md bg-red-50 text-red-600 text-[11px] font-bold">有款式缺貨</span>' : ''}
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-extrabold text-sm text-ink whitespace-nowrap">${priceText}</div>
+              <div class="text-xs ${stock <= 0 ? 'text-red-500 font-bold' : 'text-muted'}">庫存 ${stock}</div>
+              ${multi ? `<div class="text-xs font-bold text-terracotta mt-0.5">${g.rows.length < total ? `符合 ${g.rows.length} / ${total} 款` : `${total} 款`} ${expanded ? '▴' : '▾'}</div>` : ''}
+            </div>
+          </div>
+          ${expanded ? `<div class="border-t border-dashed border-line bg-[#fdfbf8] divide-y divide-line/60">${variantRows}</div>` : ''}
+        </div>`;
       }).join('');
+      if (keepScroll) listEl.scrollTop = prevScroll;
+      else listEl.scrollTop = 0;
     }
 
     function changeProdPage(delta) {
@@ -5437,6 +5680,13 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.11', items: [
+        '商品庫重新設計：左邊是篩選面板（快速篩選＋分類），分類分成「類型」「品牌」「活動・預購」，可以複選，也能打字找分類。',
+        '搜尋可以打好幾個字用空格分開（例如「pion 和紙」），找到的字會標黃色。',
+        '同一個商品的款式收在一起，有商品照片；點商品展開各款式。',
+        '商品的分類改成跟官網一樣完整（一個商品可以同時在好幾個分類）。',
+        '篩選條件會記住，切到別的分頁再回來還在。手機上點「篩選」從下方打開。'
+      ] },
       { v: '1.10', items: [
         '更新後會跳出這個視窗，說明這次改了什麼。',
         '點左上角的版本號，可以隨時再看各版本的更新內容。'

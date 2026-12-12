@@ -14,7 +14,7 @@ const USERS = {
   'stranger@test': { id: '00000000-0000-0000-0000-0000000000a3', password: 'correct-pass' },
 };
 const supabaseUmd = fs.readFileSync(__dirname + '/node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'utf8');
-const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}'; document.head.appendChild(s); })();`;
+const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}@media (min-width:1024px){.lg\\\\:flex{display:flex!important}.lg\\\\:hidden{display:none!important}}'; document.head.appendChild(s); })();`;
 
 const sql = (q) => execSync(`psql -h /tmp -p 5433 -U postgres -d liuliu_pos_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -232,7 +232,7 @@ async function scan(page, code) {
     // ---------- 7. 編輯商品不會覆蓋庫存；進貨 ----------
     await page.click('.nav-tab[data-tab="products"]');
     await page.waitForTimeout(500);
-    await page.locator('#prod-table-body tr', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
+    await page.locator('#prod-table-body [data-product-group]', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     check(await page.locator('#pm-inventory').evaluate(e => e.readOnly), '編輯商品時庫存欄位唯讀');
     sql("update products set inventory = 50 where barcode='107523'"); // 模擬另一台 iPad 改動
@@ -240,7 +240,7 @@ async function scan(page, code) {
     await page.click('#product-modal button:has-text("儲存商品")');
     await page.waitForTimeout(800);
     check(sql("select name||'/'||inventory from products where barcode='107523'") === '筆記本（改名）/50', '改名存檔後，庫存維持資料庫的 50（沒有被蓋掉）');
-    await page.locator('#prod-table-body tr', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
+    await page.locator('#prod-table-body [data-product-group]', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     await page.click('button:has-text("＋ 進貨")');
     await page.fill('#price-modal-input', '5');
@@ -258,7 +258,7 @@ async function scan(page, code) {
     // ---------- 7b. 官網商品：價格以官網為準 ----------
     sql("update products set easystore_variant_id = 9001, last_easystore_inventory = inventory where barcode='107521'");
     await page.evaluate(() => { allProducts.find(p => p.barcode === '107521').easystore_variant_id = 9001; });
-    await page.locator('#prod-table-body tr', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
+    await page.locator('#prod-table-body [data-product-group]', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     check(await visible(page, '#pm-linked-note'), '官網商品顯示「請到 EasyStore 修改」說明');
     check(await page.locator('#pm-price').isDisabled() && await page.locator('#pm-name').isDisabled(), '官網商品的價格、品名欄位鎖定');
@@ -268,7 +268,7 @@ async function scan(page, code) {
     await page.waitForTimeout(800);
     check(sql("select factory_barcode||'/'||price::int from products where barcode='107521'") === '4900000000017/65', '官網商品存檔只更新條碼，價格不變');
     const pencilBefore = Number(sql("select inventory from products where barcode='107521'"));
-    await page.locator('#prod-table-body tr', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
+    await page.locator('#prod-table-body [data-product-group]', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
     await page.click('button:has-text("＋ 進貨")');
     await page.fill('#price-modal-input', '3');
@@ -481,6 +481,72 @@ async function scan(page, code) {
     await page.evaluate(() => showWhatsNew(true));
     await page.waitForTimeout(300);
     check((await page.locator('#whats-new-body').textContent()).includes('v1.05'), '點版本號 → 顯示所有版本的更新內容');
+    await context.close();
+
+    // ---------- 18. 商品庫：篩選面板、分類、搜尋、款式收合 ----------
+    sql("update products set collections = array['◆ 書寫工具', '𝘗𝘪𝘰𝘯'], collection = '◆ 書寫工具', easystore_variant_id = 9201 where barcode = '107521'");
+    sql("update products set collections = array['ɴᴇᴡ!! 這週的快樂是新品給的 :candy:', '◆ 紙膠帶', '𝘗𝘪𝘰𝘯'], collection = 'ɴᴇᴡ!! 這週的快樂是新品給的 :candy:', easystore_variant_id = 9202 where barcode = '107522'");
+    sql("update products set collections = '{}', collection = '' where barcode = '107523'");
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP);
+    await page.waitForTimeout(800);
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForTimeout(1500);
+    if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
+    await page.click('.nav-tab[data-tab="products"]');
+    await page.waitForTimeout(500);
+    const summary = () => page.locator('#prod-active-filters').textContent();
+    const groups = () => page.locator('#prod-table-body [data-product-group]').count();
+    check((await summary()).includes('共 3 個商品'), '商品庫顯示 3 個商品');
+    check((await page.locator('#prod-cat-list').textContent()).includes('◆ 紙膠帶'), '分類「類型」列出 ◆ 紙膠帶');
+    await page.click('#prod-cat-tabs button:has-text("品牌")');
+    check((await page.locator('#prod-cat-list').textContent()).includes('Pion'), '品牌分類的花體字顯示成一般字（Pion）');
+    await page.click('#prod-cat-tabs button:has-text("活動")');
+    const ev = await page.locator('#prod-cat-list').textContent();
+    check(ev.includes('這週的快樂是新品給的') && !ev.includes(':candy:'), 'NEW 分類歸在「活動・預購」，不顯示 :candy: 代碼');
+    await page.fill('#prod-search', 'pion');
+    await page.waitForTimeout(300);
+    check((await groups()) === 2, '搜尋 pion → 找到分類是 Pion 的 2 個商品');
+    await page.fill('#prod-search', 'pion 膠帶');
+    await page.waitForTimeout(300);
+    check((await groups()) === 1 && (await page.locator('#prod-table-body mark').count()) > 0, '搜尋「pion 膠帶」→ 同時符合的 1 個，找到的字標出來');
+    await page.click('#prod-search-clear');
+    await page.click('#prod-cat-tabs button:has-text("類型")');
+    await page.locator('#prod-cat-list label', { hasText: '◆ 紙膠帶' }).locator('input').check();
+    await page.waitForTimeout(300);
+    check((await groups()) === 1 && (await summary()).includes('◆ 紙膠帶'), '勾選分類 ◆ 紙膠帶 → 1 個商品，上方顯示條件');
+    await page.click('#prod-cat-tabs button:has-text("品牌")');
+    await page.locator('#prod-cat-list label', { hasText: 'Pion' }).locator('input').check();
+    await page.waitForTimeout(300);
+    check((await groups()) === 1, '不同組的分類要同時符合（紙膠帶 且 Pion）');
+    await page.reload();
+    await page.waitForTimeout(2000);
+    await page.click('.nav-tab[data-tab="products"]');
+    await page.waitForTimeout(500);
+    check((await groups()) === 1 && (await summary()).includes('Pion'), '重新整理後篩選條件還在');
+    await page.click('#prod-active-filters button:has-text("清除全部")');
+    await page.waitForTimeout(300);
+    check((await groups()) === 3, '清除全部 → 回到 3 個商品');
+    await page.click('#prod-quick-filters button[data-quick="out_stock"]');
+    await page.waitForTimeout(300);
+    check((await page.locator('#prod-table-body').textContent()).includes('沒有符合條件的商品'), '快速篩選「缺貨」→ 沒有商品時顯示提示');
+    await page.click('#prod-quick-filters button[data-quick="in_stock"]');
+    await page.waitForTimeout(300);
+    check((await groups()) === 3 && !(await summary()).includes('缺貨'), '「有庫存」和「缺貨」只能選一個');
+    await page.click('#prod-active-filters button:has-text("清除全部")');
+    sql("update products set handle = 'stationery-set', easystore_product_id = null where barcode in ('107521', '107523')");
+    await page.evaluate(() => loadAllProducts(false));
+    await page.waitForTimeout(800);
+    check((await groups()) === 2 && (await summary()).includes('3 個款式'), '同一商品的款式收在一起（2 個商品、3 個款式）');
+    const grp = page.locator('#prod-table-body [data-product-group="h:stationery-set"]');
+    check((await grp.locator('[data-variant-row]').count()) === 0 && (await grp.textContent()).includes('2 款'), '多款式商品預設收合，顯示「2 款」');
+    await grp.locator('text=2 款').click();
+    check(!(await summary()).includes('清除全部'), '（點商品不會誤加篩選條件）');
+    await page.waitForTimeout(300);
+    check((await grp.locator('[data-variant-row]').count()) === 2, '點商品 → 展開 2 個款式');
+    await page.fill('#prod-search', '107523');
+    await page.waitForTimeout(300);
+    check((await grp.locator('[data-variant-row]').count()) === 1 && (await grp.textContent()).includes('符合 1 / 2 款'), '搜尋條碼 → 只列出符合的款式並標示「符合 1 / 2 款」');
     await context.close();
   } finally {
     await browser.close();

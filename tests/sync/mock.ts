@@ -40,7 +40,7 @@ Deno.serve({ port: 3902 }, async (req) => {
       page_count: 1,
       products: [
         { id: 1, handle: "pencil", name: "鉛筆", published_at: "x", collections: [], variant_types: [], images: [], variants: [v(9001, "鉛筆", "65")] },
-        { id: 2, handle: "tape", name: "紙膠帶", published_at: "x", collections: [], variant_types: [], images: [], variants: [v(9002, "紙膠帶", "99")] },
+        { id: 2, handle: "tape", name: "紙膠帶", published_at: "x", collections: [{ name: "NEW 新品" }, { name: "◆ 紙膠帶" }], variant_types: [], images: [], variants: [v(9002, "紙膠帶", "99")] },
       ],
     });
   }
