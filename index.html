@@ -466,7 +466,7 @@
           <div class="grid grid-cols-3 gap-2">
             <button type="button" class="pay-btn is-active" data-pay="cash" onclick="selectPayMethod('cash')"><svg class="ico"><use href="#i-cash"/></svg>現金</button>
             <button type="button" class="pay-btn" data-pay="line_pay" onclick="selectPayMethod('line_pay')"><span class="lp-logo"><b>LINE</b>Pay</span></button>
-            <button type="button" class="pay-btn" data-pay="pxpay" onclick="selectPayMethod('pxpay')" aria-label="全支付"><img src="pxpay-logo.png" alt="全支付" class="h-7 w-auto max-w-[88%] object-contain" onload="this.nextElementSibling.style.display='none'" onerror="this.remove()" /><span class="inline-flex items-center gap-1.5"><svg class="ico"><use href="#i-phone"/></svg>全支付</span></button>
+            <button type="button" class="pay-btn" data-pay="pxpay" onclick="selectPayMethod('pxpay')"><img src="pxpay-logo.png" alt="" class="w-7 h-7 rounded-md shrink-0" onerror="this.outerHTML='<svg class=&quot;ico&quot;><use href=&quot;#i-phone&quot;/></svg>'" />全支付</button>
           </div>
 
           <!-- 現金：快捷金額＋收現／找零 -->
@@ -645,7 +645,7 @@
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-bold">
           <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#d97757"></i>現金 <span id="kpi-cash">NT$ 0</span></span>
           <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#00B900"></i>LINE Pay <span id="kpi-linepay">NT$ 0</span></span>
-          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#c8102e"></i>全支付 <span id="kpi-pxpay">NT$ 0</span></span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#FFD100"></i>全支付 <span id="kpi-pxpay">NT$ 0</span></span>
         </div>
       </div>
 
@@ -4701,7 +4701,7 @@
       const sum = t.cashTotal + t.linePayTotal + t.pxpayTotal;
       const pct = (v) => sum ? (v / sum) * 100 : 0;
       document.getElementById('pay-split').innerHTML = sum
-        ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.pxpayTotal)}%;background:#c8102e"></i>`
+        ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.pxpayTotal)}%;background:#FFD100"></i>`
         : '';
       document.getElementById('kpi-drawer').textContent = `日結對帳：這天現金收入 NT$ ${formatNum(t.cashTotal)}（不含開店零用金）`;
 
@@ -4755,7 +4755,7 @@
     function payMethodPill(method) {
       if (method === 'cash') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fdeee7] text-[#bf5f40]">現金</span>';
       if (method === 'line_pay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e3f7e3] text-[#0a7a0a]">LINE Pay</span>';
-      if (method === 'pxpay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fde8e8] text-[#c8102e]">全支付</span>';
+      if (method === 'pxpay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FFD100] text-black">全支付</span>';
       return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream">${escapeHtml(method || '')}</span>`;
     }
 
