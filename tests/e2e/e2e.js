@@ -173,6 +173,21 @@ async function scan(page, code) {
     check(await visible(page, '#checkout-confirm-modal'), '按「結帳」→ 先跳出「確認結帳？」核對視窗');
     const cc = await page.evaluate(() => ['cc-qty', 'cc-method', 'cc-total', 'cc-received', 'cc-change'].map(id => document.getElementById(id).textContent).join('|'));
     check(cc === '2 樣・共 2 件|現金|NT$ 385|NT$ 500|NT$ 115', '核對視窗顯示件數、付款方式、應收、收現、找零（' + cc + '）');
+    check(!(await visible(page, '#cc-paid-note')) && (await page.textContent('#cc-ok-label')) === '確認結帳', '現金結帳 → 不顯示到帳提醒');
+    await page.click('#checkout-confirm-modal button:has-text("返回修改")');
+    for (const [m, name] of [['line_pay', 'LINE Pay'], ['pxpay', '全支付']]) {
+      await page.evaluate(m => selectPayMethod(m), m);
+      await page.click('#checkout-btn');
+      await page.waitForTimeout(200);
+      const note = await visible(page, '#cc-paid-note');
+      const txt = await page.textContent('#cc-paid-note');
+      const lbl = await page.textContent('#cc-ok-label');
+      check(note && txt.includes(name) && txt.includes('NT$ 385') && lbl === '已到帳，確認結帳', name + ' 結帳 → 顯示「請先確認已到帳」提醒與金額');
+      await page.click('#checkout-confirm-modal button:has-text("返回修改")');
+    }
+    await page.evaluate(() => selectPayMethod('cash'));
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(200);
     await page.click('#checkout-confirm-modal button:has-text("返回修改")');
     check(!(await visible(page, '#checkout-confirm-modal')) && sql("select count(*) from orders") === '0', '按「返回修改」→ 不會結帳');
     await page.evaluate(() => { window.__chimes = 0; const orig = playCheckoutChime; window.playCheckoutChime = (...a) => { window.__chimes++; return orig(...a); }; });

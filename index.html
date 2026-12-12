@@ -1140,9 +1140,13 @@
           <div class="flex justify-between items-baseline"><span class="font-bold">找零</span><b id="cc-change" class="text-[24px] font-black text-sage leading-none"></b></div>
         </div>
       </div>
+      <div id="cc-paid-note" class="hidden rounded-2xl px-4 py-3 text-[15px] leading-relaxed" style="border:2px solid #e0a800;background:#fff6d6;color:#5c4300">
+        <div class="font-extrabold text-base flex items-center gap-1.5"><svg class="ico"><use href="#i-phone"/></svg>請先確認 <span id="cc-paid-app"></span> 已到帳</div>
+        <div class="mt-1">看店家的 <span id="cc-paid-app2"></span> 收款通知，確定收到 <b id="cc-paid-amount" class="font-black"></b> 再按確認。只看客人手機畫面不算。</div>
+      </div>
       <div class="grid grid-cols-[1fr_1.5fr] gap-2.5">
         <button type="button" onclick="closeModal('checkout-confirm-modal')" class="ll-btn justify-center" style="height:54px">返回修改</button>
-        <button type="button" id="cc-ok" onclick="confirmCheckout()" class="h-[54px] rounded-2xl bg-terracotta text-white text-lg font-extrabold inline-flex items-center justify-center gap-2 hover:bg-terracotta-dark"><svg class="ico ico-lg"><use href="#i-check"/></svg>確認結帳</button>
+        <button type="button" id="cc-ok" onclick="confirmCheckout()" class="h-[54px] rounded-2xl bg-terracotta text-white text-lg font-extrabold inline-flex items-center justify-center gap-2 hover:bg-terracotta-dark"><svg class="ico ico-lg"><use href="#i-check"/></svg><span id="cc-ok-label">確認結帳</span></button>
       </div>
     </div>
   </div>
@@ -3219,10 +3223,10 @@
       const hint = document.getElementById('non-cash-hint');
       if (method === 'line_pay') {
         hint.classList.remove('hidden'); hint.classList.add('flex');
-        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>LINE Pay：請確認客人已出示付款成功畫面後再按結帳。</span>`;
+        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>LINE Pay：客人付款後，請看店家的收款通知，確認已到帳再結帳。</span>`;
       } else if (method === 'pxpay') {
         hint.classList.remove('hidden'); hint.classList.add('flex');
-        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>全支付：請確認客人已出示付款成功畫面後再按結帳。</span>`;
+        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>全支付：客人付款後，請看店家的收款通知，確認已到帳再結帳。</span>`;
       } else {
         hint.classList.add('hidden'); hint.classList.remove('flex');
       }
@@ -4107,6 +4111,13 @@
       document.getElementById('cc-cash-rows').classList.toggle('hidden', !isCash);
       document.getElementById('cc-received').textContent = `NT$ ${formatNum(received)}`;
       document.getElementById('cc-change').textContent = `NT$ ${formatNum(received - total)}`;
+      // LINE Pay／全支付：提醒先確認店家已收到款項
+      const appName = payMethodLabel(payMethod);
+      document.getElementById('cc-paid-note').classList.toggle('hidden', isCash);
+      document.getElementById('cc-paid-app').textContent = appName;
+      document.getElementById('cc-paid-app2').textContent = appName;
+      document.getElementById('cc-paid-amount').textContent = `NT$ ${formatNum(total)}`;
+      document.getElementById('cc-ok-label').textContent = isCash ? '確認結帳' : '已到帳，確認結帳';
       openModal('checkout-confirm-modal');
     }
 
@@ -7056,6 +7067,7 @@
     const APP_CHANGELOG = [
       { v: '1.17', items: [
         '新增「程式開發」身分：右上角和設定頁會顯示（程式開發），權限跟店長一樣。',
+        '用 LINE Pay 或全支付結帳時，確認視窗會多一個黃色提醒：請先看店家的收款通知，確定錢真的到帳了，再按「已到帳，確認結帳」。',
       ]},
       { v: '1.16', items: [
         '修正：訂單作廢後，那張還沒印的收據會自動取消，不會再一直顯示「待列印」，筆電也不會把作廢的收據印出來。已作廢訂單的收據也不能再按「重印」。',
