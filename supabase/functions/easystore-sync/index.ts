@@ -12,8 +12,9 @@
 //   header x-sync-secret == SYNC_SECRET (manual button in POS):
 //     {"dry_run": true}  -> report only, no writes, no push
 //     {}                 -> push queued changes, then full pull
-//   header x-sync-secret == Vault secret "easystore_cron_secret" (pg_cron every minute):
-//     {"mode": "push"}   -> push queued changes only
+//   header x-sync-secret == Vault secret "easystore_cron_secret" (pg_cron):
+//     {"mode": "push"}   -> push queued changes only (every minute)
+//     {"mode": "full"}   -> push, then full pull (every 30 minutes)
 // Only one run at a time (lease in public.easystore_sync_state); a busy
 // run answers 409.
 //
@@ -582,15 +583,17 @@ Deno.serve(async (req) => {
   }
 
   let dryRun = false;
-  let mode = "full";
+  let requested = "";
   try {
     const body = await req.json();
     dryRun = body?.dry_run === true;
-    if (body?.mode === "push") mode = "push";
+    requested = typeof body?.mode === "string" ? body.mode : "";
   } catch { /* empty body = real run */ }
+  let mode = requested === "push" ? "push" : "full";
   if (isCron) {
-    mode = "push";
+    // Scheduled calls never dry-run; anything but an explicit "full" is push-only.
     dryRun = false;
+    mode = requested === "full" ? "full" : "push";
   }
 
   // Dry run touches nothing, so it needs no lock and pushes nothing.
