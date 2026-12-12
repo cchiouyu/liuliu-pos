@@ -374,7 +374,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.16</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.17</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1631,6 +1631,8 @@
     // 正式模式下：只有網址明確加上 ?demo=1 才會使用展示資料
     const DEMO_MODE_REQUESTED = new URLSearchParams(window.location.search).get('demo') === '1';
     let dbReady = false;              // 商品是否已從資料庫成功載入（未載入時禁止結帳）
+    const ROLE_LABELS = { manager: '店長', developer: '程式開發', staff: '店員' };
+    function roleLabelOf(role) { return ROLE_LABELS[role] || '店員'; }
     let currentStaff = null;          // 目前登入的員工 { userId, email, displayName, role }
     let promoLoadError = false;       // 促銷讀取失敗時，本次不套用任何自動促銷
     let activeCartTxId = null;        // 這張購物車的結帳交易序號（防重複結帳）
@@ -1699,7 +1701,7 @@
       }
       if (badge) {
         if (currentStaff) {
-          const roleLabel = currentStaff.role === 'manager' ? '店長' : '店員';
+          const roleLabel = roleLabelOf(currentStaff.role);
           badge.innerHTML = `${icon('user', 'ico-xs')} ${escapeHtml(currentStaff.displayName || currentStaff.email)}（${roleLabel}）<svg class="ico ico-xs opacity-60" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
           badge.classList.remove('hidden');
           badge.classList.add('inline-flex');
@@ -1847,7 +1849,7 @@
     async function renderSettingsPanel() {
       const staffName = document.getElementById('set-staff-name');
       if (!staffName) return;
-      const roleLabel = currentStaff?.role === 'manager' ? '店長' : '店員';
+      const roleLabel = roleLabelOf(currentStaff?.role);
       if (isDemoMode) {
         staffName.textContent = '展示模式（沒有登入）';
         document.getElementById('set-staff-email').textContent = '';
@@ -7052,6 +7054,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.17', items: [
+        '新增「程式開發」身分：右上角和設定頁會顯示（程式開發），權限跟店長一樣。',
+      ]},
       { v: '1.16', items: [
         '修正：訂單作廢後，那張還沒印的收據會自動取消，不會再一直顯示「待列印」，筆電也不會把作廢的收據印出來。已作廢訂單的收據也不能再按「重印」。',
       ]},
