@@ -68,15 +68,23 @@ from public.staff s join auth.users u on u.id = s.user_id;
 ---
 
 ## 注意事項
-- EasyStore 同步（Edge Function `easystore-sync`）使用 service role，不受這次權限調整影響；
-  但它仍用「讀出庫存→算好→寫回」的方式更新，和店內結帳同時發生時可能互蓋，列為 P1 待修。
+- EasyStore 同步（Edge Function `easystore-sync`，原始碼在 `functions/easystore-sync/`）使用 service role。
+  - **店內 → 網店**：每筆店內庫存異動（結帳、退貨、作廢、進貨、盤點）若商品有對應 EasyStore，
+    會排入 `easystore_outbox`；pg_cron 每分鐘（有待送項目才）呼叫同步程式，用 EasyStore
+    `inventory_levels/adjust` 增減主要倉庫庫存。狀態：pending 待送、done 完成、failed 失敗（網店找不到商品等）、
+    review 推送中斷不確定是否已扣（不會自動重送，需人工核對網店庫存）。
+  - **網店 → 店內**：品名、價格等以官網為準；網店庫存變動以「差額」在資料庫內套用並留紀錄（`easystore_sync`），
+    不會蓋掉同時發生的店內結帳。手動同步按鈕會先推送再拉取。
+  - 已對應 EasyStore 的商品，POS 不能改品名／價格／SKU／分類／上架狀態（資料庫觸發器擋下），只能改條碼與進貨／盤點。
+  - 檢查待送狀況：`select status, count(*) from easystore_outbox group by 1;`
+  - 排程：`select * from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'easystore-push') order by start_time desc limit 5;`
 - 商品的「庫存」欄位改為只能透過結帳、退貨、「進貨」「盤點」按鈕改變，每次都會留下 `inventory_movements` 紀錄。
 
 ## 本機測試（工程師用）
 需要本機 PostgreSQL（不要連正式庫）：
 
 ```bash
-PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./supabase/tests/run_tests.sh   # 資料庫 89 項
+PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./supabase/tests/run_tests.sh   # 資料庫（含網店庫存同步 28 項）
 ```
 
 畫面端對端測試（Playwright + 本機 PostgREST，攔截所有 Supabase 連線，不會碰到正式庫）見 `tests/e2e/`：
@@ -85,5 +93,11 @@ PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./supabase/tests/run_tests.sh   # 資料
 PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./tests/e2e/setup_db.sh
 postgrest tests/e2e/pgrst.conf &          # 監聽 127.0.0.1:3901
 python3 -m http.server 8765 --bind 127.0.0.1 &   # 在 repo 根目錄
-cd tests/e2e && npm install && node e2e.js       # 55 項
+cd tests/e2e && npm install && node e2e.js       # 61 項
+```
+
+同步程式（easystore-sync）測試：本機 PostgREST + 模擬 EasyStore，不會碰到正式庫或真的網店：
+
+```bash
+PGHOST=/tmp PGPORT=5433 PGUSER=postgres POSTGREST=/path/to/postgrest ./tests/sync/run.sh   # 19 項，需要 deno
 ```

@@ -250,6 +250,31 @@ async function scan(page, code) {
     check(sql("select inventory from products where barcode='107523'") === '52', '盤點實際 52 → 52');
     await page.click('#product-modal button:has-text("取消")');
 
+    // ---------- 7b. 官網商品：價格以官網為準 ----------
+    sql("update products set easystore_variant_id = 9001, last_easystore_inventory = inventory where barcode='107521'");
+    await page.evaluate(() => { allProducts.find(p => p.barcode === '107521').easystore_variant_id = 9001; });
+    await page.locator('#prod-table-body tr', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
+    await page.waitForTimeout(300);
+    check(await visible(page, '#pm-linked-note'), '官網商品顯示「請到 EasyStore 修改」說明');
+    check(await page.locator('#pm-price').isDisabled() && await page.locator('#pm-name').isDisabled(), '官網商品的價格、品名欄位鎖定');
+    check(!(await page.locator('#pm-factory-barcode').isDisabled()), '官網商品仍可改原廠條碼');
+    await page.fill('#pm-factory-barcode', '4900000000017');
+    await page.click('#product-modal button:has-text("儲存商品")');
+    await page.waitForTimeout(800);
+    check(sql("select factory_barcode||'/'||price::int from products where barcode='107521'") === '4900000000017/65', '官網商品存檔只更新條碼，價格不變');
+    const pencilBefore = Number(sql("select inventory from products where barcode='107521'"));
+    await page.locator('#prod-table-body tr', { hasText: '鉛筆' }).first().locator('button:has-text("編輯")').click();
+    await page.waitForTimeout(300);
+    await page.click('button:has-text("＋ 進貨")');
+    await page.fill('#price-modal-input', '3');
+    await page.click('#price-modal button:has-text("確認")');
+    await page.waitForTimeout(800);
+    check(sql("select adjustment||'/'||reason||'/'||status from easystore_outbox order by id desc limit 1") === '3/restock/pending', '官網商品進貨 +3 → 排入待送網店');
+    check(Number(sql("select inventory from products where barcode='107521'")) === pencilBefore + 3, '官網商品仍可在 POS 進貨');
+    await page.click('#product-modal button:has-text("取消")');
+    sql("update products set easystore_variant_id = null where barcode='107521'");
+    await page.evaluate(() => { allProducts.find(p => p.barcode === '107521').easystore_variant_id = null; });
+
     // ---------- 8. 列印橋接 ----------
     const pendingBefore = Number(sql("select count(*) from print_jobs where status='pending'"));
     await page.click('.nav-tab[data-tab="print"]');

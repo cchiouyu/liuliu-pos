@@ -34,3 +34,7 @@ echo "== 第二階段 migration（上鎖）=="
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261212000002_p0_lockdown.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261212000002_p0_lockdown.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_phase2.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+echo "== 店內庫存 → 網店 migration =="
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000001_easystore_push.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000001_easystore_push.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_easystore.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
