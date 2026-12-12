@@ -14,7 +14,7 @@ const USERS = {
   'stranger@test': { id: '00000000-0000-0000-0000-0000000000a3', password: 'correct-pass' },
 };
 const supabaseUmd = fs.readFileSync(__dirname + '/node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'utf8');
-const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}'; document.head.appendChild(s); })();`;
+const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}@media (min-width:1024px){.lg\\\\:flex{display:flex!important}.lg\\\\:hidden{display:none!important}}'; document.head.appendChild(s); })();`;
 
 const sql = (q) => execSync(`psql -h /tmp -p 5433 -U postgres -d liuliu_pos_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -484,8 +484,8 @@ async function scan(page, code) {
     await context.close();
 
     // ---------- 18. 商品庫：篩選面板、分類、搜尋、款式收合 ----------
-    sql("update products set collections = array['◆ 書寫工具', '𝘗𝘪𝘰𝘯'], collection = '◆ 書寫工具' where barcode = '107521'");
-    sql("update products set collections = array['ɴᴇᴡ!! 這週的快樂是新品給的 :candy:', '◆ 紙膠帶', '𝘗𝘪𝘰𝘯'], collection = 'ɴᴇᴡ!! 這週的快樂是新品給的 :candy:' where barcode = '107522'");
+    sql("update products set collections = array['◆ 書寫工具', '𝘗𝘪𝘰𝘯'], collection = '◆ 書寫工具', easystore_variant_id = 9201 where barcode = '107521'");
+    sql("update products set collections = array['ɴᴇᴡ!! 這週的快樂是新品給的 :candy:', '◆ 紙膠帶', '𝘗𝘪𝘰𝘯'], collection = 'ɴᴇᴡ!! 這週的快樂是新品給的 :candy:', easystore_variant_id = 9202 where barcode = '107522'");
     sql("update products set collections = '{}', collection = '' where barcode = '107523'");
     ({ context, page } = await newPage(browser));
     await page.goto(APP);
@@ -540,7 +540,8 @@ async function scan(page, code) {
     check((await groups()) === 2 && (await summary()).includes('3 個款式'), '同一商品的款式收在一起（2 個商品、3 個款式）');
     const grp = page.locator('#prod-table-body [data-product-group="h:stationery-set"]');
     check((await grp.locator('[data-variant-row]').count()) === 0 && (await grp.textContent()).includes('2 款'), '多款式商品預設收合，顯示「2 款」');
-    await grp.locator('div').first().click();
+    await grp.locator('text=2 款').click();
+    check(!(await summary()).includes('清除全部'), '（點商品不會誤加篩選條件）');
     await page.waitForTimeout(300);
     check((await grp.locator('[data-variant-row]').count()) === 2, '點商品 → 展開 2 個款式');
     await page.fill('#prod-search', '107523');

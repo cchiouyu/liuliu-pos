@@ -42,3 +42,7 @@ echo "== 收據樣式 migration =="
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000004_receipt_templates.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000004_receipt_templates.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_receipt_templates.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+echo "== 商品所有分類 migration =="
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_product_collections.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'

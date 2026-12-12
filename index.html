@@ -3430,10 +3430,10 @@
     // =========================================================================
     // TAB 2: 商品管理、分類篩選、一鍵上架切換、釘選與自動編碼 (107521 接續)
     // =========================================================================
-    // 商品的所有分類：優先用官網同步下來的 collections 陣列，舊資料才拆 collection 字串
+    // 商品的所有分類：官網商品用同步下來的 collections 陣列；POS 自建商品用「分類」欄位（可在 POS 編輯）
     function parseProductCollections(p) {
       if (!p) return [];
-      if (Array.isArray(p.collections) && p.collections.length) {
+      if (p.easystore_variant_id != null && Array.isArray(p.collections) && p.collections.length) {
         return p.collections.map(c => String(c || '').trim()).filter(Boolean);
       }
       if (!p.collection) return [];
