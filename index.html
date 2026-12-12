@@ -101,8 +101,38 @@
     .ll-switch.on { background: #5c7c6b; }
     .ll-switch.on::after { left: 19px; }
 
+    /* ---------- 橫放：購物車在左、搜尋＋結帳在右 ---------- */
+    @media (min-width: 1024px) {
+      #tab-pos { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: "cart search" "cart pay"; }
+      #tab-pos > .pos-search-col { grid-area: search; min-height: 0; min-width: 0; }
+      #tab-pos > .pos-cart-card { grid-area: cart; min-height: 0; min-width: 0; overflow-x: clip; }
+      #tab-pos > .pos-pay-card { grid-area: pay; }
+      /* 搜尋中：搜尋結果暫時蓋住右下的結帳區 */
+      #tab-pos.is-searching > .pos-search-col { grid-row: 1 / 3; }
+      #tab-pos.is-searching > .pos-pay-card { display: none; }
+      #tab-pos.is-searching #pos-search-done { display: flex; }
+    }
+    #pos-search-done { display: none; }
+
     /* ---------- v1.12 購物車 ---------- */
-    .cart-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 11px 8px; border-bottom: 1px dashed #e8dfd5; align-items: center; border-radius: 12px; transition: background .6s; }
+    .cart-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 8px; padding: 7px 6px; border-bottom: 1px dashed #e8dfd5; align-items: center; border-radius: 12px; transition: background .6s; }
+    .cart-row .cr-total { font-size: 15.5px; font-weight: 800; text-align: right; white-space: nowrap; min-width: 52px; font-variant-numeric: tabular-nums; }
+    .cart-row .cr-meta { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 27px; margin-top: 2px; }
+    .cart-row .cr-meta .cr-var { font-size: 12px; color: #8c7f73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .cart-row .cart-unit { padding: 3px 8px; font-size: 12px; border-radius: 8px; flex-shrink: 0; }
+    .cart-row .ll-step button { width: 38px; height: 38px; }
+    .cart-row .ll-step span { min-width: 32px; height: 38px; line-height: 38px; }
+    .cart-row .cart-del { width: 34px; height: 38px; }
+    @media (max-width: 639px) {
+      .cart-row { row-gap: 4px; }
+      .cart-row > .min-w-0 { grid-column: 1 / -1; }
+      .cart-row > .ll-step { grid-column: 2; }
+    }
+    .cart-more { position: sticky; z-index: 2; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; height: 0; overflow: visible; }
+    .cart-more.hidden { display: none; }
+    .cart-more span { display: block; pointer-events: auto; cursor: pointer; font-size: 12px; line-height: 18px; font-weight: 800; color: #fff; background: rgba(61,53,46,.85); border-radius: 999px; padding: 3px 12px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+    .cart-more.top { top: 0; } .cart-more.top span { transform: translateY(2px); }
+    .cart-more.bot { bottom: 0; } .cart-more.bot span { transform: translateY(-24px); }
     #tab-reports.is-loading > :not(:first-child) { opacity: .45; transition: opacity .15s; }
     .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .cal-week span { font-size: 12px; font-weight: 700; color: #8a7d70; }
@@ -127,17 +157,17 @@
     .ll-step span { min-width: 38px; text-align: center; font-weight: 800; font-size: 16px; background: #fff; height: 40px; line-height: 40px; border-left: 1px solid #e8dfd5; border-right: 1px solid #e8dfd5; }
     .cart-del { width: 40px; height: 40px; border-radius: 11px; color: #b9aca0; display: flex; align-items: center; justify-content: center; }
     .cart-del:hover { color: #ef4444; background: #fef2f2; }
-    .pay-btn { height: 52px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
+    .pay-btn { height: 44px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
     .pay-btn.is-active { border-color: #d97757; background: #fdf0ea; color: #bf5f40; }
     .lp-logo { display: inline-flex; align-items: baseline; gap: 3px; background: #00B900; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
     .lp-logo b { font-weight: 900; }
     .quick-cash { flex: 1; height: 42px; border-radius: 11px; border: 1px solid #e8dfd5; background: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
     .quick-cash.is-active { background: #3d352e; color: #fff; border-color: #3d352e; }
-    .cash-box { border: 1px solid #e8dfd5; border-radius: 14px; padding: 7px 12px; background: #fff; text-align: left; }
-    .cash-box small { font-size: 12px; color: #8c7f73; font-weight: 700; display: block; }
+    .cash-box { border: 1px solid #e8dfd5; border-radius: 14px; padding: 6px 12px; background: #fff; text-align: left; display: flex; align-items: center; gap: 10px; min-height: 48px; }
+    .cash-box small { font-size: 12px; color: #8c7f73; font-weight: 700; display: block; flex-shrink: 0; }
     .cash-box div { font-size: 21px; font-weight: 800; line-height: 1.2; }
     .cash-box.chg { background: #eef5f1; border-color: #cfe2d7; }
-    #checkout-btn { flex: 1; min-height: 58px; border-radius: 16px; background: #d97757; color: #fff; font-size: 19px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 12px rgba(217,119,87,.35); transition: transform .1s, background .15s; }
+    #checkout-btn { flex: 1; min-height: 54px; border-radius: 16px; background: #d97757; color: #fff; font-size: 19px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 4px 12px rgba(217,119,87,.35); transition: transform .1s, background .15s; }
     #checkout-btn:hover { background: #bf5f40; }
     #checkout-btn:active { transform: scale(.99); }
     #checkout-btn:disabled { opacity: .7; }
@@ -374,7 +404,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.19</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.20</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -403,7 +433,7 @@
     <!-- TAB 1: 結帳 (POS) -->
     <section id="tab-pos" class="tab-view h-full min-h-0 flex flex-col lg:flex-row gap-3.5 p-3.5 overflow-y-auto scroll-smooth-touch">
       <!-- 左側：掃碼搜尋、快速分類、商品格 -->
-      <div class="flex-1 lg:flex-[1.3] flex flex-col gap-2.5 min-h-[300px] max-h-[48vh] lg:max-h-none lg:min-h-0 lg:overflow-hidden shrink-0 lg:shrink">
+      <div class="pos-search-col flex-1 lg:flex-[1.3] flex flex-col gap-2.5 min-h-[300px] max-h-[48vh] lg:max-h-none lg:min-h-0 lg:overflow-hidden shrink-0 lg:shrink">
         <div class="bg-white border border-line rounded-2xl pl-3.5 pr-2 h-[54px] shadow-sm flex items-center gap-2.5 shrink-0">
           <svg class="ico text-muted"><use href="#i-search"/></svg>
           <input id="pos-scan-input" type="text" autocomplete="off"
@@ -422,10 +452,11 @@
         </div>
 
         <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2.5 pl-2.5 pr-1"></div>
+        <button type="button" id="pos-search-done" onclick="clearPosSearch()" class="shrink-0 h-[50px] rounded-2xl bg-ink text-white font-extrabold items-center justify-center gap-2"><svg class="ico"><use href="#i-x"/></svg>清除搜尋，回到結帳</button>
       </div>
 
-      <!-- 右側：購物車與結帳 -->
-      <div class="flex-1 flex flex-col bg-white border border-line rounded-[18px] shadow-sm shrink-0 lg:shrink lg:min-h-0 lg:overflow-y-auto scroll-smooth-touch">
+      <!-- 購物車（橫放時在左半邊） -->
+      <div class="pos-cart-card flex flex-col bg-white border border-line rounded-t-[18px] lg:rounded-[18px] shadow-sm shrink-0 lg:min-h-0">
         <div class="px-3.5 py-2.5 border-b border-line flex justify-between items-center gap-2 shrink-0">
           <div class="flex items-center gap-2">
             <svg class="ico"><use href="#i-cart"/></svg>
@@ -460,17 +491,14 @@
           </div>
         </div>
 
-        <div class="mt-2 px-3.5 py-3 border-t border-line bg-[#fffdfa] rounded-b-[18px] flex flex-col gap-2 shrink-0">
-          <div class="flex flex-col gap-1 text-sm">
-            <div class="flex justify-between items-center">
-              <span class="text-muted">小計<span id="cart-subtotal-qty"></span></span>
-              <span id="cart-subtotal" class="font-semibold">NT$ 0</span>
-            </div>
-            <div id="cart-promo-line" class="hidden flex justify-between items-center font-bold text-emerald-700">
-              <span>促銷折抵</span><span id="cart-promo-line-amount"></span>
-            </div>
-            <div class="flex justify-between items-center gap-2">
-              <span class="text-muted">手動折扣</span>
+      </div>
+
+      <!-- 結帳（橫放時在右下） -->
+      <div class="pos-pay-card flex flex-col bg-white border border-line border-t-0 lg:border-t rounded-b-[18px] lg:rounded-[18px] shadow-sm shrink-0 -mt-3.5 lg:mt-0">
+        <div class="px-3.5 py-3 border-t border-line lg:border-t-0 bg-[#fffdfa] rounded-b-[18px] lg:rounded-[18px] flex flex-col gap-2 shrink-0">
+          <div class="flex justify-between items-center gap-3">
+            <div class="min-w-0 flex flex-col items-start gap-1 text-[13px]">
+              <div class="text-muted whitespace-nowrap">小計<span id="cart-subtotal-qty"></span> <span id="cart-subtotal" class="font-semibold text-ink">NT$ 0</span><span id="cart-promo-line" class="hidden font-bold text-emerald-700" style="margin-left:8px">促銷 <span id="cart-promo-line-amount"></span></span></div>
               <div class="flex items-center gap-1.5">
                 <button type="button" id="disc-btn" onclick="openDiscountNumpad()" class="inline-flex items-center gap-1.5 text-[13px] font-bold border border-dashed border-[#d8c8b8] rounded-[10px] px-2.5 py-1.5 bg-white"></button>
                 <button type="button" id="disc-clear-btn" onclick="clearManualDiscount()" title="取消手動折扣" class="hidden ll-sq" style="width:32px;height:32px"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
@@ -478,11 +506,10 @@
               <input type="hidden" id="cart-discount" value="0" />
               <input type="hidden" id="cart-discount-rate" value="" />
             </div>
-          </div>
-
-          <div class="flex justify-between items-end pt-2 border-t border-line">
-            <strong class="text-[15px]">應收</strong>
-            <span id="cart-total" class="text-[34px] leading-none font-black text-terracotta tracking-tight">NT$ 0</span>
+            <div class="text-right shrink-0">
+              <div class="text-[13px] font-bold">應收</div>
+              <span id="cart-total" class="text-[34px] leading-none font-black text-terracotta tracking-tight">NT$ 0</span>
+            </div>
           </div>
 
           <!-- 付款方式 -->
@@ -2519,6 +2546,7 @@
       if (!container) return;
 
       const q = (document.getElementById('pos-scan-input')?.value || '').trim();
+      document.getElementById('tab-pos')?.classList.toggle('is-searching', !!q);
       let list = [];
       let showingPinnedList = false;
       renderPosChips(q);
@@ -2666,6 +2694,34 @@
       showToast(`已加入：${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`);
     }
 
+    // 購物車清單上／下還有幾樣沒顯示在畫面上
+    function updateCartMore() {
+      const box = document.getElementById('cart-items');
+      const top = document.getElementById('cart-more-top');
+      const bot = document.getElementById('cart-more-bot');
+      if (!box || !top || !bot) return;
+      const br = box.getBoundingClientRect();
+      let above = 0, below = 0;
+      box.querySelectorAll('.cart-row').forEach(r => {
+        const rr = r.getBoundingClientRect();
+        if (rr.top + rr.height / 2 < br.top) above++;
+        else if (rr.top + rr.height / 2 > br.bottom) below++;
+      });
+      top.classList.toggle('hidden', !above);
+      bot.classList.toggle('hidden', !below);
+      top.firstElementChild.textContent = `↑ 上面還有 ${above} 樣`;
+      bot.firstElementChild.textContent = `↓ 下面還有 ${below} 樣`;
+    }
+    function scrollCartEdge(dir) {
+      const box = document.getElementById('cart-items');
+      if (box) box.scrollTo({ top: dir < 0 ? 0 : box.scrollHeight, behavior: 'smooth' });
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const box = document.getElementById('cart-items');
+      if (box) box.addEventListener('scroll', () => requestAnimationFrame(updateCartMore), { passive: true });
+      window.addEventListener('resize', () => requestAnimationFrame(updateCartMore));
+    });
+
     function changeCartQty(idx, delta) {
       if (!cart[idx]) return;
       cart[idx].qty += delta;
@@ -2752,9 +2808,9 @@
       const freshKey = (Date.now() - lastAddedAt < 1500) ? lastAddedCartKey : null;
       if (cart.length === 0) {
         container.innerHTML = `<div class="flex flex-col items-center justify-center text-center text-muted text-sm py-10 gap-2">
-            ${icon('scan', 'ico-xl')}<div>掃描條碼或點左邊的商品開始結帳</div></div>`;
+            ${icon('scan', 'ico-xl')}<div>掃描條碼或點選商品開始結帳</div></div>`;
       } else {
-        container.innerHTML = cart.map((item, idx) => {
+        container.innerHTML = `<div class="cart-more top hidden" id="cart-more-top"><span onclick="scrollCartEdge(-1)"></span></div>` + cart.map((item, idx) => {
           const orig = Number(item.product.price) || 0;
           const changed = orig > 0 && item.unitPrice !== orig;
           const isFresh = freshKey === `${item.product.id}|${item.unitPrice}`;
@@ -2762,24 +2818,20 @@
           <div class="cart-row${isFresh ? ' just-added' : ''}" data-cart-row="${idx}">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 min-w-0"><span class="cart-no" title="第 ${idx + 1} 項">${idx + 1}</span><span class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</span></div>
-              <div class="text-xs text-muted truncate pl-[27px]">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</div>
-            </div>
-            <div class="text-base font-extrabold text-right whitespace-nowrap">$${formatNum(item.unitPrice * item.qty)}</div>
-            <div class="cr-sub">
-              <button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">
-                ${changed ? `<s>$${formatNum(orig)}</s> 改 $${formatNum(item.unitPrice)}` : `單價 $${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}
-              </button>
-              <div class="flex items-center gap-1.5">
-                <div class="ll-step">
-                  <button type="button" onclick="changeCartQty(${idx}, -1)" aria-label="減少一件">${icon('minus')}</button>
-                  <span>${item.qty}</span>
-                  <button type="button" onclick="changeCartQty(${idx}, 1)" aria-label="增加一件">${icon('plus')}</button>
-                </div>
-                <button type="button" onclick="removeCartItem(${idx})" class="cart-del" title="從購物車移除">${icon('x')}</button>
+              <div class="cr-meta">
+                <button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">${changed ? `<s>$${formatNum(orig)}</s> $${formatNum(item.unitPrice)}` : `$${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}</button>
+                <span class="cr-var">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</span>
               </div>
             </div>
+            <div class="ll-step">
+              <button type="button" onclick="changeCartQty(${idx}, -1)" aria-label="減少一件">${icon('minus')}</button>
+              <span>${item.qty}</span>
+              <button type="button" onclick="changeCartQty(${idx}, 1)" aria-label="增加一件">${icon('plus')}</button>
+            </div>
+            <div class="cr-total">$${formatNum(item.unitPrice * item.qty)}</div>
+            <button type="button" onclick="removeCartItem(${idx})" class="cart-del" title="從購物車移除">${icon('x')}</button>
           </div>`;
-        }).join('');
+        }).join('') + `<div class="cart-more bot hidden" id="cart-more-bot"><span onclick="scrollCartEdge(1)"></span></div>`;
         if (freshKey) {
           const row = container.querySelector('.cart-row.just-added');
           if (row) {
@@ -2789,6 +2841,8 @@
         }
       }
 
+      requestAnimationFrame(updateCartMore);
+      setTimeout(updateCartMore, 450);
       const { subtotal, promoDiscount, promoApplied, promoHint, manualDiscount, total } = getCartTotals();
       document.getElementById('cart-subtotal').textContent = `NT$ ${formatNum(subtotal)}`;
       document.getElementById('cart-subtotal-qty').textContent = totalQty ? `（${totalQty} 件）` : '';
@@ -7114,6 +7168,12 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.20', items: [
+        '結帳頁改版：iPad 橫放時，購物車移到左半邊，一次可以看到約 10 樣商品；右上是掃條碼／搜尋和常用商品，右下是結帳區。',
+        '購物車每樣商品改成一行：品名、單價（點 ✎ 可改）、數量、小計、刪除都在同一行，直放也能多看好幾樣。清單上下還有商品沒顯示時，會出現「上面／下面還有 N 樣」，點一下就捲過去。',
+        '橫放時打字搜尋，搜尋結果會暫時蓋住結帳區，顯示更多結果；按「清除搜尋，回到結帳」或 ✕ 就回來。用條碼槍掃描不受影響。',
+        '小計、促銷、加折扣和應收合併在同一排，結帳區變得比較精簡。',
+      ]},
       { v: '1.19', items: [
         '用手點商品加入購物車成功時，會「滴」一聲提示。用條碼槍掃描時不會多出聲音（條碼槍自己會嗶）。不想要的話，到「設定 → 一般設定」關掉「手動加入購物車提示音」。',
       ]},
