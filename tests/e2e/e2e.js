@@ -307,11 +307,11 @@ async function scan(page, code) {
     await page.locator('#report-orders-list > div', { hasText: '筆記本' }).first().locator('button:has-text("部分退貨")').click();
     await page.waitForTimeout(300);
     await page.locator('#refund-items-list > div', { hasText: '筆記本' }).locator('button:has-text("＋")').click();
-    await page.selectOption('#refund-method', 'transfer');
+    await page.selectOption('#refund-method', 'pxpay');
     await page.click('#refund-submit-btn');
     await page.waitForTimeout(1200);
     check((await toast(page)).includes('應退 NT$ 320'), '退貨後顯示資料庫算出的應退金額：' + (await toast(page)));
-    check(sql("select amount||'/'||refund_method from refunds") === '320/transfer', '退款紀錄寫入（320、轉帳）');
+    check(sql("select amount||'/'||refund_method from refunds") === '320/pxpay', '退款紀錄寫入（320、全支付）');
 
     // ---------- 10. 登出 ----------
     await page.click('#staff-badge');
@@ -610,6 +610,15 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     check((await toast(page)).includes('結帳完成'), 'v1.12 結帳頁可以正常結帳');
     check(sql("select total from orders order by created_at desc limit 1") === String(t2), '訂單金額 = 改價後的應收 ' + t2);
+    const payLabels = await page.locator('.pay-btn').allTextContents();
+    check(payLabels.length === 3 && payLabels.join('|').replace(/\s/g, '') === '現金|LINEPay|全支付', '付款方式只有 現金、LINE Pay、全支付');
+    await scan(page, '107522');
+    await page.click('.pay-btn[data-pay="pxpay"]');
+    check((await page.locator('#non-cash-hint').textContent()).includes('全支付'), '選全支付 → 顯示確認付款提示、不用輸入收現');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(sql("select payment_method||'/'||total from orders order by created_at desc limit 1") === 'pxpay/85', '全支付結帳寫入資料庫');
+    await page.click('.pay-btn[data-pay="cash"]');
     await page.click('[data-pos-chip="recent"]');
     await page.waitForTimeout(300);
     check((await page.locator('#pos-results [data-pos-card]').count()) === 2, '快速分類「最近賣出」列出剛賣掉的 2 樣');
@@ -620,10 +629,10 @@ async function scan(page, code) {
     check((await page.locator('#report-date-label').textContent()).includes('今天'), '報表日期顯示「今天」');
     check((await page.locator('#report-top').textContent()).includes('鉛筆'), '「賣最好的 5 樣」列出鉛筆');
     check((await page.locator('#report-hours i.top').count()) === 1, '每小時營業額標出最忙的時段');
-    await page.click('#report-pay-chips button:has-text("轉帳")');
+    await page.click('#report-pay-chips button:has-text("全支付")');
     await page.waitForTimeout(200);
     const transferRows = await page.locator('#report-orders-list [onclick^="reprintOrder"]').count();
-    check(transferRows === Number(sql("select count(*) from orders where payment_method='transfer' and status <> 'voided' and created_at::date = now()::date")), '訂單可以只看「轉帳」');
+    check(transferRows === Number(sql("select count(*) from orders where payment_method='pxpay' and status <> 'voided' and created_at::date = now()::date")) && transferRows === 1, '訂單可以只看「全支付」');
     await page.click('button[onclick="shiftReportDate(-1)"]');
     await page.waitForTimeout(800);
     check((await page.locator('#report-date-label').textContent()).includes('昨天'), '按「‹」換到前一天');

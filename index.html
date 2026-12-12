@@ -466,7 +466,7 @@
           <div class="grid grid-cols-3 gap-2">
             <button type="button" class="pay-btn is-active" data-pay="cash" onclick="selectPayMethod('cash')"><svg class="ico"><use href="#i-cash"/></svg>現金</button>
             <button type="button" class="pay-btn" data-pay="line_pay" onclick="selectPayMethod('line_pay')"><span class="lp-logo"><b>LINE</b>Pay</span></button>
-            <button type="button" class="pay-btn" data-pay="transfer" onclick="selectPayMethod('transfer')"><svg class="ico"><use href="#i-bank"/></svg>轉帳</button>
+            <button type="button" class="pay-btn" data-pay="pxpay" onclick="selectPayMethod('pxpay')"><svg class="ico"><use href="#i-phone"/></svg>全支付</button>
           </div>
 
           <!-- 現金：快捷金額＋收現／找零 -->
@@ -645,7 +645,8 @@
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-bold">
           <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#d97757"></i>現金 <span id="kpi-cash">NT$ 0</span></span>
           <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#00B900"></i>LINE Pay <span id="kpi-linepay">NT$ 0</span></span>
-          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#3b6fb6"></i>轉帳 <span id="kpi-transfer">NT$ 0</span></span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#c8102e"></i>全支付 <span id="kpi-pxpay">NT$ 0</span></span>
+          <span id="kpi-transfer-wrap" class="hidden flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-[3px] inline-block" style="background:#3b6fb6"></i>轉帳（舊訂單） <span id="kpi-transfer">NT$ 0</span></span>
         </div>
       </div>
 
@@ -1236,7 +1237,7 @@
         <select id="refund-method" class="px-2.5 py-1.5 rounded-xl border border-line text-sm font-semibold bg-white outline-none focus:border-terracotta">
           <option value="cash">現金</option>
           <option value="line_pay">LINE Pay</option>
-          <option value="transfer">轉帳</option>
+          <option value="pxpay">全支付</option>
         </select>
       </div>
 
@@ -2876,6 +2877,7 @@
     }
 
     function selectPayMethod(method) {
+      if (!['cash', 'line_pay', 'pxpay'].includes(method)) method = 'cash'; // 舊版暫存的「轉帳」改回現金
       payMethod = method;
       document.querySelectorAll('.pay-btn').forEach(b => {
         b.classList.toggle('is-active', b.dataset.pay === method);
@@ -2885,9 +2887,9 @@
       if (method === 'line_pay') {
         hint.classList.remove('hidden'); hint.classList.add('flex');
         hint.innerHTML = `${icon('phone', 'ico-sm')}<span>LINE Pay：請確認客人已出示付款成功畫面後再按結帳。</span>`;
-      } else if (method === 'transfer') {
+      } else if (method === 'pxpay') {
         hint.classList.remove('hidden'); hint.classList.add('flex');
-        hint.innerHTML = `${icon('bank', 'ico-sm')}<span>轉帳：請確認客人已完成轉帳並核對入帳畫面。</span>`;
+        hint.innerHTML = `${icon('phone', 'ico-sm')}<span>全支付：請確認客人已出示付款成功畫面後再按結帳。</span>`;
       } else {
         hint.classList.add('hidden'); hint.classList.remove('flex');
       }
@@ -4595,7 +4597,7 @@
 
         currentReportOrders = orders;
 
-        let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, transferTotal = 0;
+        let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, pxpayTotal = 0, transferTotal = 0;
         for (const o of orders) {
           if (o.status === 'voided') continue;
           const amt = Number(o.total) || 0;
@@ -4603,6 +4605,7 @@
           activeCount += 1;
           if (o.payment_method === 'cash') cashTotal += amt;
           else if (o.payment_method === 'line_pay') linePayTotal += amt;
+          else if (o.payment_method === 'pxpay') pxpayTotal += amt;
           else if (o.payment_method === 'transfer') transferTotal += amt;
         }
 
@@ -4610,8 +4613,10 @@
         document.getElementById('kpi-count').textContent = `${activeCount} 筆`;
         document.getElementById('kpi-cash').textContent = `NT$ ${formatNum(cashTotal)}`;
         document.getElementById('kpi-linepay').textContent = `NT$ ${formatNum(linePayTotal)}`;
+        document.getElementById('kpi-pxpay').textContent = `NT$ ${formatNum(pxpayTotal)}`;
         document.getElementById('kpi-transfer').textContent = `NT$ ${formatNum(transferTotal)}`;
-        renderReportExtras(dateStr, orders, { totalSales, activeCount, cashTotal, linePayTotal, transferTotal });
+        document.getElementById('kpi-transfer-wrap').classList.toggle('hidden', !transferTotal);
+        renderReportExtras(dateStr, orders, { totalSales, activeCount, cashTotal, linePayTotal, pxpayTotal, transferTotal });
 
         const banner = document.getElementById('closing-status-banner');
         const closedRev = closing ? (closing.total_revenue ?? closing.total_sales ?? 0) : 0;
@@ -4697,10 +4702,10 @@
         </div>`).join('') : '<div class="text-sm text-muted py-6 text-center">這天還沒有賣出商品</div>';
 
       // 付款比例條
-      const sum = t.cashTotal + t.linePayTotal + t.transferTotal;
+      const sum = t.cashTotal + t.linePayTotal + t.pxpayTotal + t.transferTotal;
       const pct = (v) => sum ? (v / sum) * 100 : 0;
       document.getElementById('pay-split').innerHTML = sum
-        ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.transferTotal)}%;background:#3b6fb6"></i>`
+        ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.pxpayTotal)}%;background:#c8102e"></i><i style="width:${pct(t.transferTotal)}%;background:#3b6fb6"></i>`
         : '';
       document.getElementById('kpi-drawer').textContent = `日結對帳：這天現金收入 NT$ ${formatNum(t.cashTotal)}（不含開店零用金）`;
 
@@ -4754,6 +4759,7 @@
     function payMethodPill(method) {
       if (method === 'cash') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fdeee7] text-[#bf5f40]">現金</span>';
       if (method === 'line_pay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#e3f7e3] text-[#0a7a0a]">LINE Pay</span>';
+      if (method === 'pxpay') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#fde8e8] text-[#c8102e]">全支付</span>';
       if (method === 'transfer') return '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#eaf1fb] text-[#3b6fb6]">轉帳</span>';
       return `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream">${escapeHtml(method || '')}</span>`;
     }
@@ -4762,7 +4768,9 @@
       const orders = currentReportOrders || [];
       const chips = document.getElementById('report-pay-chips');
       const cnt = (m) => orders.filter(o => m === 'all' || o.payment_method === m).length;
-      chips.innerHTML = [['all', '全部'], ['cash', '現金'], ['line_pay', 'LINE Pay'], ['transfer', '轉帳']]
+      const payChips = [['all', '全部'], ['cash', '現金'], ['line_pay', 'LINE Pay'], ['pxpay', '全支付']];
+      if (orders.some(o => o.payment_method === 'transfer')) payChips.push(['transfer', '轉帳']);
+      chips.innerHTML = payChips
         .map(([k, l]) => `<button type="button" class="ll-chip${reportPayFilter === k ? ' is-active' : ''}" onclick="setReportPayFilter('${k}')">${l} <span class="cnt">${cnt(k)}</span></button>`).join('');
 
       const listEl = document.getElementById('report-orders-list');
@@ -4938,7 +4946,13 @@
       }
 
       const methodSel = document.getElementById('refund-method');
-      if (methodSel) methodSel.value = ['cash', 'line_pay', 'transfer'].includes(order.payment_method) ? order.payment_method : 'cash';
+      if (methodSel) {
+        // 舊訂單是「轉帳」時，才多出「轉帳」這個選項
+        const opts = [['cash', '現金'], ['line_pay', 'LINE Pay'], ['pxpay', '全支付']];
+        if (order.payment_method === 'transfer') opts.push(['transfer', '轉帳']);
+        methodSel.innerHTML = opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+        methodSel.value = opts.some(([v]) => v === order.payment_method) ? order.payment_method : 'cash';
+      }
 
       renderRefundModalItems();
       openModal('refund-modal');
@@ -5124,7 +5138,7 @@
 
     async function saveDailyClosing() {
       const dateStr = document.getElementById('report-date').value || getLocalDateStr();
-      let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, transferTotal = 0;
+      let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, pxpayTotal = 0, transferTotal = 0;
       for (const o of currentReportOrders) {
         if (o.status === 'voided') continue;
         const amt = Number(o.total) || 0;
@@ -5132,6 +5146,7 @@
         activeCount += 1;
         if (o.payment_method === 'cash') cashTotal += amt;
         else if (o.payment_method === 'line_pay') linePayTotal += amt;
+        else if (o.payment_method === 'pxpay') pxpayTotal += amt;
         else if (o.payment_method === 'transfer') transferTotal += amt;
       }
 
@@ -5141,6 +5156,7 @@
         transaction_count: activeCount,
         cash_total: cashTotal,
         linepay_total: linePayTotal,
+        pxpay_total: pxpayTotal,
         transfer_total: transferTotal
       };
 
@@ -6223,6 +6239,7 @@
     function payMethodLabel(method) {
       if (method === 'cash') return '現金';
       if (method === 'line_pay') return 'LINE Pay';
+      if (method === 'pxpay') return '全支付';
       if (method === 'transfer') return '轉帳';
       return method || '';
     }
@@ -6391,6 +6408,7 @@
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
       { v: '1.12', items: [
+        '付款方式改成「現金、LINE Pay、全支付」三種（拿掉轉帳）；報表、日結、退貨也都改成這三種。',
         '結帳頁重新設計：購物車每一行變大，＋／－ 更好按；改過價的商品會變黃色並顯示原價；剛掃進來的那一行會亮一下。',
         '折扣改成按「加折扣」跳出數字鍵盤，可以切換「折抵金額」或「打幾折」。',
         '收現金有快捷按鈕（剛好、往上湊整的金額），按一下就算好找零；應收金額和結帳按鈕都放大了。',

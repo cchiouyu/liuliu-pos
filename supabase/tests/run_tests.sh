@@ -46,3 +46,6 @@ echo "== 商品所有分類 migration =="
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_product_collections.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000006_pxpay.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000006_pxpay.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_pxpay.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
