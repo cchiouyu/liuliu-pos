@@ -572,6 +572,13 @@ async function pull(dryRun: boolean, started: number) {
   return summary;
 }
 
+// Remember when the last full sync ran and how it went (shown in the POS sync dialog).
+async function recordSync(ok: boolean, source: string, note: string) {
+  try {
+    await rpc("easystore_record_sync", { p_ok: ok, p_source: source, p_note: note });
+  } catch { /* never fail a sync just because the status could not be saved */ }
+}
+
 Deno.serve(async (req) => {
   const started = Date.now();
   if (req.method === "OPTIONS") {
@@ -630,8 +637,12 @@ Deno.serve(async (req) => {
     }
     const summary = await pull(false, started);
     summary.push = push;
+    await recordSync(!summary.aborted, isCron ? "auto" : "manual",
+      summary.aborted ? "安全保護：新增商品過多，已取消寫入"
+        : `新增 ${summary.inserts}、更新 ${summary.updates}、庫存調整 ${summary.inventory_applied ?? 0}`);
     return jsonResponse(summary);
   } catch (e: any) {
+    if (mode === "full") await recordSync(false, isCron ? "auto" : "manual", String(e?.message ?? e));
     return jsonResponse({ error: String(e?.message ?? e) }, 500);
   } finally {
     try {

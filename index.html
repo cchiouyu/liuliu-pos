@@ -103,6 +103,19 @@
 
     /* ---------- v1.12 購物車 ---------- */
     .cart-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 11px 8px; border-bottom: 1px dashed #e8dfd5; align-items: center; border-radius: 12px; transition: background .6s; }
+    #tab-reports.is-loading > :not(:first-child) { opacity: .45; transition: opacity .15s; }
+    .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-week span { font-size: 12px; font-weight: 700; color: #8a7d70; }
+    .cal-day { height: 50px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: #faf7f2; border: 1.5px solid transparent; }
+    .cal-day b { font-size: 15px; font-weight: 800; color: #3d352e; line-height: 1.1; }
+    .cal-day small { font-size: 10px; font-weight: 700; color: #5c7c6b; line-height: 1.1; min-height: 11px; }
+    .cal-day.has-sales { background: #eef5f1; }
+    .cal-day.is-today { border-color: #d97757; }
+    .cal-day.is-sel { background: #d97757; border-color: #d97757; }
+    .cal-day.is-sel b, .cal-day.is-sel small { color: #fff; }
+    .cal-day:disabled { opacity: .3; background: transparent; }
+    .cart-no { flex-shrink: 0; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 7px; background: #f3ece4; color: #8a7d70; font-size: 12px; font-weight: 800; line-height: 21px; text-align: center; font-variant-numeric: tabular-nums; }
+    .cart-row.just-added .cart-no { background: #d97757; color: #fff; }
     .cart-row.just-added { background: #fff3ec; border-bottom-color: transparent; }
     .cart-row .cr-sub { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .cart-unit { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #bf5f40; background: #fbeee8; border-radius: 9px; padding: 6px 9px; white-space: nowrap; }
@@ -190,6 +203,20 @@
     /* 提示訊息只顯示，不攔截點擊（v1.13：以前淡出後還擋著分頁） */
     #toast { pointer-events: none !important; }
     .nav-ico-wrap { position: relative; display: inline-flex; }
+    .conn-dot { position: relative; width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: #faf7f2; border: 1px solid #e8dfd5; flex-shrink: 0; }
+    .conn-dot i { width: 12px; height: 12px; border-radius: 50%; background: #d9a441; box-shadow: 0 0 0 3px rgba(217,164,65,.2); }
+    .conn-dot[data-state="ok"] i { background: #3aa86b; box-shadow: 0 0 0 3px rgba(58,168,107,.2); }
+    .conn-dot[data-state="error"] i { background: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.2); }
+    .conn-dot[data-state="loading"] i { animation: connPulse 1s ease-in-out infinite; }
+    @keyframes connPulse { 50% { opacity: .35; } }
+    .conn-dot span { position: absolute; top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #3aa86b; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+    .conn-dot span:empty { display: none; }
+    #auto-print-default-switch.on, #checkout-sound-switch.on { background: #10b981; }
+    .set-card { background: #fff; border: 1px solid #e8dfd5; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .set-card h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #8a7d70; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .set-row b { display: block; font-size: 15px; color: #3d352e; }
+    .set-row p { font-size: 12.5px; color: #8a7d70; line-height: 1.5; margin-top: 2px; }
     .nav-badge { position: absolute; top: -8px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
     .nav-badge.hidden { display: none; }
     @media (min-width: 768px) { .nav-ico-wrap:has(.nav-badge:not(.hidden)) { margin-right: 8px; } }
@@ -223,6 +250,7 @@
       <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
       <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
       <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></symbol>
@@ -345,7 +373,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.13</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.14</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -353,24 +381,10 @@
       <button type="button" class="nav-tab" data-tab="products" onclick="switchTab('products')"><svg class="ico ico-lg"><use href="#i-box"/></svg><span>商品庫</span></button>
       <button type="button" class="nav-tab" data-tab="promos" onclick="switchTab('promos')"><svg class="ico ico-lg"><use href="#i-tag"/></svg><span>促銷</span></button>
       <button type="button" class="nav-tab" data-tab="reports" onclick="switchTab('reports')"><svg class="ico ico-lg"><use href="#i-chart"/></svg><span>報表</span></button>
-      <button type="button" class="nav-tab" data-tab="print" onclick="switchTab('print')"><span class="nav-ico-wrap"><svg class="ico ico-lg"><use href="#i-printer"/></svg><span id="print-tab-badge" class="nav-badge hidden" aria-label="標籤待印張數"></span></span><span>列印中心</span></button>
+      <button type="button" class="nav-tab" data-tab="print" onclick="switchTab('print')"><span class="nav-ico-wrap"><svg class="ico ico-lg"><use href="#i-gear"/></svg><span id="print-tab-badge" class="nav-badge hidden" aria-label="標籤待印張數"></span></span><span>設定</span></button>
     </nav>
 
     <div class="order-2 lg:order-3 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-      <button type="button" id="tap-add-toggle-btn" onclick="toggleTapToAdd()" role="switch" aria-checked="true" title="開啟或關閉直接點選商品加入購物車（防誤觸）"
-        class="flex items-center gap-2 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 hover:opacity-90 transition cursor-pointer">
-        <span>點選加入購物車</span>
-        <span id="tap-add-track" class="relative inline-flex items-center w-9 h-5 rounded-full bg-emerald-500 transition-colors duration-200 shrink-0">
-          <span id="tap-add-knob" class="inline-block w-3.5 h-3.5 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-[19px]"></span>
-        </span>
-      </button>
-      <button type="button" id="db-status-btn" onclick="openConnectionModal()" class="whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:opacity-80 transition cursor-pointer">
-        載入中...
-      </button>
-      <button type="button" id="sync-status-badge" onclick="openSyncModal()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 transition cursor-pointer">
-        <svg class="ico ico-xs"><use href="#i-refresh"/></svg> <span id="sync-status-text">同步中 0s</span>
-      </button>
-      <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700"><svg class="ico ico-xs"><use href="#i-printer"/></svg> <span id="bridge-badge-text">橋接中</span></span>
       <div class="relative">
         <button type="button" id="staff-badge" onclick="toggleUserMenu()" title="變更密碼、登出" class="hidden whitespace-nowrap text-xs font-semibold px-3 py-1.5 rounded-full bg-cream border border-line text-ink hover:bg-white items-center gap-1"></button>
         <div id="user-menu" class="hidden absolute right-0 top-full mt-1.5 z-40 w-44 bg-white border border-line rounded-2xl shadow-lg p-1.5 flex-col gap-0.5">
@@ -378,6 +392,7 @@
           <button type="button" id="pin-lock-btn" onclick="toggleUserMenu(false); logoutPos()" class="w-full text-left text-sm font-semibold px-3 py-2.5 rounded-xl hover:bg-cream text-red-600 inline-flex items-center gap-2"><svg class="ico ico-sm"><use href="#i-logout"/></svg>登出</button>
         </div>
       </div>
+      <button type="button" id="db-status-btn" class="conn-dot" data-state="loading" onclick="openConnectionModal()" title="連線狀態" aria-label="連線狀態"><i></i><span id="conn-dot-count"></span></button>
     </div>
   </header>
 
@@ -399,12 +414,13 @@
         <div class="flex justify-between items-center gap-2 px-1 text-xs text-muted shrink-0">
           <span id="pos-result-hint" class="truncate"></span>
           <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="tap-off-pill" onclick="switchTab('print'); setPrintSubtab('general')" title="到「設定」打開" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">防誤觸中：只能掃條碼</button>
             <button type="button" id="clear-pins-btn" onclick="requestClearAllPins()" class="hidden text-[11px] font-semibold text-red-500 hover:underline whitespace-nowrap">清空釘選</button>
             <span id="pos-prod-count" class="font-semibold whitespace-nowrap"></span>
           </div>
         </div>
 
-        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2 pl-2 -ml-2"></div>
+        <div id="pos-results" class="flex-1 min-h-0 overflow-y-auto scroll-smooth-touch grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 content-start pb-2 pt-2.5 pl-2.5 pr-1"></div>
       </div>
 
       <!-- 右側：購物車與結帳 -->
@@ -499,8 +515,8 @@
               <input id="auto-print-receipt" type="checkbox" checked class="sr-only" style="position:absolute;opacity:0;width:1px;height:1px" onchange="updateAutoPrintToggle()" />
               <svg class="ico"><use href="#i-printer"/></svg>印收據<span id="auto-print-switch" class="ll-switch on" style="transform:scale(.8)"></span>
             </label>
-            <button type="button" id="checkout-btn" onclick="submitOrder()">
-              <svg class="ico ico-lg"><use href="#i-check"/></svg><span id="checkout-btn-text">確認結帳</span><span id="checkout-btn-amount" class="text-sm font-bold opacity-90"></span>
+            <button type="button" id="checkout-btn" onclick="requestCheckout()">
+              <svg class="ico ico-lg"><use href="#i-check"/></svg><span id="checkout-btn-text">結帳</span><span id="checkout-btn-amount" class="text-sm font-bold opacity-90"></span>
             </button>
           </div>
         </div>
@@ -614,7 +630,7 @@
             <span id="report-date-label"></span>
           </button>
           <input id="report-date" type="date" onchange="loadReport()" tabindex="-1" aria-hidden="true" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none" />
-          <button type="button" onclick="shiftReportDate(1)" class="w-[46px] h-full flex items-center justify-center hover:bg-cream" title="後一天"><svg class="ico"><use href="#i-right"/></svg></button>
+          <button type="button" id="report-next-btn" onclick="shiftReportDate(1)" class="w-[46px] h-full flex items-center justify-center hover:bg-cream disabled:opacity-30 disabled:hover:bg-transparent" title="後一天"><svg class="ico"><use href="#i-right"/></svg></button>
         </div>
         <button type="button" id="report-today-chip" class="ll-chip" onclick="setReportDate(0)">今天</button>
         <button type="button" id="report-yday-chip" class="ll-chip" onclick="setReportDate(-1)">昨天</button>
@@ -683,8 +699,12 @@
 
     <!-- TAB 4: 列印中心 (Print Center) -->
     <section id="tab-print" class="tab-view hidden h-full min-h-0 flex-col gap-3 p-3.5 overflow-y-auto scroll-smooth-touch">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
-        <button type="button" class="print-subtab is-active" data-print-tab="receipt" onclick="setPrintSubtab('receipt')">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 shrink-0">
+        <button type="button" class="print-subtab is-active" data-print-tab="general" onclick="setPrintSubtab('general')">
+          <svg class="ico ico-lg" style="color:#8a7d70"><use href="#i-gear"/></svg>
+          <span class="min-w-0"><b>一般設定</b><small id="ps-general-sub">帳號、同步、這台裝置</small></span>
+        </button>
+        <button type="button" class="print-subtab" data-print-tab="receipt" onclick="setPrintSubtab('receipt')">
           <svg class="ico ico-lg" style="color:#d97757"><use href="#i-receipt"/></svg>
           <span class="min-w-0"><b>收據樣式</b><small id="ps-receipt-sub">收據上方的店家資料</small></span>
         </button>
@@ -699,7 +719,76 @@
       </div>
 
       <!-- 收據樣式：上方店家資料、結尾文字，可存多份，一份使用中（所有裝置共用） -->
-      <div id="print-panel-receipt" data-print-panel="receipt" class="grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-3.5 items-start">
+      <div id="print-panel-general" data-print-panel="general" class="flex flex-col gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+          <div class="set-card">
+            <h4><svg class="ico ico-sm"><use href="#i-cart"/></svg>結帳</h4>
+            <div class="set-row">
+              <div class="min-w-0"><b>點選加入購物車</b><p>開啟：點商品卡片就加入購物車。關閉（防誤觸）：只能用條碼槍掃描加入，避免手滑點到。</p></div>
+              <button type="button" id="tap-add-toggle-btn" onclick="toggleTapToAdd()" role="switch" aria-checked="true" aria-label="點選加入購物車" class="shrink-0 p-1">
+                <span id="tap-add-track" class="relative inline-flex items-center w-9 h-5 rounded-full bg-emerald-500 transition-colors duration-200 shrink-0">
+                  <span id="tap-add-knob" class="inline-block w-3.5 h-3.5 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-[19px]"></span>
+                </span>
+              </button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>結帳後自動印收據（預設）</b><p>這台裝置打開 POS 時，「印收據」預設要不要打開。結帳時仍可以在購物車下方臨時切換。</p></div>
+              <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>結帳完成提示音</b><p>結帳成功時發出「叮咚」一聲。iPad 開著靜音模式時會聽不到。</p></div>
+              <button type="button" id="checkout-sound-btn" onclick="toggleCheckoutSound()" role="switch" aria-label="結帳完成提示音" class="shrink-0 p-1"><span id="checkout-sound-switch" class="ll-switch on"></span></button>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <h4><svg class="ico ico-sm"><use href="#i-user"/></svg>帳號</h4>
+            <div class="set-row">
+              <div class="min-w-0"><b id="set-staff-name">—</b><p id="set-staff-email"></p></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="set-pwd-btn" onclick="openPinSettingsModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-key"/></svg>變更密碼</button>
+              <button type="button" id="set-logout-btn" onclick="logoutPos()" class="ll-btn danger"><svg class="ico ico-sm"><use href="#i-logout"/></svg>登出</button>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <h4><svg class="ico ico-sm"><use href="#i-refresh"/></svg>官網商品同步（EasyStore）</h4>
+            <div class="set-row">
+              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openSyncModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>與官網同步</button>
+              <button type="button" id="sync-status-badge" onclick="openSyncModal()" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-sky-100 text-sky-700 hover:bg-sky-200 transition cursor-pointer">
+                <svg class="ico ico-xs"><use href="#i-refresh"/></svg> <span id="sync-status-text">同步中 0s</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <h4><svg class="ico ico-sm"><use href="#i-box"/></svg>商品資料</h4>
+            <div class="set-row">
+              <div class="min-w-0"><b id="set-prod-count">—</b><p>別台裝置剛改過商品、價格或促銷，這台沒看到時，按「重新載入商品」。</p></div>
+            </div>
+            <div><button type="button" onclick="reloadProductsFromSettings()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-download"/></svg>重新載入商品</button></div>
+          </div>
+
+          <div class="set-card md:col-span-2">
+            <h4><svg class="ico ico-sm"><use href="#i-laptop"/></svg>這台裝置</h4>
+            <div class="set-row">
+              <div class="min-w-0"><b id="set-version">POS</b><p id="set-device-desc"></p></div>
+              <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700"><svg class="ico ico-xs"><use href="#i-printer"/></svg> <span id="bridge-badge-text">橋接中</span></span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="showWhatsNew(true)" class="ll-btn"><svg class="ico ico-sm"><use href="#i-spark"/></svg>看更新內容</button>
+              <button type="button" onclick="openConnectionModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-link"/></svg>連線狀態・在線裝置</button>
+              <button type="button" onclick="location.reload()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新整理頁面</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="print-panel-receipt" data-print-panel="receipt" class="hidden grid-cols-1 lg:grid-cols-[1fr_330px] gap-3.5 items-start">
         <div id="rt-panel" class="bg-white border border-line rounded-[18px] p-4 flex flex-col gap-3.5">
           <div>
             <div class="text-xs font-bold text-muted mb-1.5">選一個樣式來編輯（綠框＝目前結帳在用的）</div>
@@ -931,11 +1020,35 @@
   <!-- 4. 連線狀態 Modal -->
   <div id="conn-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
-      <h3 class="font-bold text-base">資料庫連線狀態</h3>
+      <h3 class="font-bold text-base inline-flex items-center gap-2"><span id="conn-modal-dot" class="conn-dot" data-state="loading" style="width:22px;height:22px;pointer-events:none"><i></i></span>連線狀態</h3>
       <p id="conn-mode-desc" class="text-xs text-muted leading-relaxed"></p>
+      <div class="rounded-2xl border border-line bg-cream/60 p-3 flex flex-col gap-2">
+        <div class="text-sm font-bold">目前在線的裝置：<span id="conn-device-count">—</span></div>
+        <div id="conn-device-list" class="flex flex-col gap-1.5 text-[13px]"></div>
+      </div>
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" onclick="closeModal('conn-modal')" class="px-3.5 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">關閉</button>
         <button type="button" onclick="closeModal('conn-modal'); retryConnection(true);" class="px-4 py-2 rounded-xl bg-sage text-white text-sm font-bold hover:opacity-90 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新載入商品與促銷</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 報表：月曆選日期 -->
+  <div id="report-cal-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4" onclick="if (event.target === this) closeModal('report-cal-modal')">
+    <div class="bg-white rounded-[22px] p-4 w-full max-w-[380px] flex flex-col gap-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="shiftCalMonth(-1)" class="ll-sq" title="上個月"><svg class="ico"><use href="#i-left"/></svg></button>
+        <h3 id="cal-title" class="font-extrabold text-base"></h3>
+        <button type="button" id="cal-next" onclick="shiftCalMonth(1)" class="ll-sq disabled:opacity-30" title="下個月"><svg class="ico"><use href="#i-right"/></svg></button>
+      </div>
+      <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs text-muted">日期下方是當天營業額</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="pickReportDate(getLocalDateStr())" class="ll-btn sm">今天</button>
+          <button type="button" onclick="closeModal('report-cal-modal')" class="ll-btn sm">關閉</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1012,13 +1125,34 @@
     </div>
   </div>
 
+  <!-- 6.4 結帳前再次核對（v1.14） -->
+  <div id="checkout-confirm-modal" class="fixed inset-0 z-40 bg-black/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[24px] p-5 w-full max-w-[400px] flex flex-col gap-3.5 shadow-xl">
+      <h3 class="font-extrabold text-lg text-center">確認結帳？</h3>
+      <div class="rounded-2xl bg-cream border border-line px-4 py-3 flex flex-col gap-2 text-[15px]">
+        <div class="flex justify-between"><span class="text-muted">商品</span><b id="cc-qty"></b></div>
+        <div id="cc-discount-row" class="flex justify-between"><span class="text-muted">折扣</span><b id="cc-discount" class="text-terracotta"></b></div>
+        <div class="flex justify-between"><span class="text-muted">付款方式</span><b id="cc-method"></b></div>
+        <div class="flex justify-between items-baseline border-t border-dashed border-line pt-2"><span class="font-bold">應收</span><b id="cc-total" class="text-[28px] font-black text-terracotta leading-none"></b></div>
+        <div id="cc-cash-rows" class="flex flex-col gap-2">
+          <div class="flex justify-between"><span class="text-muted">收現</span><b id="cc-received"></b></div>
+          <div class="flex justify-between items-baseline"><span class="font-bold">找零</span><b id="cc-change" class="text-[24px] font-black text-sage leading-none"></b></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-[1fr_1.5fr] gap-2.5">
+        <button type="button" onclick="closeModal('checkout-confirm-modal')" class="ll-btn justify-center" style="height:54px">返回修改</button>
+        <button type="button" id="cc-ok" onclick="confirmCheckout()" class="h-[54px] rounded-2xl bg-terracotta text-white text-lg font-extrabold inline-flex items-center justify-center gap-2 hover:bg-terracotta-dark"><svg class="ico ico-lg"><use href="#i-check"/></svg>確認結帳</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 6.5 結帳結果無法確認 Modal（網路中斷時） -->
   <div id="tx-confirm-modal" class="fixed inset-0 z-40 bg-black/60 hidden items-center justify-center p-4">
     <div class="bg-white border-4 border-amber-400 rounded-3xl p-5 w-full max-w-md flex flex-col gap-3 shadow-xl">
       <h3 class="font-extrabold text-base text-amber-800 inline-flex items-center gap-1.5"><svg class="ico ico-sm"><use href="#i-alert"/></svg>無法確認這筆是否已結帳成功</h3>
       <p id="tx-confirm-desc" class="text-sm text-ink leading-relaxed"></p>
       <div class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 leading-relaxed font-semibold">
-        請不要清空購物車重新刷一次。系統已替這筆交易編上序號，按「重新確認」或再按一次「確認結帳」都不會重複開單、重複扣庫存。
+        請不要清空購物車重新刷一次。系統已替這筆交易編上序號，按「重新確認」或再按一次「結帳」都不會重複開單、重複扣庫存。
       </div>
       <div id="tx-confirm-status" class="text-xs text-muted min-h-[16px]"></div>
       <div class="flex justify-end gap-2">
@@ -1552,6 +1686,7 @@
     }
 
     function updateStaffBadge() {
+      refreshPresence();
       const badge = document.getElementById('staff-badge');
       const cfgBtn = document.getElementById('pin-config-btn');
       const lockBtn = document.getElementById('pin-lock-btn');
@@ -1572,6 +1707,189 @@
           badge.classList.remove('inline-flex');
         }
       }
+    }
+
+    // =========================================================================
+    // v1.14 設定頁、連線燈號、在線裝置
+    // =========================================================================
+    let productsLoadedAt = null;
+    let presenceChannel = null;
+    let presenceList = [];
+    const DEVICE_ID = (() => {
+      let id = safeGetLocal('ll_device_id', '');
+      if (!id) { id = Math.random().toString(36).slice(2, 10); safeSetLocal('ll_device_id', id); }
+      return id;
+    })();
+
+    function deviceKind() {
+      const ua = navigator.userAgent || '';
+      if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+      if (/iPhone|Android.*Mobile/.test(ua)) return '手機';
+      if (/Android/.test(ua)) return '平板';
+      return '電腦';
+    }
+
+    function setConnState(state) {
+      const dot = document.getElementById('db-status-btn');
+      if (!dot) return;
+      dot.dataset.state = state;
+      dot.title = { ok: '已連線', loading: '連線中', error: '未連線', demo: '展示模式' }[state] || '';
+      updateConnDotCount();
+    }
+
+    function updateConnDotCount() {
+      const el = document.getElementById('conn-dot-count');
+      const dot = document.getElementById('db-status-btn');
+      if (!el || !dot) return;
+      const n = presenceList.length;
+      el.textContent = dot.dataset.state === 'ok' && n > 1 ? String(n) : '';
+    }
+
+    function presencePayload() {
+      return {
+        device_id: DEVICE_ID,
+        kind: deviceKind(),
+        staff: currentStaff ? (currentStaff.displayName || currentStaff.email || '') : '',
+        bridge: !!bridgeEnabled,
+        since: new Date().toISOString(),
+      };
+    }
+
+    function startPresence() {
+      if (isDemoMode || !sb || presenceChannel) return;
+      try {
+        presenceChannel = sb.channel('pos-presence', { config: { presence: { key: DEVICE_ID } } });
+        presenceChannel
+          .on('presence', { event: 'sync' }, () => {
+            const state = presenceChannel.presenceState();
+            presenceList = Object.values(state).map(arr => arr[arr.length - 1]).filter(Boolean);
+            updateConnDotCount();
+            renderPresenceList();
+          })
+          .subscribe(async (status) => {
+            if (status === 'SUBSCRIBED') await presenceChannel.track(presencePayload());
+          });
+      } catch (e) { console.warn('presence failed', e); presenceChannel = null; }
+    }
+
+    function refreshPresence() {
+      if (presenceChannel) presenceChannel.track(presencePayload()).catch(() => {});
+    }
+
+    function stopPresence() {
+      if (presenceChannel && sb) sb.removeChannel(presenceChannel);
+      presenceChannel = null;
+      presenceList = [];
+      updateConnDotCount();
+    }
+
+    function renderPresenceList() {
+      const countEl = document.getElementById('conn-device-count');
+      const listEl = document.getElementById('conn-device-list');
+      if (!countEl || !listEl) return;
+      let list = presenceList;
+      if (isDemoMode) list = [presencePayload()];
+      if (!list.length) {
+        countEl.textContent = dbReady || isDemoMode ? '讀取中…' : '—';
+        listEl.innerHTML = '';
+        return;
+      }
+      countEl.textContent = `${list.length} 台`;
+      const sorted = [...list].sort((a, b) => (a.device_id === DEVICE_ID ? -1 : b.device_id === DEVICE_ID ? 1 : 0));
+      listEl.innerHTML = sorted.map(d => `
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <span class="font-bold">${escapeHtml(d.kind || '裝置')}</span>
+          <span class="text-muted truncate">${escapeHtml(d.staff || '')}</span>
+          ${d.bridge ? `<span class="text-[11px] font-bold px-1.5 rounded-full bg-blue-100 text-blue-700">列印橋接</span>` : ''}
+          ${d.device_id === DEVICE_ID ? `<span class="ml-auto text-[11px] font-bold text-terracotta">這台</span>` : ''}
+        </div>`).join('');
+    }
+
+    function nextAutoSyncTime(from = new Date()) {
+      const d = new Date(from);
+      d.setSeconds(0, 0);
+      const m = d.getMinutes();
+      if (m < 7) d.setMinutes(7);
+      else if (m < 37) d.setMinutes(37);
+      else { d.setHours(d.getHours() + 1); d.setMinutes(7); }
+      return d;
+    }
+
+    function hhmm(d) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+
+    async function fetchSyncInfo() {
+      if (isDemoMode) {
+        const t = new Date(Date.now() - 12 * 60000).toISOString();
+        return { last_attempt_at: t, last_attempt_ok: true, last_attempt_source: 'auto', last_attempt_note: '新增 0、更新 2、庫存調整 1', last_success_at: t, running: false };
+      }
+      if (!sb) return null;
+      try {
+        const { data, error } = await sb.rpc('easystore_sync_info');
+        if (error) return null;
+        return data;
+      } catch (e) { return null; }
+    }
+
+    function describeSyncInfo(info) {
+      if (!info || !info.last_attempt_at) return { title: '上次同步：還沒有紀錄', detail: '下一次自動同步完成後就會顯示。' };
+      const src = info.last_attempt_source === 'manual' ? '手動' : '自動';
+      const mins = Math.round((Date.now() - new Date(info.last_attempt_at).getTime()) / 60000);
+      const ago = mins < 1 ? '剛剛' : mins < 60 ? `${mins} 分鐘前` : mins < 1440 ? `${Math.floor(mins / 60)} 小時前` : `${Math.floor(mins / 1440)} 天前`;
+      if (info.last_attempt_ok) {
+        return { ok: true, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，成功）`, detail: info.last_attempt_note || '' };
+      }
+      const lastOk = info.last_success_at ? `上次成功：${formatDateTime(info.last_success_at)}。` : '';
+      return { ok: false, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，失敗）`, detail: `${lastOk}原因：${info.last_attempt_note || '不明'}` };
+    }
+
+    async function renderSettingsPanel() {
+      const staffName = document.getElementById('set-staff-name');
+      if (!staffName) return;
+      const roleLabel = currentStaff?.role === 'manager' ? '店長' : '店員';
+      if (isDemoMode) {
+        staffName.textContent = '展示模式（沒有登入）';
+        document.getElementById('set-staff-email').textContent = '';
+      } else {
+        staffName.textContent = currentStaff ? `${currentStaff.displayName || currentStaff.email}（${roleLabel}）` : '尚未登入';
+        document.getElementById('set-staff-email').textContent = currentStaff?.email ? `帳號：${currentStaff.email}` : '';
+      }
+      ['set-pwd-btn', 'set-logout-btn'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', isDemoMode || !currentStaff));
+      document.getElementById('set-prod-count').textContent = productsLoadedAt
+        ? `目前 ${formatNum(allProducts.length)} 件商品（${hhmm(productsLoadedAt)} 載入）`
+        : `目前 ${formatNum(allProducts.length)} 件商品`;
+      document.getElementById('set-version').textContent = `POS v${APP_VERSION}`;
+      document.getElementById('set-device-desc').textContent = `${deviceKind()}・${bridgeEnabled ? '這台正在當收據列印橋接' : '沒有開啟收據列印橋接'}`;
+      updateAutoPrintDefaultSwitch();
+      updateCheckoutSoundSwitch();
+      document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
+      const info = await fetchSyncInfo();
+      const d = describeSyncInfo(info);
+      const lastEl = document.getElementById('set-sync-last');
+      lastEl.textContent = info?.running ? '官網同步進行中…' : d.title;
+      lastEl.classList.toggle('text-red-700', d.ok === false);
+    }
+
+    async function reloadProductsFromSettings() {
+      await retryConnection(true);
+      renderSettingsPanel();
+    }
+
+    function autoPrintDefaultOn() { return safeGetLocal('ll_auto_print_default', '1') !== '0'; }
+
+    function updateAutoPrintDefaultSwitch() {
+      const on = autoPrintDefaultOn();
+      document.getElementById('auto-print-default-switch')?.classList.toggle('on', on);
+      document.getElementById('auto-print-default-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function toggleAutoPrintDefault() {
+      const on = !autoPrintDefaultOn();
+      safeSetLocal('ll_auto_print_default', on ? '1' : '0');
+      const chk = document.getElementById('auto-print-receipt');
+      if (chk) { chk.checked = on; updateAutoPrintToggle(); }
+      updateAutoPrintDefaultSwitch();
+      showToast(on ? '結帳後會自動印收據' : '結帳後預設不印收據');
     }
 
     function toggleUserMenu(force) {
@@ -1671,6 +1989,7 @@
     function logoutPos(skipConfirm = false) {
       const doLogout = async () => {
         if (bridgeEnabled) toggleBridgeMode();
+        stopPresence();
         try { await sb?.auth.signOut(); } catch (e) { console.warn('signOut failed:', e); }
         currentStaff = null;
         updateStaffBadge();
@@ -1724,6 +2043,8 @@
     // 資料庫連線與資料載入（連線失敗時「暫停結帳」，不再自動切換展示模式）
     // =========================================================================
     function openConnectionModal() {
+      document.getElementById('conn-modal-dot').dataset.state = document.getElementById('db-status-btn').dataset.state;
+      renderPresenceList();
       document.getElementById('conn-mode-desc').textContent = isDemoMode
         ? '目前為「展示模式」（網址含 ?demo=1），使用內建範例資料，所有操作都不會寫入資料庫。'
         : (dbReady
@@ -1734,9 +2055,7 @@
 
     function showConnectionError(message) {
       dbReady = false;
-      const statusBtn = document.getElementById('db-status-btn');
-      statusBtn.innerHTML = `${icon('wifi-off', 'ico-xs')} 未連線`;
-      statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-red-100 text-red-700 hover:opacity-80 transition cursor-pointer';
+      setConnState('error');
       document.getElementById('conn-error-msg').textContent = message || '';
       document.getElementById('conn-error-screen').style.display = 'flex';
     }
@@ -1763,16 +2082,13 @@
     }
 
     async function loadAllProducts(showFeedback = false) {
-      const statusBtn = document.getElementById('db-status-btn');
       try {
         if (isDemoMode) {
           if (!allProducts.length) allProducts = DEMO_PRODUCTS_SEED.map(p => ({ ...p }));
-          statusBtn.innerHTML = `${icon('flask', 'ico-xs')} 展示模式`;
-          statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:opacity-80 transition cursor-pointer';
+          setConnState('demo');
         } else {
           if (!sb) throw new Error('無法載入連線元件，請確認網路後重新整理頁面');
-          statusBtn.textContent = '連線中...';
-          statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 hover:opacity-80 transition cursor-pointer';
+          setConnState('loading');
           const collected = [];
           const batchSize = 1000;
           let from = 0;
@@ -1796,8 +2112,9 @@
           dbReady = true;
           hideConnectionError();
           if (!currentStaff) verifyStaffMembership();
-          statusBtn.textContent = `● 已連線 (${allProducts.length})`;
-          statusBtn.className = 'whitespace-nowrap text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 hover:opacity-80 transition cursor-pointer';
+          setConnState('ok');
+          productsLoadedAt = new Date();
+          startPresence();
         }
 
         rebuildBarcodeMap();
@@ -1877,6 +2194,8 @@
       document.getElementById('report-date').value = getLocalDateStr();
       document.getElementById('logo-scale-val').textContent = logoScale + '%';
       updateTapToAddButton();
+      { const chk = document.getElementById('auto-print-receipt'); if (chk) { chk.checked = autoPrintDefaultOn(); updateAutoPrintToggle(); } }
+      if (isDemoMode) setConnState('demo');
       updateHeldOrdersBadge();
       renderReceiptPreview();
       bindPosScanInput();
@@ -1912,7 +2231,7 @@
       else if (tab === 'products') renderProductsTable();
       else if (tab === 'promos') renderPromosTab();
       else if (tab === 'reports') loadReport();
-      else if (tab === 'print') { loadPrintJobs(); loadReceiptTemplates(); }
+      else if (tab === 'print') { loadPrintJobs(); loadReceiptTemplates(); if (printSubtab === 'general') renderSettingsPanel(); }
     }
 
     function toggleTapToAdd() {
@@ -1928,12 +2247,11 @@
       const knob = document.getElementById('tap-add-knob');
       if (!btn || !track || !knob) return;
       btn.setAttribute('aria-checked', allowTapToAdd ? 'true' : 'false');
+      document.getElementById('tap-off-pill')?.classList.toggle('hidden', allowTapToAdd);
       if (allowTapToAdd) {
-        btn.className = 'flex items-center gap-2 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 hover:opacity-90 transition cursor-pointer';
         track.className = 'relative inline-flex items-center w-9 h-5 rounded-full bg-emerald-500 transition-colors duration-200 shrink-0';
         knob.className = 'inline-block w-3.5 h-3.5 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-[19px]';
       } else {
-        btn.className = 'flex items-center gap-2 whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full border border-line bg-cream text-muted hover:opacity-90 transition cursor-pointer';
         track.className = 'relative inline-flex items-center w-9 h-5 rounded-full bg-gray-300 transition-colors duration-200 shrink-0';
         knob.className = 'inline-block w-3.5 h-3.5 rounded-full bg-white shadow transform transition-transform duration-200 translate-x-[3px]';
       }
@@ -1986,8 +2304,15 @@
           return;
         }
 
+        // 結帳核對視窗：Enter＝確認、Esc＝返回
+        if (!document.getElementById('checkout-confirm-modal').classList.contains('hidden')) {
+          if (e.key === 'Enter') { e.preventDefault(); confirmCheckout(); }
+          else if (e.key === 'Escape') { e.preventDefault(); closeModal('checkout-confirm-modal'); }
+          return;
+        }
+
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal']
+        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal', 'report-cal-modal', 'checkout-confirm-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -2408,8 +2733,8 @@
           return `
           <div class="cart-row${isFresh ? ' just-added' : ''}" data-cart-row="${idx}">
             <div class="min-w-0">
-              <div class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</div>
-              <div class="text-xs text-muted truncate">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</div>
+              <div class="flex items-center gap-1.5 min-w-0"><span class="cart-no" title="第 ${idx + 1} 項">${idx + 1}</span><span class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</span></div>
+              <div class="text-xs text-muted truncate pl-[27px]">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</div>
             </div>
             <div class="text-base font-extrabold text-right whitespace-nowrap">$${formatNum(item.unitPrice * item.qty)}</div>
             <div class="cr-sub">
@@ -2672,7 +2997,7 @@
 
     function holdCurrentOrder(silent = false) {
       if (uncertainTx) {
-        if (!silent) showToast('上一筆結帳結果尚未確認，請先按「確認結帳」或「重新確認」', 'warn', 4000);
+        if (!silent) showToast('上一筆結帳結果尚未確認，請先按「結帳」或「重新確認」', 'warn', 4000);
         if (!silent) openUncertainTxModal();
         return null;
       }
@@ -3586,6 +3911,92 @@
       }
     }
 
+    // ---------- 結帳前核對視窗與完成提示音（v1.14） ----------
+    let chimeCtx = null;
+    function unlockChime() {
+      try {
+        if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (chimeCtx.state === 'suspended') chimeCtx.resume();
+      } catch (e) { chimeCtx = null; }
+    }
+
+    function checkoutSoundOn() { return safeGetLocal('ll_checkout_sound', '1') !== '0'; }
+
+    // 「叮咚」兩聲上揚的提示音（不需要音檔）
+    function playCheckoutChime(force = false) {
+      if (!force && !checkoutSoundOn()) return;
+      unlockChime();
+      if (!chimeCtx) return;
+      const t0 = chimeCtx.currentTime + 0.02;
+      [[1046.5, 0], [1568, 0.13]].forEach(([freq, delay]) => {
+        const osc = chimeCtx.createOscillator();
+        const gain = chimeCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + delay);
+        gain.gain.exponentialRampToValueAtTime(0.35, t0 + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
+        osc.connect(gain).connect(chimeCtx.destination);
+        osc.start(t0 + delay);
+        osc.stop(t0 + delay + 0.6);
+      });
+    }
+
+    function toggleCheckoutSound() {
+      const on = !checkoutSoundOn();
+      safeSetLocal('ll_checkout_sound', on ? '1' : '0');
+      updateCheckoutSoundSwitch();
+      if (on) playCheckoutChime(true);
+      showToast(on ? '結帳完成會發出提示音' : '已關閉結帳提示音');
+    }
+
+    function updateCheckoutSoundSwitch() {
+      const on = checkoutSoundOn();
+      document.getElementById('checkout-sound-switch')?.classList.toggle('on', on);
+      document.getElementById('checkout-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+
+    function requestCheckout() {
+      unlockChime(); // iPad 需要在按下按鈕時先啟用聲音
+      if (checkoutInFlight) return;
+      if (cart.length === 0) { showToast('購物車是空的', 'warn'); return; }
+      if (!isDemoMode && (!sb || !dbReady)) {
+        showToast('尚未連線資料庫，暫停結帳', 'error', 4000);
+        showConnectionError('目前無法確認資料庫連線。');
+        return;
+      }
+      const { discount, total } = getCartTotals();
+      const rawCash = (document.getElementById('cash-received').value || '').trim();
+      let received = total;
+      if (payMethod === 'cash') {
+        if (!rawCash) {
+          showToast('請輸入收現金額（剛好收足可按「剛好」）', 'warn', 3500);
+          openCashNumpad();
+          return;
+        }
+        received = Number(rawCash) || 0;
+        if (received < total) { showToast('收現金額不足', 'error'); return; }
+      }
+      const qty = cart.reduce((s, x) => s + x.qty, 0);
+      document.getElementById('cc-qty').textContent = `${cart.length} 樣・共 ${qty} 件`;
+      document.getElementById('cc-discount-row').classList.toggle('hidden', !(discount > 0));
+      document.getElementById('cc-discount').textContent = `−NT$ ${formatNum(discount)}`;
+      document.getElementById('cc-method').textContent = payMethodLabel(payMethod);
+      document.getElementById('cc-total').textContent = `NT$ ${formatNum(total)}`;
+      const isCash = payMethod === 'cash';
+      document.getElementById('cc-cash-rows').classList.toggle('hidden', !isCash);
+      document.getElementById('cc-received').textContent = `NT$ ${formatNum(received)}`;
+      document.getElementById('cc-change').textContent = `NT$ ${formatNum(received - total)}`;
+      openModal('checkout-confirm-modal');
+    }
+
+    function confirmCheckout() {
+      if (document.getElementById('checkout-confirm-modal').classList.contains('hidden')) return;
+      unlockChime();
+      closeModal('checkout-confirm-modal');
+      submitOrder();
+    }
+
     async function submitOrder() {
       if (checkoutInFlight) return;
       if (cart.length === 0) { showToast('購物車是空的', 'warn'); return; }
@@ -3711,6 +4122,7 @@
           clearCart();
           renderPosSearchResults();
           renderProductsTable();
+          playCheckoutChime();
           showToast(`結帳完成（展示模式，未寫入資料庫）！單號 ${finalOrderNumber}`);
           document.getElementById('pos-scan-input').focus();
           return;
@@ -3762,7 +4174,7 @@
       } finally {
         checkoutInFlight = false;
         btn.disabled = false;
-        document.getElementById('checkout-btn-text').textContent = '確認結帳';
+        document.getElementById('checkout-btn-text').textContent = '結帳';
       }
     }
 
@@ -3771,6 +4183,7 @@
       const committedNumber = rpcResult?.order_number || receiptPayload.order_number;
       const committedTotal = Number(rpcResult?.total);
       uncertainTx = null;
+      playCheckoutChime();
 
       if (rpcResult?.duplicate && !Number.isNaN(committedTotal) && committedTotal !== Number(expectedTotal)) {
         // 同一序號先前已成立，但金額與目前購物車不同（購物車在網路中斷後被修改過）
@@ -3848,7 +4261,7 @@
         uncertainTx = null;
         persistActiveCart();
         closeModal('tx-confirm-modal');
-        showToast('已確認上一筆「沒有」成立，購物車保留中，可再按一次「確認結帳」', 'warn', 5000);
+        showToast('已確認上一筆「沒有」成立，購物車保留中，可再按一次「結帳」', 'warn', 5000);
       } finally {
         btn.disabled = false;
       }
@@ -4559,47 +4972,82 @@
     // =========================================================================
     // TAB 3: 每日營收報表、日結紀錄、匯出 CSV、補印收據、部分退貨與作廢訂單
     // =========================================================================
-    async function loadReport() {
-      const dateStr = document.getElementById('report-date').value || getLocalDateStr();
+    // 報表資料暫存：切換日期時先顯示上次讀到的資料，背景再更新（v1.14）
+    const reportCache = new Map();
+    let reportLoadSeq = 0;
+
+    async function fetchReportData(dateStr) {
       const startIso = new Date(`${dateStr}T00:00:00`).toISOString();
       const endIso = new Date(`${dateStr}T23:59:59.999`).toISOString();
-
-      try {
-        let orders = [];
-        let closing = null;
-
-        if (isDemoMode) {
-          orders = demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso);
-          closing = demoClosings[dateStr] || null;
-        } else {
-          // 報表訂單分頁載入（每批 1000 筆，防止高單量漏單）
-          const collected = [];
-          const batchSize = 1000;
-          let from = 0;
-          while (true) {
-            const { data, error } = await sb
-              .from('orders')
-              .select('*, order_items(*)')
-              .gte('created_at', startIso)
-              .lte('created_at', endIso)
-              .order('created_at', { ascending: false })
-              .range(from, from + batchSize - 1);
-            if (error) throw error;
-            if (!data || data.length === 0) break;
-            collected.push(...data);
-            if (data.length < batchSize) break;
-            from += batchSize;
-          }
-          orders = collected;
-
-          const { data: closeData } = await sb
-            .from('daily_closings')
-            .select('*')
-            .eq('closing_date', dateStr)
-            .maybeSingle();
-          closing = closeData || null;
+      if (isDemoMode) {
+        return { orders: demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso), closing: demoClosings[dateStr] || null };
+      }
+      // 訂單（每批 1000 筆，防止高單量漏單）和日結紀錄同時讀取
+      const loadOrders = async () => {
+        const collected = [];
+        const batchSize = 1000;
+        let from = 0;
+        while (true) {
+          const { data, error } = await sb
+            .from('orders')
+            .select('*, order_items(*)')
+            .gte('created_at', startIso)
+            .lte('created_at', endIso)
+            .order('created_at', { ascending: false })
+            .range(from, from + batchSize - 1);
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+          collected.push(...data);
+          if (data.length < batchSize) break;
+          from += batchSize;
         }
+        return collected;
+      };
+      const loadClosing = async () => {
+        const { data } = await sb.from('daily_closings').select('*').eq('closing_date', dateStr).maybeSingle();
+        return data || null;
+      };
+      const [orders, closing] = await Promise.all([loadOrders(), loadClosing()]);
+      return { orders, closing };
+    }
 
+    function rememberReportData(dateStr, data) {
+      reportCache.delete(dateStr);
+      reportCache.set(dateStr, data);
+      while (reportCache.size > 30) reportCache.delete(reportCache.keys().next().value);
+    }
+
+    function prefetchReportDate(dateStr) {
+      if (reportCache.has(dateStr) || dateStr > getLocalDateStr()) return;
+      fetchReportData(dateStr).then(d => { if (!reportCache.has(dateStr)) rememberReportData(dateStr, d); }).catch(() => {});
+    }
+
+    async function loadReport() {
+      const dateStr = document.getElementById('report-date').value || getLocalDateStr();
+      const seq = ++reportLoadSeq;
+      updateReportDateUI(dateStr);
+      const tabEl = document.getElementById('tab-reports');
+      const cached = reportCache.get(dateStr);
+      if (cached) renderReportData(dateStr, cached);
+      else tabEl.classList.add('is-loading');
+      try {
+        const data = await fetchReportData(dateStr);
+        rememberReportData(dateStr, data);
+        if (seq !== reportLoadSeq) return; // 已經換到別的日期
+        renderReportData(dateStr, data);
+        // 先把前一天讀好，按「‹」時就不用等
+        const prev = new Date(`${dateStr}T12:00:00`); prev.setDate(prev.getDate() - 1);
+        prefetchReportDate(getLocalDateStr(prev));
+      } catch (err) {
+        console.error(err);
+        if (seq === reportLoadSeq) showToast('讀取報表失敗：' + err.message, 'error');
+      } finally {
+        if (seq === reportLoadSeq) tabEl.classList.remove('is-loading');
+      }
+    }
+
+    function renderReportData(dateStr, { orders, closing }) {
+      {
         currentReportOrders = orders;
 
         let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, pxpayTotal = 0;
@@ -4632,9 +5080,6 @@
 
         renderReportOrders();
         loadReportCompare(dateStr, totalSales);
-      } catch (err) {
-        console.error(err);
-        showToast('讀取報表失敗：' + err.message, 'error');
       }
     }
 
@@ -4655,16 +5100,85 @@
       loadReport();
     }
 
+    // ---------- 報表：月曆選日期（v1.14） ----------
+    let calMonth = null; // 'YYYY-MM'
+    const calMonthTotals = new Map(); // 'YYYY-MM' → { 'YYYY-MM-DD': 營業額 }
+
     function openReportDatePicker() {
-      const inp = document.getElementById('report-date');
-      try { if (inp.showPicker) { inp.showPicker(); return; } } catch (e) { /* 不支援就改用 focus */ }
-      inp.focus();
-      inp.click();
+      const cur = document.getElementById('report-date').value || getLocalDateStr();
+      calMonth = cur.slice(0, 7);
+      renderReportCalendar();
+      openModal('report-cal-modal');
+    }
+
+    function shiftCalMonth(delta) {
+      const [y, m] = calMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderReportCalendar();
+    }
+
+    function calShortAmount(n) {
+      if (!n) return '';
+      if (n >= 10000) return `${(n / 10000).toFixed(n >= 100000 ? 0 : 1)}萬`;
+      return formatNum(Math.round(n));
+    }
+
+    function renderReportCalendar() {
+      const [y, m] = calMonth.split('-').map(Number);
+      const today = getLocalDateStr();
+      const selected = document.getElementById('report-date').value || today;
+      document.getElementById('cal-title').textContent = `${y} 年 ${m} 月`;
+      document.getElementById('cal-next').disabled = calMonth >= today.slice(0, 7);
+      const totals = calMonthTotals.get(calMonth) || {};
+      const first = new Date(y, m - 1, 1).getDay();
+      const days = new Date(y, m, 0).getDate();
+      let html = '';
+      for (let i = 0; i < first; i++) html += '<span></span>';
+      for (let d = 1; d <= days; d++) {
+        const ds = `${calMonth}-${String(d).padStart(2, '0')}`;
+        const future = ds > today;
+        const amt = totals[ds] || 0;
+        const cls = ['cal-day', ds === selected ? 'is-sel' : '', ds === today ? 'is-today' : '', amt ? 'has-sales' : ''].filter(Boolean).join(' ');
+        html += `<button type="button" class="${cls}" ${future ? 'disabled' : `onclick="pickReportDate('${ds}')"`}><b>${d}</b><small>${calShortAmount(amt)}</small></button>`;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+      if (!calMonthTotals.has(calMonth)) loadCalMonthTotals(calMonth);
+    }
+
+    async function loadCalMonthTotals(month) {
+      const [y, m] = month.split('-').map(Number);
+      const startIso = new Date(y, m - 1, 1).toISOString();
+      const endIso = new Date(y, m, 1).toISOString();
+      let rows = [];
+      try {
+        if (isDemoMode) rows = demoOrders.filter(o => o.created_at >= startIso && o.created_at < endIso);
+        else {
+          if (!sb) return;
+          const { data, error } = await sb.from('orders').select('total,status,created_at').gte('created_at', startIso).lt('created_at', endIso).limit(10000);
+          if (error) return;
+          rows = data || [];
+        }
+      } catch (e) { return; }
+      const totals = {};
+      for (const o of rows) {
+        if (o.status === 'voided') continue;
+        const ds = getLocalDateStr(new Date(o.created_at));
+        totals[ds] = (totals[ds] || 0) + (Number(o.total) || 0);
+      }
+      calMonthTotals.set(month, totals);
+      if (calMonth === month && !document.getElementById('report-cal-modal').classList.contains('hidden')) renderReportCalendar();
+    }
+
+    function pickReportDate(ds) {
+      closeModal('report-cal-modal');
+      document.getElementById('report-date').value = ds;
+      loadReport();
     }
 
     function setReportPayFilter(f) { reportPayFilter = f; renderReportOrders(); }
 
-    function renderReportExtras(dateStr, orders, t) {
+    function updateReportDateUI(dateStr) {
       const today = getLocalDateStr();
       const yd = new Date(); yd.setDate(yd.getDate() - 1);
       const wk = ['日', '一', '二', '三', '四', '五', '六'][new Date(`${dateStr}T12:00:00`).getDay()];
@@ -4673,6 +5187,11 @@
       document.getElementById('report-date-label').textContent = `${prefix}${Number(m)}/${Number(dd)}（${wk}）`;
       document.getElementById('report-today-chip').classList.toggle('is-active', dateStr === today);
       document.getElementById('report-yday-chip').classList.toggle('is-active', dateStr === getLocalDateStr(yd));
+      const nextBtn = document.getElementById('report-next-btn');
+      if (nextBtn) nextBtn.disabled = dateStr >= today;
+    }
+
+    function renderReportExtras(dateStr, orders, t) {
 
       const live = orders.filter(o => o.status !== 'voided');
       const voided = orders.length - live.length;
@@ -5406,7 +5925,7 @@
       renderReceiptPreview();
     }
 
-    let printSubtab = 'receipt';
+    let printSubtab = 'general';
     function setPrintSubtab(tab) {
       printSubtab = tab;
       document.querySelectorAll('[data-print-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.printTab === tab));
@@ -5417,6 +5936,7 @@
         else p.classList.toggle('grid', on);
       });
       if (tab === 'bridge') loadPrintJobs();
+      if (tab === 'general') renderSettingsPanel();
     }
 
     function updatePrintSubtabStatus(jobs) {
@@ -5595,6 +6115,8 @@
         showToast('已停止筆電列印橋接');
       }
       updatePrintSubtabStatus(null);
+      refreshPresence();
+      if (printSubtab === 'general') renderSettingsPanel();
     }
 
     function startBridgeRealtime() {
@@ -5855,11 +6377,14 @@
       if (secretInput) secretInput.value = savedSecret;
       if (clearBtn) clearBtn.classList.toggle('hidden', !savedSecret);
 
-      const lastSync = safeGetLocal('ll_last_sync_at', '');
       if (lastTimeEl) {
-        lastTimeEl.textContent = lastSync
-          ? `上次正式同步時間：${formatDateTime(lastSync)}`
-          : '尚未在本裝置執行過手動同步';
+        lastTimeEl.textContent = '上次同步：讀取中…';
+        fetchSyncInfo().then(info => {
+          const d = describeSyncInfo(info);
+          lastTimeEl.innerHTML = `<div class="font-bold ${d.ok === false ? 'text-red-700' : 'text-ink'}">${escapeHtml(info?.running ? '官網同步進行中…' : d.title)}</div>`
+            + (d.detail ? `<div>${escapeHtml(d.detail)}</div>` : '')
+            + `<div>每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}</div>`;
+        });
       }
 
       if (!isSyncingEasystore) {
@@ -6404,6 +6929,17 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.14', items: [
+        '結帳按鈕改成「結帳」，按下去會先跳出核對視窗：幾樣幾件、付款方式、應收、收現與找零，確認無誤再按「確認結帳」。（接條碼槍鍵盤時，Enter＝確認、Esc＝返回）',
+        '結帳成功時會「叮咚」一聲。不想要的話可以到「設定」關掉。',
+        '修正：結帳頁最左邊那一排商品右上角的數量標記被切掉一角。',
+        '上方分頁的「列印中心」改成「設定」：多了「一般設定」，可以切換點選加入購物車、變更密碼、登出、與官網同步、重新載入商品；收據樣式、收據印表機、條碼標籤也都在這裡。',
+        '右上角只留登入者和一顆連線燈號（綠色＝已連線）。點燈號可以看到現在有幾台裝置在線。',
+        '購物車每一樣商品前面多了編號（1、2、3…），方便跟客人對商品。',
+        '報表換日期變快了：今天、昨天、‹ › 按下去馬上切換。點日期會跳出月曆，可以直接選，月曆上也會顯示每天的營業額。',
+        '「同步官網商品」視窗會顯示上次同步的時間（包含每 30 分鐘的自動同步）和下一次大約幾點。',
+        '關閉「點選加入購物車」時，結帳頁會顯示「防誤觸中」提醒。',
+      ]},
       { v: '1.13', items: [
         '修正：iPad 直拿時，上方分頁有時要按好幾下才有反應（被看不見的提示訊息擋住）。',
         '標籤待印清單有東西時，「列印中心」分頁右上角會出現紅色數字，顯示還有幾張待印。',
