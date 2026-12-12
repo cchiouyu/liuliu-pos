@@ -182,6 +182,14 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     check((await toast(page)).includes('結帳完成'), '在核對視窗按 Enter 確認 → 結帳成功：' + (await toast(page)));
     check((await page.evaluate(() => window.__chimes)) === 1, '結帳成功時發出一次提示音');
+    await page.evaluate(() => { switchTab('print'); setPrintSubtab('general'); });
+    check((await page.locator('#checkout-sound-chips [data-snd]').count()) === 7, '設定頁有 7 種提示音選項（含關閉）');
+    await page.click('#checkout-sound-chips [data-snd="meow"]');
+    check((await page.evaluate(() => checkoutSoundId())) === 'meow' && (await page.getAttribute('#checkout-sound-chips [data-snd="meow"]', 'class')).includes('is-active'), '選「喵喵」→ 記住並標示選取');
+    await page.click('#checkout-sound-chips [data-snd="off"]');
+    check((await page.evaluate(() => checkoutSoundOn())) === false, '選「關閉」→ 不發出提示音');
+    await page.click('#checkout-sound-chips [data-snd="ding"]');
+    await page.evaluate(() => switchTab('pos'));
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
     check(sql("select total||'/'||cash_received||'/'||change_amount from orders") === '385/500/115', '金額 385、收現 500、找零 115 正確寫入');
     check(sql("select inventory from products where barcode='107523'") === '9', '庫存 10 → 9');

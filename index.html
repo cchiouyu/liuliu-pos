@@ -211,7 +211,7 @@
     @keyframes connPulse { 50% { opacity: .35; } }
     .conn-dot span { position: absolute; top: -5px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #3aa86b; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
     .conn-dot span:empty { display: none; }
-    #auto-print-default-switch.on, #checkout-sound-switch.on { background: #10b981; }
+    #auto-print-default-switch.on { background: #10b981; }
     .set-card { background: #fff; border: 1px solid #e8dfd5; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
     .set-card h4 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #8a7d70; }
     .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -251,6 +251,7 @@
       <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
       <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></symbol>
       <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+      <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
       <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></symbol>
       <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
       <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></symbol>
@@ -373,7 +374,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.14</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.15</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -735,9 +736,9 @@
               <div class="min-w-0"><b>結帳後自動印收據（預設）</b><p>這台裝置打開 POS 時，「印收據」預設要不要打開。結帳時仍可以在購物車下方臨時切換。</p></div>
               <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
             </div>
-            <div class="set-row">
-              <div class="min-w-0"><b>結帳完成提示音</b><p>結帳成功時發出「叮咚」一聲。iPad 開著靜音模式時會聽不到。</p></div>
-              <button type="button" id="checkout-sound-btn" onclick="toggleCheckoutSound()" role="switch" aria-label="結帳完成提示音" class="shrink-0 p-1"><span id="checkout-sound-switch" class="ll-switch on"></span></button>
+            <div class="flex flex-col gap-2">
+              <div class="set-row"><div class="min-w-0"><b>結帳完成提示音</b><p>點一下就會試聽並選用（每台裝置各自設定）。iPad 開著靜音模式時會聽不到。</p></div></div>
+              <div id="checkout-sound-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
 
@@ -2228,7 +2229,7 @@
         btn.classList.toggle('is-active', btn.dataset.tab === tab);
       });
       if (tab === 'pos') renderPosSearchResults();
-      else if (tab === 'products') renderProductsTable();
+      else if (tab === 'products') { if (prodTableDirty) requestAnimationFrame(() => setTimeout(() => { if (prodTableDirty) renderProductsTable(true); }, 0)); }
       else if (tab === 'promos') renderPromosTab();
       else if (tab === 'reports') loadReport();
       else if (tab === 'print') { loadPrintJobs(); loadReceiptTemplates(); if (printSubtab === 'general') renderSettingsPanel(); }
@@ -3920,40 +3921,157 @@
       } catch (e) { chimeCtx = null; }
     }
 
-    function checkoutSoundOn() { return safeGetLocal('ll_checkout_sound', '1') !== '0'; }
+    // ---------- 結帳完成提示音：多種音效，全部用程式合成，不需要音檔（v1.15） ----------
+    const CHECKOUT_SOUNDS = [
+      { id: 'ding', label: '叮咚' },
+      { id: 'register', label: '收銀機' },
+      { id: 'triple', label: '三連音' },
+      { id: 'pop', label: '啵啵' },
+      { id: 'meow', label: '喵喵' },
+      { id: 'woof', label: '汪汪' },
+      { id: 'off', label: '關閉' },
+    ];
 
-    // 「叮咚」兩聲上揚的提示音（不需要音檔）
-    function playCheckoutChime(force = false) {
-      if (!force && !checkoutSoundOn()) return;
-      unlockChime();
-      if (!chimeCtx) return;
-      const t0 = chimeCtx.currentTime + 0.02;
-      [[1046.5, 0], [1568, 0.13]].forEach(([freq, delay]) => {
-        const osc = chimeCtx.createOscillator();
-        const gain = chimeCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.0001, t0 + delay);
-        gain.gain.exponentialRampToValueAtTime(0.35, t0 + delay + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
-        osc.connect(gain).connect(chimeCtx.destination);
-        osc.start(t0 + delay);
-        osc.stop(t0 + delay + 0.6);
-      });
+    function checkoutSoundId() {
+      const v = safeGetLocal('ll_checkout_sound', '1');
+      if (v === '0') return 'off';
+      if (v === '1') return 'ding';
+      return CHECKOUT_SOUNDS.some(x => x.id === v) ? v : 'ding';
+    }
+    function checkoutSoundOn() { return checkoutSoundId() !== 'off'; }
+
+    let noiseBuf = null;
+    function noiseBuffer(ctx) {
+      if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return noiseBuf;
     }
 
-    function toggleCheckoutSound() {
-      const on = !checkoutSoundOn();
-      safeSetLocal('ll_checkout_sound', on ? '1' : '0');
+    // 單一個音：頻率、開始時間、長度、音色、音量
+    function sndTone(ctx, out, freq, t, dur, type = 'sine', peak = 0.3, glideTo = null) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (glideTo) osc.frequency.exponentialRampToValueAtTime(glideTo, t + dur * 0.8);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(out);
+      osc.start(t);
+      osc.stop(t + dur + 0.05);
+    }
+
+    const SOUND_SYNTH = {
+      ding(ctx, out, t) {
+        sndTone(ctx, out, 1046.5, t, 0.55, 'sine', 0.35);
+        sndTone(ctx, out, 1568, t + 0.13, 0.6, 'sine', 0.35);
+      },
+      // 收銀機：「喀」一聲＋清脆的鈴
+      register(ctx, out, t) {
+        const n = ctx.createBufferSource(); n.buffer = noiseBuffer(ctx);
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.25, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+        n.connect(hp).connect(ng).connect(out); n.start(t); n.stop(t + 0.06);
+        [[2093, 0.3], [3136, 0.12], [4186, 0.08], [5274, 0.05]].forEach(([f, v]) => sndTone(ctx, out, f, t + 0.06, 1.1, 'sine', v));
+        [[2637, 0.22], [3951, 0.07]].forEach(([f, v]) => sndTone(ctx, out, f, t + 0.2, 1.0, 'sine', v));
+      },
+      // Do-Mi-Sol-Do 往上
+      triple(ctx, out, t) {
+        [523.3, 659.3, 784, 1046.5].forEach((f, i) => sndTone(ctx, out, f, t + i * 0.09, i === 3 ? 0.5 : 0.22, 'triangle', 0.3));
+      },
+      // 兩個泡泡「啵、啵」
+      pop(ctx, out, t) {
+        sndTone(ctx, out, 380, t, 0.09, 'sine', 0.45, 1300);
+        sndTone(ctx, out, 520, t + 0.14, 0.09, 'sine', 0.45, 1700);
+      },
+      // 小貓「喵～」：音高先上揚再下降，加上會變化的共鳴（像嘴巴由閉到開再閉）
+      meow(ctx, out, t) {
+        const dur = 0.72;
+        const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(620, t);
+        osc.frequency.linearRampToValueAtTime(950, t + 0.18);
+        osc.frequency.linearRampToValueAtTime(880, t + 0.36);
+        osc.frequency.exponentialRampToValueAtTime(520, t + dur);
+        const lfo = ctx.createOscillator(); lfo.frequency.value = 7;
+        const lfoG = ctx.createGain(); lfoG.gain.value = 14;
+        lfo.connect(lfoG).connect(osc.frequency);
+        const mix = ctx.createGain(); mix.gain.value = 1;
+        const f1 = ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 5;
+        f1.frequency.setValueAtTime(500, t); f1.frequency.linearRampToValueAtTime(1150, t + 0.2); f1.frequency.linearRampToValueAtTime(700, t + dur);
+        const f2 = ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 7;
+        f2.frequency.setValueAtTime(1700, t); f2.frequency.linearRampToValueAtTime(2500, t + 0.2); f2.frequency.linearRampToValueAtTime(1400, t + dur);
+        const f2g = ctx.createGain(); f2g.gain.value = 0.55;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4000;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.linearRampToValueAtTime(0.9, t + 0.07);
+        env.gain.linearRampToValueAtTime(0.75, t + 0.42);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(f1).connect(mix);
+        osc.connect(f2).connect(f2g).connect(mix);
+        mix.connect(lp).connect(env).connect(out);
+        osc.start(t); lfo.start(t);
+        osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      },
+      // 小狗「汪、汪」：短促、音高往下掉，混一點氣音
+      woof(ctx, out, t) {
+        [[0, 560, 360], [0.2, 600, 380]].forEach(([d, fHi, fLo]) => {
+          const tt = t + d, len = 0.15;
+          const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(fHi, tt);
+          osc.frequency.exponentialRampToValueAtTime(fLo, tt + len);
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.2;
+          bp.frequency.setValueAtTime(1100, tt); bp.frequency.exponentialRampToValueAtTime(650, tt + len);
+          const n = ctx.createBufferSource(); n.buffer = noiseBuffer(ctx);
+          const nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 1000; nbp.Q.value = 3;
+          const ng = ctx.createGain(); ng.gain.value = 0.08;
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, tt);
+          env.gain.exponentialRampToValueAtTime(1.05, tt + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.33, tt + 0.07);
+          env.gain.exponentialRampToValueAtTime(0.0001, tt + len);
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+          osc.connect(bp).connect(env);
+          n.connect(nbp).connect(ng).connect(env);
+          env.connect(lp).connect(out);
+          osc.start(tt); n.start(tt);
+          osc.stop(tt + len + 0.03); n.stop(tt + len + 0.03);
+        });
+      },
+    };
+
+    function playSoundOn(ctx, id, t) {
+      const master = ctx.createGain();
+      master.gain.value = 0.9;
+      const comp = ctx.createDynamicsCompressor();
+      master.connect(comp).connect(ctx.destination);
+      (SOUND_SYNTH[id] || SOUND_SYNTH.ding)(ctx, master, t);
+    }
+
+    function playCheckoutChime(force = false, soundId = null) {
+      const id = soundId || checkoutSoundId();
+      if (id === 'off' || (!force && !checkoutSoundOn())) return;
+      unlockChime();
+      if (!chimeCtx) return;
+      try { playSoundOn(chimeCtx, id, chimeCtx.currentTime + 0.02); } catch (e) { console.warn('sound failed', e); }
+    }
+
+    function setCheckoutSound(id) {
+      unlockChime();
+      safeSetLocal('ll_checkout_sound', id);
       updateCheckoutSoundSwitch();
-      if (on) playCheckoutChime(true);
-      showToast(on ? '結帳完成會發出提示音' : '已關閉結帳提示音');
+      if (id !== 'off') playCheckoutChime(true, id);
     }
 
     function updateCheckoutSoundSwitch() {
-      const on = checkoutSoundOn();
-      document.getElementById('checkout-sound-switch')?.classList.toggle('on', on);
-      document.getElementById('checkout-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
+      const box = document.getElementById('checkout-sound-chips');
+      if (!box) return;
+      const cur = checkoutSoundId();
+      box.innerHTML = CHECKOUT_SOUNDS.map(x => `<button type="button" class="ll-chip${x.id === cur ? ' is-active' : ''}" data-snd="${x.id}" onclick="setCheckoutSound('${x.id}')">${x.id === 'off' ? '' : icon('bell', 'ico-xs')}${x.label}</button>`).join('');
     }
 
     function requestCheckout() {
@@ -4593,7 +4711,11 @@
       document.getElementById('prod-search-clear')?.classList.toggle('hidden', !q);
     }
 
+    let prodTableDirty = true;
     function renderProductsTable(keepScroll = false) {
+      // 商品庫沒打開時先不重算（7,000 多件），切過去時再更新（v1.15）
+      if (document.getElementById('tab-products')?.classList.contains('hidden')) { prodTableDirty = true; return; }
+      prodTableDirty = false;
       restoreProdFilterInputs();
       const listEl = document.getElementById('prod-table-body');
       if (!listEl) return;
@@ -6929,6 +7051,10 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.15', items: [
+        '結帳提示音多了幾種可以選：叮咚、收銀機、三連音、啵啵、喵喵、汪汪，也可以關閉。到「設定 → 一般設定」點一下就會試聽並選用。',
+        '切換到「商品庫」變順了：畫面先切過去，商品清單只在有變動時才重新整理；結帳後也不再於背景重算商品庫。',
+      ]},
       { v: '1.14', items: [
         '結帳按鈕改成「結帳」，按下去會先跳出核對視窗：幾樣幾件、付款方式、應收、收現與找零，確認無誤再按「確認結帳」。（接條碼槍鍵盤時，Enter＝確認、Esc＝返回）',
         '結帳成功時會「叮咚」一聲。不想要的話可以到「設定」關掉。',
