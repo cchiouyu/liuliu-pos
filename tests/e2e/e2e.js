@@ -161,6 +161,7 @@ async function scan(page, code) {
     check(sql("select inventory from products where barcode='107523'") === '9', '庫存 10 → 9');
     check(sql("select count(*) from print_jobs where status='pending'") === '1', '送出 1 張待印收據');
     check(sql("select count(*) from orders where client_tx_id is not null and created_by='00000000-0000-0000-0000-0000000000a2'") === '1', '訂單帶有交易序號與結帳人員');
+    check(sql("select payload->'store'->>'address' from print_jobs order by created_at limit 1") === '台中市西區忠仁街94號一樓', '收據帶有使用中樣式的店家資料（平常）');
 
     // ---------- 3. 回應在網路上遺失（伺服器其實已成立）→ 不重複 ----------
     await scan(page, '107522');
@@ -409,6 +410,56 @@ async function scan(page, code) {
     await context.setOffline(false);
     await page.waitForTimeout(500);
     check(!(await visible(page, '#offline-banner')), '裝置恢復連線 → 提示消失');
+    await context.close();
+
+    // ---------- 16. 收據樣式：自訂、存多份、切換使用中 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP);
+    await page.waitForTimeout(800);
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => switchTab('print'));
+    await page.waitForTimeout(800);
+    check((await page.locator('#rt-select').textContent()).includes('平常（使用中）'), '列印中心顯示樣式「平常（使用中）」');
+    check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '表單帶入使用中樣式的內容');
+    await page.fill('#rt-name', '市集擺攤');
+    await page.fill('#rt-f-address', '審計新村 B12 攤位');
+    await page.fill('#rt-f-ig', '');
+    await page.fill('#rt-f-note', '週末限定\n退換貨請保留收據');
+    await page.waitForTimeout(200);
+    const prev = await page.locator('#receipt-preview').innerHTML();
+    check(prev.includes('審計新村 B12 攤位') && prev.includes('退換貨請保留收據') && !prev.includes('IG:'), '預覽即時顯示修改內容，留白欄位不印');
+    await page.click('button:has-text("另存成新樣式")');
+    await page.waitForTimeout(1000);
+    check(sql("select count(*)||'/'||count(*) filter (where is_active) from receipt_templates") === '2/1', '另存成第二份樣式，使用中仍只有一份');
+    check(sql("select is_active from receipt_templates where name='市集擺攤'") === 'f', '新樣式不會自動變成使用中');
+    await page.click('#rt-activate-btn');
+    await page.waitForTimeout(1000);
+    check(sql("select name from receipt_templates where is_active") === '市集擺攤', '設為使用中 → 資料庫切換成「市集擺攤」');
+    check((await page.locator('#rt-select').textContent()).includes('市集擺攤（使用中）'), '選單標示新的使用中樣式');
+    await page.evaluate(() => switchTab('pos'));
+    await scan(page, '107522');
+    await exactCash(page);
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(sql("select payload->'store'->>'address' from print_jobs order by created_at desc limit 1") === '審計新村 B12 攤位', '之後結帳的收據使用「市集擺攤」樣式');
+    await page.evaluate(() => switchTab('print'));
+    await page.waitForTimeout(800);
+    check(!(await visible(page, '#rt-delete-btn')), '使用中的樣式沒有刪除按鈕');
+    const oldId = sql("select id from receipt_templates where name='平常'");
+    await page.selectOption('#rt-select', oldId);
+    await page.waitForTimeout(300);
+    check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '切換選單 → 載入「平常」的內容來編輯');
+    await page.fill('#rt-f-thanks', '下次見');
+    await page.click('#rt-save-btn');
+    await page.waitForTimeout(800);
+    check(sql("select store->>'thanks' from receipt_templates where name='平常'") === '下次見', '儲存修改到「平常」');
+    check(sql("select name from receipt_templates where is_active") === '市集擺攤', '只儲存不會改變使用中的樣式');
+    await page.click('#rt-delete-btn');
+    await page.waitForTimeout(300);
+    await page.click('#confirm-modal-ok');
+    await page.waitForTimeout(800);
+    check(sql("select count(*) from receipt_templates") === '1', '刪除「平常」');
     await context.close();
   } finally {
     await browser.close();
