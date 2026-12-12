@@ -46,3 +46,10 @@ echo "== 商品所有分類 migration =="
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000005_product_collections.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_product_collections.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000006_pxpay.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000006_pxpay.sql >/dev/null
+# 前面的測試留下的「轉帳」測試資料先改成現金（正式資料庫沒有任何轉帳資料）
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.refunds set refund_method='cash' where refund_method='transfer'; update public.orders set payment_method='cash' where payment_method='transfer';" >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000007_drop_transfer.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000007_drop_transfer.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_pxpay.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
