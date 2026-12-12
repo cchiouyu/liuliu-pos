@@ -68,6 +68,11 @@ check "網店賣出 3 件 → 店內紙膠帶 10→7" "$(q "select inventory fro
 check "網店變動留紀錄" "$(q "select count(*) from inventory_movements where reason='easystore_sync' and delta=-3")" 1
 check "網店變動不會送回網店" "$(q "select count(*) from easystore_outbox")" 2
 check "價格以官網為準（紙膠帶 85→99）" "$(q "select price::int from products where barcode='107522'")" 99
+# 排程完整同步（每 30 分鐘）：用排程密鑰帶 mode=full
+curl -s -X POST http://127.0.0.1:3902/mock/set -d '{"inv":{"9002":5}}' >/dev/null
+r=$(call cron-secret '{"mode":"full"}'); check "排程完整同步成功" "$(echo "$r" | tail -1)" 200
+check "排程完整同步會拉官網庫存（紙膠帶 7→5）" "$(q "select inventory from products where barcode='107522'")" 5
+r=$(call cron-secret '{"mode":"full","dry_run":true}'); check "排程不能試跑（一律正式執行）" "$(echo "$r" | head -1 | python3 -I -c 'import sys,json; print(json.load(sys.stdin).get("dry_run"))')" False
 
 # 同時有另一個同步在跑
 q "select public.easystore_acquire_lock('other', 60)" >/dev/null
@@ -81,5 +86,5 @@ psql -q -d $DB -c "set role authenticated; select t_as_staff(); select public.cr
 psql -q -d $DB -c "set role authenticated; select t_as_staff(); select public.create_pos_order('LL-S-5', 99, 'cash', '[{\"product_id\":\"00000000-0000-0000-0000-000000000002\",\"barcode\":\"x\",\"name\":\"x\",\"price\":99,\"quantity\":1,\"subtotal\":99}]', gen_random_uuid())" >/dev/null
 call cron-secret '{"mode":"push"}' >/dev/null
 check "網店回 404 → 標記失敗" "$(q "select status from easystore_outbox where variant_id=9001 order by id desc limit 1")" failed
-check "其他商品照常推送（紙膠帶 7→6）" "$(es 9002)" 6
+check "其他商品照常推送（紙膠帶 5→4）" "$(es 9002)" 4
 echo "==== sync: all tests passed ===="
