@@ -187,6 +187,12 @@
     .tpl-chip.is-selected { border-color: #d97757; background: #fdf6f2; }
     .tpl-chip.add { border-style: dashed; color: #8c7f73; }
 
+    /* 提示訊息只顯示，不攔截點擊（v1.13：以前淡出後還擋著分頁） */
+    #toast { pointer-events: none !important; }
+    .nav-ico-wrap { position: relative; display: inline-flex; }
+    .nav-badge { position: absolute; top: -8px; right: -11px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #ff3b30; color: #fff; font-size: 11.5px; font-weight: 700; line-height: 19px; text-align: center; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+    .nav-badge.hidden { display: none; }
+    @media (min-width: 768px) { .nav-ico-wrap:has(.nav-badge:not(.hidden)) { margin-right: 8px; } }
     .ll-sq.hidden, .ll-btn.hidden, .ll-chip.hidden, .pay-btn.hidden { display: none; }
 
     /* 80mm Thermal Receipt Print Media */
@@ -339,7 +345,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.12</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.13</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -347,7 +353,7 @@
       <button type="button" class="nav-tab" data-tab="products" onclick="switchTab('products')"><svg class="ico ico-lg"><use href="#i-box"/></svg><span>商品庫</span></button>
       <button type="button" class="nav-tab" data-tab="promos" onclick="switchTab('promos')"><svg class="ico ico-lg"><use href="#i-tag"/></svg><span>促銷</span></button>
       <button type="button" class="nav-tab" data-tab="reports" onclick="switchTab('reports')"><svg class="ico ico-lg"><use href="#i-chart"/></svg><span>報表</span></button>
-      <button type="button" class="nav-tab" data-tab="print" onclick="switchTab('print')"><svg class="ico ico-lg"><use href="#i-printer"/></svg><span>列印中心</span></button>
+      <button type="button" class="nav-tab" data-tab="print" onclick="switchTab('print')"><span class="nav-ico-wrap"><svg class="ico ico-lg"><use href="#i-printer"/></svg><span id="print-tab-badge" class="nav-badge hidden" aria-label="標籤待印張數"></span></span><span>列印中心</span></button>
     </nav>
 
     <div class="order-2 lg:order-3 flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
@@ -5419,8 +5425,14 @@
         const waiting = (jobs || []).filter(j => j.status === 'pending' && describePrintJobStatus(j).label === '待列印').length;
         b.textContent = `${bridgeEnabled ? '這台：橋接中' : '這台沒有開啟橋接'}${jobs ? `・待印 ${waiting} 張` : ''}`;
       }
+      const labelTotal = labelQueue.reduce((s, x) => s + x.qty, 0);
       const l = document.getElementById('ps-label-sub');
-      if (l) l.textContent = `待印 ${labelQueue.reduce((s, x) => s + x.qty, 0)} 張`;
+      if (l) l.textContent = `待印 ${labelTotal} 張`;
+      const badge = document.getElementById('print-tab-badge');
+      if (badge) {
+        badge.textContent = labelTotal > 99 ? '99+' : String(labelTotal);
+        badge.classList.toggle('hidden', !labelTotal);
+      }
     }
 
     function selectReceiptTemplate(id) {
@@ -6205,7 +6217,7 @@
       if (!el) return;
       el.textContent = msg;
       const bg = type === 'error' ? 'bg-red-600' : (type === 'warn' ? 'bg-amber-700' : 'bg-ink');
-      el.className = `fixed top-20 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full text-sm font-bold text-white ${bg} shadow-lg z-50 transition-opacity duration-200 max-w-[90vw] text-center opacity-100`;
+      el.className = `fixed top-20 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full text-sm font-bold text-white ${bg} shadow-lg z-50 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center opacity-100`;
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.remove('opacity-100');
@@ -6392,6 +6404,10 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.13', items: [
+        '修正：iPad 直拿時，上方分頁有時要按好幾下才有反應（被看不見的提示訊息擋住）。',
+        '標籤待印清單有東西時，「列印中心」分頁右上角會出現紅色數字，顯示還有幾張待印。',
+      ]},
       { v: '1.12', items: [
         '付款方式改成「現金、LINE Pay、全支付」三種（拿掉轉帳）；報表、日結、退貨也都改成這三種。',
         '結帳頁重新設計：購物車每一行變大，＋／－ 更好按；改過價的商品會變黃色並顯示原價；剛掃進來的那一行會亮一下。',

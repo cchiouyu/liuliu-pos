@@ -680,6 +680,19 @@ async function scan(page, code) {
       check((await tp.inputValue('#promo-threshold')) === '800', '數字鍵盤輸入 800 → 填回欄位');
       const navBottom = await tp.evaluate(() => getComputedStyle(document.getElementById('main-nav')).position);
       check(navBottom === 'static' || navBottom === 'relative', '平板直拿（820 寬）：分頁仍在上方');
+      // v1.13：提示訊息淡出後不能擋住分頁
+      await tp.evaluate(() => { closeNumpad(); closeModal('promo-modal'); switchTab('pos'); showToast('已加入購物車：一段比較長的商品名稱測試'); });
+      await tp.waitForTimeout(3200);
+      const toastPE = await tp.evaluate(() => getComputedStyle(document.getElementById('toast')).pointerEvents);
+      check(toastPE === 'none', '提示訊息不會擋住底下的按鈕（分頁按一下就有反應）');
+      await tp.tap('.nav-tab[data-tab="promos"]');
+      check(await visible(tp, '#tab-promos'), '平板直拿：點一下「促銷」就切換');
+      // v1.13：列印中心分頁的待印數字
+      check(!(await visible(tp, '#print-tab-badge')), '標籤待印清單是空的 → 列印中心沒有數字');
+      await tp.evaluate(() => { const id = allProducts[0].id; addProductToLabelQueue(id); addProductToLabelQueue(id); addProductToLabelQueue(allProducts[1].id); });
+      check(await visible(tp, '#print-tab-badge') && (await tp.textContent('#print-tab-badge')) === '3', '加入 3 張標籤 → 列印中心右上角顯示 3');
+      await tp.evaluate(() => { labelQueue = []; renderLabelQueue(); });
+      check(!(await visible(tp, '#print-tab-badge')), '清空待印清單 → 數字消失');
       await tctx.close();
       const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
       await setupRoutes(mctx);
