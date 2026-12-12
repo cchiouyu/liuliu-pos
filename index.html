@@ -374,7 +374,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.18</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.19</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -735,6 +735,10 @@
             <div class="set-row">
               <div class="min-w-0"><b>結帳後自動印收據（預設）</b><p>這台裝置打開 POS 時，「印收據」預設要不要打開。結帳時仍可以在購物車下方臨時切換。</p></div>
               <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>手動加入購物車提示音</b><p>用手點商品加入購物車時「滴」一聲。用條碼槍掃描時不會出聲（條碼槍自己會嗶）。</p></div>
+              <button type="button" id="add-cart-sound-btn" onclick="toggleAddCartSound()" role="switch" aria-label="手動加入購物車提示音" class="shrink-0 p-1"><span id="add-cart-sound-switch" class="ll-switch on"></span></button>
             </div>
             <div class="flex flex-col gap-2">
               <div class="set-row"><div class="min-w-0"><b>結帳完成提示音</b><p>點一下就會試聽並選用（每台裝置各自設定）。iPad 開著靜音模式時會聽不到。</p></div></div>
@@ -1869,6 +1873,7 @@
       document.getElementById('set-device-desc').textContent = `${deviceKind()}・${bridgeEnabled ? '這台正在當收據列印橋接' : '沒有開啟收據列印橋接'}`;
       updateAutoPrintDefaultSwitch();
       updateCheckoutSoundSwitch();
+      updateAddCartSoundSwitch();
       document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
       const info = await fetchSyncInfo();
       const d = describeSyncInfo(info);
@@ -2600,17 +2605,19 @@
       }
       const id = decodeURIComponent(String(encodedId ?? ''));
       const p = productIdMap.get(id) || allProducts.find(x => String(x.id) === id);
-      if (p) addProductToCart(p, true);
+      if (p) addProductToCart(p, true, true);
     }
 
     function addProductFromLibrary(encodedId, event) {
       if (event) event.stopPropagation();
       const id = decodeURIComponent(String(encodedId ?? ''));
       const p = productIdMap.get(id) || allProducts.find(x => String(x.id) === id);
-      if (p) addProductToCart(p, false);
+      if (p) addProductToCart(p, false, true);
     }
 
-    function addProductToCart(product, fromTap = false) {
+    // withSound：手動點選加入時發出提示音（條碼槍本身會嗶，所以掃描不另外出聲）
+    function addProductToCart(product, fromTap = false, withSound = false) {
+      if (withSound) unlockChime();
       if (!product.published || !product.enabled) {
         openConfirmModal(
           '此商品目前為「未上架」狀態',
@@ -2618,7 +2625,7 @@
           async () => {
             await toggleProductPublished(product.id);
             if (product.published && product.enabled) {
-              proceedAddProductToCart(product);
+              proceedAddProductToCart(product, withSound);
             }
           },
           '上架並加入購物車',
@@ -2626,10 +2633,10 @@
         );
         return;
       }
-      proceedAddProductToCart(product);
+      proceedAddProductToCart(product, withSound);
     }
 
-    function proceedAddProductToCart(product) {
+    function proceedAddProductToCart(product, withSound = false) {
       const basePrice = Number(product.price) || 0;
       if (basePrice === 0) {
         openPriceModal(
@@ -2637,15 +2644,15 @@
           `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`,
           '',
           (customPrice) => {
-            pushCartItem(product, customPrice);
+            pushCartItem(product, customPrice, withSound);
           }
         );
         return;
       }
-      pushCartItem(product, basePrice);
+      pushCartItem(product, basePrice, withSound);
     }
 
-    function pushCartItem(product, unitPrice) {
+    function pushCartItem(product, unitPrice, withSound = false) {
       const existing = cart.find(x => String(x.product.id) === String(product.id) && x.unitPrice === unitPrice);
       if (existing) {
         existing.qty += 1;
@@ -2655,6 +2662,7 @@
       lastAddedCartKey = `${product.id}|${unitPrice}`;
       lastAddedAt = Date.now();
       renderCart();
+      if (withSound) playAddToCartSound();
       showToast(`已加入：${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`);
     }
 
@@ -4077,6 +4085,34 @@
       unlockChime();
       if (!chimeCtx) return;
       try { playSoundOn(chimeCtx, id, chimeCtx.currentTime + 0.02); } catch (e) { console.warn('sound failed', e); }
+    }
+
+    // ---------- 手動加入購物車提示音（v1.19）：短短一聲「滴」，比結帳音小聲 ----------
+    function addCartSoundOn() { return safeGetLocal('ll_add_cart_sound', '1') !== '0'; }
+    function playAddToCartSound(force = false) {
+      if (!force && !addCartSoundOn()) return;
+      unlockChime();
+      if (!chimeCtx) return;
+      try {
+        const t = chimeCtx.currentTime + 0.01;
+        const out = chimeCtx.createGain();
+        out.gain.value = 0.8;
+        out.connect(chimeCtx.destination);
+        sndTone(chimeCtx, out, 1318.5, t, 0.09, 'sine', 0.22);
+        sndTone(chimeCtx, out, 1760, t + 0.06, 0.12, 'sine', 0.2);
+      } catch (e) { console.warn('sound failed', e); }
+    }
+    function toggleAddCartSound() {
+      const on = !addCartSoundOn();
+      safeSetLocal('ll_add_cart_sound', on ? '1' : '0');
+      updateAddCartSoundSwitch();
+      if (on) playAddToCartSound(true);
+      showToast(on ? '手動加入商品時會「滴」一聲' : '手動加入商品時不出聲');
+    }
+    function updateAddCartSoundSwitch() {
+      const on = addCartSoundOn();
+      document.getElementById('add-cart-sound-switch')?.classList.toggle('on', on);
+      document.getElementById('add-cart-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
     }
 
     function setCheckoutSound(id) {
@@ -7078,6 +7114,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.19', items: [
+        '用手點商品加入購物車成功時，會「滴」一聲提示。用條碼槍掃描時不會多出聲音（條碼槍自己會嗶）。不想要的話，到「設定 → 一般設定」關掉「手動加入購物車提示音」。',
+      ]},
       { v: '1.18', items: [
         '結帳頁搜尋商品時，有上架、有庫存的商品排在最前面，接著是有上架但沒庫存的，未上架的排最後。',
       ]},
