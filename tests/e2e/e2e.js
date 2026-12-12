@@ -96,6 +96,12 @@ async function newPage(browser) {
   const page = await context.newPage();
   page.on('pageerror', e => { console.log('PAGEERROR', e.message); results.push({ ok: false, label: 'page error: ' + e.message }); });
   await page.addInitScript(() => { window.__printCount = 0; window.print = () => { window.__printCount++; }; });
+  // 測試環境沒有 Tailwind，橫放的雙欄格線會讓沒排版的元素互相重疊；測試只驗證功能，這裡改回單欄
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style');
+    st.textContent = '#tab-pos { display: block !important; }';
+    document.head.appendChild(st);
+  }));
   return { context, page };
 }
 
@@ -157,6 +163,7 @@ async function scan(page, code) {
     check(!(await visible(page, '#pin-screen')), '員工登入成功');
     check((await page.getAttribute('#db-status-btn', 'data-state')) === 'ok' && (await page.evaluate(() => allProducts.length)) === 3, '登入後載入 3 件商品（右上燈號變綠）');
     check((await page.locator('#staff-badge').textContent()).includes('小陸'), '右上角顯示登入員工');
+    if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
 
     // ---------- 2. 一般結帳 ----------
     await scan(page, '107521');
@@ -668,6 +675,8 @@ async function scan(page, code) {
     check(quickVal > t2 && (await page.inputValue('#cash-received')) === String(quickVal) && (await page.locator('#cash-change').textContent()).includes(String(quickVal - t2)), `快捷金額 $${quickVal} → 找零 ${quickVal - t2}`);
     await page.fill('#pos-scan-input', '鉛筆');
     await page.waitForTimeout(300);
+    check(await page.evaluate(() => document.getElementById('tab-pos').classList.contains('is-searching')), '打字搜尋 → 進入搜尋模式（橫放時結果蓋住結帳區）');
+    check(await page.evaluate(() => { const r = document.querySelector('#cart-items .cart-row'); return !!(r && r.querySelector('.ll-step') && r.querySelector('.cr-total') && r.querySelector('.cart-del') && r.querySelector('.cart-unit')); }), '購物車每樣一行：單價、數量、小計、刪除都在同一列');
     check((await page.locator('#pos-results .pos-card-qty').first().textContent()) === '2', '商品格顯示購物車已有 2 件');
     const order = await page.evaluate(() => sortPosSearchResults([
       { id: 'a', published: false, enabled: true, inventory: 5 },
@@ -680,7 +689,9 @@ async function scan(page, code) {
     check(order === 'dfbaec', '搜尋排序：有上架有庫存 → 上架沒庫存 → 未上架有庫存 → 未上架沒庫存（' + order + '）');
     const ranks = await page.evaluate(() => [...document.querySelectorAll('#pos-results [data-pos-card]')].map(el => posSearchRank(productIdMap.get(el.dataset.posCard))));
     check(ranks.length > 0 && ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), '搜尋結果畫面照上架／庫存順序排列（' + ranks.join(',') + '）');
-    await page.fill('#pos-scan-input', '');
+    await page.evaluate(() => document.getElementById('pos-search-done').click());
+    await page.waitForTimeout(200);
+    check((await page.inputValue('#pos-scan-input')) === '' && !(await page.evaluate(() => document.getElementById('tab-pos').classList.contains('is-searching'))), '按「清除搜尋，回到結帳」→ 清空搜尋、結帳區回來');
     await page.click('#auto-print-label');
     check(!(await page.isChecked('#auto-print-receipt')), '「印收據」開關可以關掉');
     await page.click('#auto-print-label');
