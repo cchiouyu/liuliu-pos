@@ -9,7 +9,7 @@ DB=liuliu_pos_e2e
 psql -q -d postgres -c "drop database if exists $DB with (force)" -c "create database $DB" >/dev/null
 for f in tests/supabase_shim.sql schema/baseline_2026-12-12.sql \
          migrations/20261212000001_p0_backend.sql migrations/20261212000002_p0_lockdown.sql \
-         migrations/20261213000001_easystore_push.sql migrations/20261213000004_receipt_templates.sql migrations/20261213000005_product_collections.sql migrations/20261213000006_pxpay.sql; do
+         migrations/20261213000001_easystore_push.sql migrations/20261213000004_receipt_templates.sql migrations/20261213000005_product_collections.sql migrations/20261213000006_pxpay.sql migrations/20261213000007_drop_transfer.sql; do
   psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" >/dev/null
 done
 psql -q -v ON_ERROR_STOP=1 -d "$DB" <<'SQL'
