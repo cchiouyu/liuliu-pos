@@ -155,7 +155,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.05</span>
+      <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.06</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -579,6 +579,9 @@
     <div class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[90dvh] overflow-y-auto flex flex-col gap-3 shadow-xl">
       <h3 id="pm-title" class="font-bold text-lg">新增商品</h3>
       <input type="hidden" id="pm-id" />
+      <div id="pm-linked-note" class="hidden text-xs leading-relaxed bg-sky-50 border border-sky-200 text-sky-900 rounded-xl px-3 py-2">
+        🔗 此商品由官網（EasyStore）同步：品名、價格、SKU、分類、上架狀態請到 EasyStore 後台修改，下次同步會自動更新。店內條碼、原廠條碼與庫存（進貨／盤點）可在這裡調整。
+      </div>
       <div class="flex flex-col gap-1">
         <label class="text-xs font-bold text-muted">品名（必填）</label>
         <input id="pm-name" type="text" placeholder="例如：Pentel 自動鉛筆" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta" />
@@ -3610,6 +3613,16 @@
       document.getElementById('pm-collection').value = p ? (p.collection || '') : '';
       document.getElementById('pm-published').checked = p ? p.published : true;
       document.getElementById('pm-enabled').checked = p ? p.enabled : true;
+      // 價格以官網為準：已對應 EasyStore 的商品，官網欄位唯讀
+      const linked = isEasystoreLinked(p);
+      ['pm-name', 'pm-variant', 'pm-price', 'pm-sku', 'pm-collection', 'pm-published', 'pm-enabled'].forEach(fid => {
+        const el = document.getElementById(fid);
+        if (!el) return;
+        el.disabled = linked;
+        el.classList.toggle('bg-cream/60', linked);
+        el.classList.toggle('text-muted', linked);
+      });
+      document.getElementById('pm-linked-note').classList.toggle('hidden', !linked);
       // 既有商品：庫存唯讀，只能透過「進貨／盤點」調整
       const invInp = document.getElementById('pm-inventory');
       invInp.readOnly = Boolean(p);
@@ -3659,8 +3672,14 @@
       return String(maxNum + 1);
     }
 
+    function isEasystoreLinked(p) {
+      return Boolean(p && p.easystore_variant_id !== null && p.easystore_variant_id !== undefined && p.easystore_variant_id !== '');
+    }
+
     async function saveProduct() {
       const id = document.getElementById('pm-id').value;
+      const editing = id ? allProducts.find(x => String(x.id) === String(id)) : null;
+      const linked = isEasystoreLinked(editing);
       const name = document.getElementById('pm-name').value.trim();
       if (!name) { showToast('請輸入商品名稱', 'error'); return; }
 
@@ -3687,7 +3706,12 @@
         }
       }
 
-      const payload = {
+      const payload = linked ? {
+        // 官網商品只送出店內可改的欄位，其餘以 EasyStore 為準
+        barcode,
+        factory_barcode,
+        updated_at: new Date().toISOString()
+      } : {
         name,
         variant_name: document.getElementById('pm-variant').value.trim(),
         barcode,
@@ -3783,6 +3807,10 @@
     async function toggleProductPublished(id) {
       const p = allProducts.find(x => String(x.id) === String(id));
       if (!p) return;
+      if (isEasystoreLinked(p)) {
+        showToast('此商品由官網同步，上架狀態請到 EasyStore 後台修改', 'warn', 4000);
+        return;
+      }
       const nextPub = !(p.published && p.enabled);
       try {
         if (!isDemoMode) {
@@ -4880,6 +4908,7 @@
           resBox.innerHTML = `
             <div class="font-bold text-emerald-800">✅ 官網商品同步完成（耗時 ${elapsedSec} 秒）</div>
             <div>已新增 <strong>${inserts}</strong> 款、更新 <strong>${updates}</strong> 款，POS 商品庫已同步更新。</div>
+            ${data.push ? `<div>店內庫存異動送到官網：成功 <strong>${Number(data.push.sent || 0)}</strong> 筆${Number(data.push.retry || 0) ? `，稍後重送 ${Number(data.push.retry)} 筆` : ''}${Number(data.push.failed || 0) ? `，<span class="text-red-700 font-bold">失敗 ${Number(data.push.failed)} 筆</span>` : ''}。</div>` : ''}
             ${warningsHtml}
           `;
           resBox.classList.remove('hidden');
