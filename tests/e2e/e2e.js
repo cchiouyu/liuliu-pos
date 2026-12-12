@@ -134,7 +134,7 @@ async function scan(page, code) {
     await page.goto(APP);
     await page.waitForTimeout(800);
     check(await visible(page, '#pin-screen'), '未登入 → 顯示登入畫面');
-    check((await page.locator('#db-status-btn').textContent()).includes('載入中'), '未登入時沒有載入任何資料');
+    check((await page.getAttribute('#db-status-btn', 'data-state')) !== 'ok' && (await page.evaluate(() => allProducts.length)) === 0, '未登入時沒有載入任何資料');
 
     await login(page, 'staff@test', 'wrong');
     await page.waitForTimeout(600);
@@ -148,7 +148,7 @@ async function scan(page, code) {
     await login(page, 'staff@test', 'correct-pass');
     await page.waitForTimeout(1500);
     check(!(await visible(page, '#pin-screen')), '員工登入成功');
-    check((await page.locator('#db-status-btn').textContent()).includes('已連線 (3)'), '登入後載入 3 件商品');
+    check((await page.getAttribute('#db-status-btn', 'data-state')) === 'ok' && (await page.evaluate(() => allProducts.length)) === 3, '登入後載入 3 件商品（右上燈號變綠）');
     check((await page.locator('#staff-badge').textContent()).includes('小陸'), '右上角顯示登入員工');
 
     // ---------- 2. 一般結帳 ----------
@@ -329,7 +329,7 @@ async function scan(page, code) {
     await login(page, 'staff@test', 'correct-pass');
     await page.waitForSelector('#conn-error-screen', { state: 'visible', timeout: 25000 }).catch(() => {});
     check(await visible(page, '#conn-error-screen'), '商品讀取失敗 → 顯示「無法連線，已暫停結帳」');
-    check(!(await page.locator('#db-status-btn').textContent()).includes('展示'), '不會自動切換成展示模式');
+    check((await page.getAttribute('#db-status-btn', 'data-state')) !== 'demo', '不會自動切換成展示模式');
     const ordersBefore = sql("select count(*) from orders");
     await page.evaluate(() => submitOrder());
     await page.waitForTimeout(500);
@@ -337,7 +337,7 @@ async function scan(page, code) {
     knobs.failProducts = false;
     await page.click('#conn-error-screen button:has-text("重新連線")');
     await page.waitForTimeout(1500);
-    check(!(await visible(page, '#conn-error-screen')) && (await page.locator('#db-status-btn').textContent()).includes('已連線'), '網路恢復後按「重新連線」即可繼續');
+    check(!(await visible(page, '#conn-error-screen')) && (await page.getAttribute('#db-status-btn', 'data-state')) === 'ok', '網路恢復後按「重新連線」即可繼續');
     await context.close();
 
     // ---------- 12. 促銷讀取失敗 → 不套用任何促銷（不會出現示範假促銷） ----------
@@ -425,7 +425,7 @@ async function scan(page, code) {
     await page.waitForTimeout(800);
     await login(page, 'staff@test', 'correct-pass');
     await page.waitForTimeout(1500);
-    await page.evaluate(() => switchTab('print'));
+    await page.evaluate(() => { switchTab('print'); setPrintSubtab('receipt'); });
     await page.waitForTimeout(800);
     check((await page.locator('#rt-chips .tpl-chip.is-live').textContent()).includes('平常'), '列印中心顯示樣式「平常」是使用中（綠框）');
     check((await page.inputValue('#rt-f-address')) === '台中市西區忠仁街94號一樓', '表單帶入使用中樣式的內容');
@@ -450,7 +450,7 @@ async function scan(page, code) {
     await page.click('#checkout-btn');
     await page.waitForTimeout(1500);
     check(sql("select payload->'store'->>'address' from print_jobs order by created_at desc limit 1") === '審計新村 B12 攤位', '之後結帳的收據使用「市集擺攤」樣式');
-    await page.evaluate(() => switchTab('print'));
+    await page.evaluate(() => { switchTab('print'); setPrintSubtab('receipt'); });
     await page.waitForTimeout(800);
     check(!(await visible(page, '#rt-delete-btn')), '使用中的樣式沒有刪除按鈕');
     const oldId = sql("select id from receipt_templates where name='平常'");
@@ -573,6 +573,7 @@ async function scan(page, code) {
     await scan(page, '107522');
     await page.waitForTimeout(300);
     check((await page.locator('#cart-items .cart-row').count()) === 2 && (await page.locator('#cart-items .cart-row').first().locator('.ll-step span').textContent()) === '2', '同一商品掃兩次 → 一行數量 2');
+    check((await page.locator('#cart-items .cart-no').allTextContents()).join(',') === '1,2', '購物車每一行有編號 1、2');
     const totalOf = async () => Number((await page.locator('#cart-total').textContent()).replace(/[^\d]/g, ''));
     const base = await totalOf();
     check((await page.locator('#checkout-btn-amount').textContent()).includes(String(base)), '結帳按鈕上直接寫應收金額');
@@ -636,6 +637,15 @@ async function scan(page, code) {
     await page.click('button[onclick="shiftReportDate(-1)"]');
     await page.waitForTimeout(800);
     check((await page.locator('#report-date-label').textContent()).includes('昨天'), '按「‹」換到前一天');
+    check(await page.evaluate(() => document.getElementById('report-next-btn').disabled === false), '看昨天時可以按「›」');
+    await page.click('#report-date-label');
+    check(await visible(page, '#report-cal-modal'), '點日期 → 跳出月曆');
+    const calAmt = await page.locator('#cal-grid .cal-day.is-today small').textContent();
+    check(calAmt.trim().length > 0, '月曆上今天有顯示營業額（' + calAmt + '）');
+    await page.click('#cal-grid .cal-day.is-today');
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#report-cal-modal')) && (await page.locator('#report-date-label').textContent()).includes('今天'), '在月曆點今天 → 換到今天');
+    check(await page.evaluate(() => document.getElementById('report-next-btn').disabled === true), '今天不能再往後');
     // 促銷
     await page.click('.nav-tab[data-tab="promos"]');
     await page.waitForTimeout(500);
@@ -646,7 +656,29 @@ async function scan(page, code) {
     // 列印中心
     await page.click('.nav-tab[data-tab="print"]');
     await page.waitForTimeout(500);
-    check(await visible(page, '#print-panel-receipt') && !(await visible(page, '#print-panel-labels')), '列印中心預設顯示「收據樣式」');
+    check(await visible(page, '#print-panel-general') && !(await visible(page, '#print-panel-receipt')), '設定頁預設顯示「一般設定」');
+    await page.waitForTimeout(500);
+    check((await page.textContent('#set-staff-name')).includes('店員') && await visible(page, '#set-pwd-btn') && await visible(page, '#set-logout-btn'), '一般設定顯示目前登入者、變更密碼、登出');
+    check((await page.textContent('#set-prod-count')).includes('3 件商品'), '一般設定顯示商品數量');
+    check((await page.textContent('#set-sync-last')).includes('上次同步'), '一般設定顯示上次官網同步');
+    check(await visible(page, '#tap-add-toggle-btn'), '「點選加入購物車」撥鈕在設定頁');
+    await page.click('#tap-add-toggle-btn');
+    check((await page.evaluate(() => allowTapToAdd)) === false && (await page.getAttribute('#tap-add-toggle-btn', 'aria-checked')) === 'false', '在設定頁關閉「點選加入購物車」');
+    await page.click('.nav-tab[data-tab="pos"]');
+    check(await visible(page, '#tap-off-pill'), '關閉後結帳頁顯示「防誤觸中」提醒');
+    await page.click('#tap-off-pill');
+    check(await visible(page, '#print-panel-general'), '點提醒 → 回到設定頁');
+    await page.click('#tap-add-toggle-btn');
+    check((await page.evaluate(() => allowTapToAdd)) === true, '再打開「點選加入購物車」');
+    await page.click('#auto-print-default-btn');
+    check((await page.evaluate(() => document.getElementById('auto-print-receipt').checked)) === false && (await page.evaluate(() => localStorage.getItem('ll_auto_print_default'))) === '0', '設定「結帳後自動印收據」預設關閉');
+    await page.click('#auto-print-default-btn');
+    check(await page.evaluate(() => !document.querySelector('header #tap-add-toggle-btn') && !document.querySelector('header #sync-status-badge')), '右上角只留登入者與連線燈號');
+    await page.click('#db-status-btn');
+    check(await visible(page, '#conn-modal') && (await page.textContent('#conn-modal')).includes('目前在線的裝置'), '點連線燈號 → 顯示在線裝置');
+    await page.click('#conn-modal button:has-text("關閉")');
+    await page.click('[data-print-tab="receipt"]');
+    check(await visible(page, '#print-panel-receipt') && !(await visible(page, '#print-panel-labels')), '設定頁可切到「收據樣式」');
     await page.click('[data-print-tab="labels"]');
     await page.fill('#label-search', '鉛筆');
     await page.click('#label-search-results button:has-text("加入")');

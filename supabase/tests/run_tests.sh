@@ -53,3 +53,7 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "update public.refunds set refund_method=
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000007_drop_transfer.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261213000007_drop_transfer.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_pxpay.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+echo "== 官網同步時間記錄 migration =="
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000008_sync_status.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000008_sync_status.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_sync_status.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
