@@ -165,7 +165,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.09</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.10</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -716,6 +716,17 @@
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" onclick="closeModal('confirm-modal')" class="px-4 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-cream">取消</button>
         <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl bg-red-500 text-white text-sm font-bold hover:bg-red-600">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 更新內容 Modal（更新到新版本後顯示一次；點左上角版本號可再看） -->
+  <div id="whats-new-modal" class="fixed inset-0 z-[70] bg-black/45 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[85vh] flex flex-col gap-3 shadow-xl">
+      <h3 id="whats-new-title" class="font-bold text-base text-terracotta">🎉 已更新到新版本</h3>
+      <div id="whats-new-body" class="text-sm text-ink leading-relaxed overflow-y-auto flex flex-col gap-3"></div>
+      <div class="flex justify-end mt-1">
+        <button type="button" id="whats-new-ok" onclick="closeModal('whats-new-modal')" class="px-5 py-2 rounded-xl bg-terracotta text-white text-sm font-bold hover:bg-terracotta-dark">知道了</button>
       </div>
     </div>
   </div>
@@ -5422,6 +5433,55 @@
       if (document.visibilityState === 'visible') checkConnection();
     });
     window.addEventListener('load', () => setTimeout(checkConnection, 2000));
+
+    // ==================== 更新內容 ====================
+    // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
+    const APP_CHANGELOG = [
+      { v: '1.10', items: [
+        '更新後會跳出這個視窗，說明這次改了什麼。',
+        '點左上角的版本號，可以隨時再看各版本的更新內容。'
+      ] },
+      { v: '1.09', items: [
+        '收據上方的店名、IG、地址、營業時間、備註、結尾文字可以自己改（列印中心 → 收據樣式）。',
+        '可以存好幾份樣式（例如「平常」「市集擺攤」），選一份「設為使用中」，所有裝置共用。'
+      ] },
+      { v: '1.08', items: [
+        '網路斷線時，畫面上方會出現紅色提示；恢復後自動消失。',
+        '新增可列印的「斷網記帳單」。'
+      ] },
+      { v: '1.07', items: ['有新版本時，畫面上方會出現「有新版本，點此更新」。'] },
+      { v: '1.06', items: [
+        '店裡結帳會同時扣官網庫存。',
+        '已對應官網的商品，品名和價格以官網為準，POS 上不能修改。'
+      ] },
+      { v: '1.05', items: ['員工要登入才能使用 POS；結帳不會重複扣款或重複扣庫存。'] }
+    ];
+
+    function versionNum(v) { const [a, b] = String(v).split('.'); return Number(a) * 1000 + Number(b || 0); }
+
+    function showWhatsNew(all = false) {
+      const seen = safeGetLocal('ll_seen_version', '');
+      let list;
+      if (all) list = APP_CHANGELOG;
+      else if (!seen) list = APP_CHANGELOG.filter(c => c.v === APP_VERSION);
+      else list = APP_CHANGELOG.filter(c => versionNum(c.v) > versionNum(seen) && versionNum(c.v) <= versionNum(APP_VERSION));
+      safeSetLocal('ll_seen_version', APP_VERSION);
+      if (!list.length) return false;
+      document.getElementById('whats-new-title').textContent = all ? '📋 各版本更新內容' : `🎉 已更新到 v${APP_VERSION}`;
+      document.getElementById('whats-new-body').innerHTML = list.map(c => `
+        <div>
+          <div class="font-bold text-ink mb-1">v${escapeHtml(c.v)}</div>
+          <ul class="list-disc pl-5 flex flex-col gap-1">${c.items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>
+        </div>`).join('');
+      openModal('whats-new-modal');
+      return true;
+    }
+
+    // 版本號跟這台裝置上次看到的不同 → 顯示一次（第一次使用也記下目前版本）
+    window.addEventListener('load', () => {
+      if (!APP_VERSION) return;
+      if (safeGetLocal('ll_seen_version', '') !== APP_VERSION) setTimeout(() => showWhatsNew(false), 1200);
+    });
 
     window.addEventListener('load', () => setTimeout(() => checkForAppUpdate(true), 3000));
     setInterval(() => checkForAppUpdate(), 5 * 60 * 1000);
