@@ -645,6 +645,17 @@ async function scan(page, code) {
     await page.fill('#pos-scan-input', '鉛筆');
     await page.waitForTimeout(300);
     check((await page.locator('#pos-results .pos-card-qty').first().textContent()) === '2', '商品格顯示購物車已有 2 件');
+    const order = await page.evaluate(() => sortPosSearchResults([
+      { id: 'a', published: false, enabled: true, inventory: 5 },
+      { id: 'b', published: true, enabled: true, inventory: 0 },
+      { id: 'c', published: false, enabled: true, inventory: 0 },
+      { id: 'd', published: true, enabled: true, inventory: 3 },
+      { id: 'e', published: true, enabled: false, inventory: 9 },
+      { id: 'f', published: true, enabled: true, inventory: 8 },
+    ]).map(p => p.id).join(''));
+    check(order === 'dfbaec', '搜尋排序：有上架有庫存 → 上架沒庫存 → 未上架有庫存 → 未上架沒庫存（' + order + '）');
+    const ranks = await page.evaluate(() => [...document.querySelectorAll('#pos-results [data-pos-card]')].map(el => posSearchRank(productIdMap.get(el.dataset.posCard))));
+    check(ranks.length > 0 && ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), '搜尋結果畫面照上架／庫存順序排列（' + ranks.join(',') + '）');
     await page.fill('#pos-scan-input', '');
     await page.click('#auto-print-label');
     check(!(await page.isChecked('#auto-print-receipt')), '「印收據」開關可以關掉');
