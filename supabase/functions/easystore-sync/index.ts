@@ -192,7 +192,7 @@ async function fetchEasyStoreProducts(): Promise<any[]> {
 
 async function fetchPosProducts(): Promise<any[]> {
   const cols = "id,handle,name,variant_name,option_name,barcode,factory_barcode,price,inventory,sku," +
-    "image_url,collection,published,enabled,easystore_product_id," +
+    "image_url,collection,collections,published,enabled,easystore_product_id," +
     "easystore_variant_id,last_easystore_inventory";
   const all: any[] = [];
   const pageSize = 1000;
@@ -234,6 +234,9 @@ async function writeBatch(method: string, path: string, rows: any[], extraHeader
 }
 
 function eq(a: any, b: any): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
+  }
   const na = typeof a === "string" && a.trim() !== "" ? Number(a) : a;
   const nb = typeof b === "string" && b.trim() !== "" ? Number(b) : b;
   if (typeof na === "number" && typeof nb === "number" && !Number.isNaN(na) && !Number.isNaN(nb)) {
@@ -308,7 +311,10 @@ async function pull(dryRun: boolean, started: number) {
   const claimedPosIds = new Set<string>();
 
   for (const p of esProducts) {
-    const collection = p.collections?.[0]?.name ?? "";
+    const collections: string[] = (p.collections ?? [])
+      .map((c: any) => String(c?.name ?? "").trim())
+      .filter((n: string, i: number, arr: string[]) => n !== "" && arr.indexOf(n) === i);
+    const collection = collections[0] ?? "";
     const optionName = p.variant_types?.[0]?.name ?? "";
     const published = p.published_at != null;
     const variantsList = p.variants ?? [];
@@ -329,6 +335,7 @@ async function pull(dryRun: boolean, started: number) {
         sku: v.sku ?? "",
         image_url: img?.url ?? "",
         collection,
+        collections,
         published,
         enabled: v.is_enabled !== false,
         easystore_product_id: p.id,
