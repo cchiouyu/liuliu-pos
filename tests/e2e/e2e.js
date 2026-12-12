@@ -461,6 +461,27 @@ async function scan(page, code) {
     await page.waitForTimeout(800);
     check(sql("select count(*) from receipt_templates") === '1', '刪除「平常」');
     await context.close();
+
+    // ---------- 17. 更新後顯示更新內容 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP + '?demo=1');
+    await page.waitForTimeout(2000);
+    const curVer = await page.evaluate(() => APP_VERSION);
+    check(await visible(page, '#whats-new-modal') && (await page.locator('#whats-new-title').textContent()).includes('v' + curVer), '第一次開啟 → 顯示這一版的更新內容');
+    await page.click('#whats-new-ok');
+    await page.reload();
+    await page.waitForTimeout(2000);
+    check(!(await visible(page, '#whats-new-modal')), '看過之後重新整理 → 不再顯示');
+    await page.evaluate(() => localStorage.setItem('ll_seen_version', '1.07'));
+    await page.reload();
+    await page.waitForTimeout(2000);
+    const body = await page.locator('#whats-new-body').textContent();
+    check(await visible(page, '#whats-new-modal') && body.includes('v1.08') && body.includes('v' + curVer) && !body.includes('v1.07'), '從舊版跳過好幾版 → 列出中間每一版的更新內容');
+    await page.click('#whats-new-ok');
+    await page.evaluate(() => showWhatsNew(true));
+    await page.waitForTimeout(300);
+    check((await page.locator('#whats-new-body').textContent()).includes('v1.05'), '點版本號 → 顯示所有版本的更新內容');
+    await context.close();
   } finally {
     await browser.close();
   }
