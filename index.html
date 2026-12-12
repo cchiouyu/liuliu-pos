@@ -145,6 +145,11 @@
   </div>
 
   <!-- 展示模式提示條（僅 ?demo=1） -->
+  <!-- 網路斷線提示列（連不上資料庫時顯示，恢復後自動消失） -->
+  <div id="offline-banner" style="display: none;" role="alert"
+    class="fixed top-0 inset-x-0 z-[61] bg-red-600 text-white text-center text-sm font-bold py-2 px-3 shadow-md">
+    ⚠️ 網路斷線：現在無法結帳。請用手機開熱點連線，或先寫在「斷網記帳單」，網路恢復後再補登。
+  </div>
   <!-- 有新版本時的提示列（點一下重新載入最新版） -->
   <button type="button" id="update-banner" style="display: none;" onclick="applyAppUpdate()"
     class="fixed top-0 inset-x-0 z-[60] bg-sage text-white text-center text-sm font-bold py-2 px-3 shadow-md">
@@ -160,7 +165,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.07</span>
+      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.08</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -5133,6 +5138,54 @@
       }
       go();
     }
+
+    // ==================== 網路斷線提示 ====================
+    // 定期連一下資料庫主機：只要有回應（不論狀態碼）就算連得上；連不上（連線失敗或逾時）連續兩次才顯示，
+    // 避免網路短暫不穩就跳出來。裝置回報斷網時立即顯示。恢復後提示消失並跳出「網路已恢復」。
+    let netFailCount = 0;
+    let netOffline = false;
+    let netCheckTimer = null;
+
+    function setOfflineState(offline) {
+      if (offline === netOffline) return;
+      netOffline = offline;
+      document.getElementById('offline-banner').style.display = offline ? 'block' : 'none';
+      if (!offline) showToast('網路已恢復，可以正常結帳');
+      scheduleConnectionCheck();
+    }
+
+    async function checkConnection() {
+      if (location.protocol === 'file:') return;
+      if (navigator.onLine === false) { netFailCount = 2; setOfflineState(true); return; }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        await fetch(CONFIG.SUPABASE_URL + '/auth/v1/health', {
+          cache: 'no-store', signal: ctrl.signal, headers: { apikey: CONFIG.SUPABASE_ANON_KEY }
+        });
+        netFailCount = 0;
+        setOfflineState(false);
+      } catch (e) {
+        netFailCount++;
+        if (netFailCount >= 2) setOfflineState(true);
+        else scheduleConnectionCheck(5000);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function scheduleConnectionCheck(ms) {
+      if (netCheckTimer) clearTimeout(netCheckTimer);
+      // 斷線時每 10 秒檢查一次，好盡快發現恢復；平常每 30 秒
+      netCheckTimer = setTimeout(checkConnection, ms ?? (netOffline ? 10000 : 30000));
+    }
+
+    window.addEventListener('offline', () => { netFailCount = 2; setOfflineState(true); });
+    window.addEventListener('online', () => checkConnection());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkConnection();
+    });
+    window.addEventListener('load', () => setTimeout(checkConnection, 2000));
 
     window.addEventListener('load', () => setTimeout(() => checkForAppUpdate(true), 3000));
     setInterval(() => checkForAppUpdate(), 5 * 60 * 1000);

@@ -38,7 +38,7 @@ function check(cond, label) {
 }
 
 // test knobs
-const knobs = { failProducts: false, failPromotions: false, createOrderMode: 'normal' };
+const knobs = { offline: false, failProducts: false, failPromotions: false, createOrderMode: 'normal' };
 
 async function setupRoutes(context) {
   await context.route('https://cdn.tailwindcss.com/**', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
@@ -63,6 +63,10 @@ async function setupRoutes(context) {
       } catch { return route.fulfill({ status: 401, contentType: 'application/json', body: '{"msg":"invalid token"}' }); }
     }
     if (url.pathname.startsWith('/auth/v1/logout')) return route.fulfill({ status: 204, body: '' });
+    if (url.pathname.startsWith('/auth/v1/health')) {
+      if (knobs.offline) return route.abort('internetdisconnected');
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{}' });
+    }
     if (url.pathname.startsWith('/realtime/')) return route.abort();
     if (url.pathname.startsWith('/rest/v1/')) {
       const path = url.pathname.replace('/rest/v1', '') + url.search;
@@ -379,6 +383,32 @@ async function scan(page, code) {
     await page.waitForTimeout(1200);
     const u = new URL(page.url());
     check(u.searchParams.get('v') === '9.99' && u.searchParams.get('demo') === '1', '點提示 → 帶新版本參數重新載入（保留原本參數）');
+    await context.close();
+
+    // ---------- 15. 網路斷線提示 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP + '?demo=1');
+    await page.waitForTimeout(800);
+    await page.evaluate(() => checkConnection());
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#offline-banner')), '連得上 → 不顯示斷線提示');
+    knobs.offline = true;
+    await page.evaluate(() => checkConnection());
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#offline-banner')), '只失敗一次 → 先不顯示（避免短暫不穩就跳出）');
+    await page.evaluate(() => checkConnection());
+    await page.waitForTimeout(300);
+    check(await visible(page, '#offline-banner') && (await page.locator('#offline-banner').textContent()).includes('斷網記帳單'), '連續連不上 → 顯示斷線提示');
+    knobs.offline = false;
+    await page.evaluate(() => checkConnection());
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#offline-banner')) && (await toast(page)).includes('網路已恢復'), '恢復 → 提示消失並顯示「網路已恢復」');
+    await context.setOffline(true);
+    await page.waitForTimeout(300);
+    check(await visible(page, '#offline-banner'), '裝置回報斷網 → 立即顯示斷線提示');
+    await context.setOffline(false);
+    await page.waitForTimeout(500);
+    check(!(await visible(page, '#offline-banner')), '裝置恢復連線 → 提示消失');
     await context.close();
   } finally {
     await browser.close();

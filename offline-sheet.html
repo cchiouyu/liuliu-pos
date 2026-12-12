@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斷網記帳單｜陸遛ㄦ文具所</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", sans-serif; color: #2b2622; }
+  .sheet { width: 190mm; margin: 0 auto; }
+  .print-btn { display: block; margin: 12px auto; padding: 10px 28px; font-size: 16px; font-weight: bold; color: #fff; background: #b5654a; border: 0; border-radius: 999px; cursor: pointer; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #2b2622; padding-bottom: 3mm; }
+  h1 { margin: 0; font-size: 20pt; letter-spacing: 1px; }
+  .shop { font-size: 10pt; color: #6b625b; margin-bottom: 1mm; }
+  .meta { font-size: 10.5pt; line-height: 1.9; text-align: right; }
+  .meta span { display: inline-block; min-width: 28mm; border-bottom: 1px solid #2b2622; }
+  .how { margin: 3mm 0; padding: 2.5mm 3.5mm; font-size: 9.5pt; line-height: 1.55; background: #f6efe6; border-radius: 2mm; }
+  .how b { color: #9c4a32; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th, td { border: 1px solid #2b2622; }
+  th { background: #ece3d8; padding: 1.5mm 1mm; font-weight: bold; }
+  td { height: 9.2mm; }
+  .c-no { width: 10mm; } .c-time { width: 15mm; } .c-item { width: auto; }
+  .c-qty { width: 11mm; } .c-price { width: 15mm; } .c-sub { width: 17mm; }
+  .c-pay { width: 34mm; } .c-done { width: 14mm; }
+  td.pay { font-size: 8.5pt; text-align: center; color: #4a433d; white-space: nowrap; }
+  tfoot td { height: 9mm; font-weight: bold; padding: 0 2mm; }
+  .foot { margin-top: 3mm; font-size: 9pt; color: #4a433d; line-height: 1.6; }
+  @media print { .print-btn { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<button class="print-btn" onclick="window.print()">🖨️ 列印這張記帳單</button>
+<div class="sheet">
+  <header>
+    <div>
+      <div class="shop">陸遛ㄦ文具所</div>
+      <h1>斷網記帳單</h1>
+    </div>
+    <div class="meta">
+      日期 <span></span>　記錄人 <span></span><br>
+      斷網時間 <span></span> ～ <span></span>
+    </div>
+  </header>
+
+  <div class="how">
+    <b>什麼時候用：</b>POS 上方出現紅色「網路斷線」，而且手機熱點也連不上時。<br>
+    <b>怎麼寫：</b>同一位客人買的東西寫<b>同一個單號</b>（1、2、3…），一樣商品寫一行；條碼或品名寫一個就好。<br>
+    <b>網路恢復後：</b>照單號在 POS 一單一單結帳補登（付款方式要選一樣），補登完在「已補登」打勾。
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="c-no">單號</th>
+        <th class="c-time">時間</th>
+        <th class="c-item">條碼 或 品名／款式</th>
+        <th class="c-qty">數量</th>
+        <th class="c-price">單價</th>
+        <th class="c-sub">小計</th>
+        <th class="c-pay">付款方式（圈選）</th>
+        <th class="c-done">已補登</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+    <tfoot>
+      <tr>
+        <td colspan="5" style="text-align:right">本頁合計（現金 ______　轉帳 ______　LINE Pay ______）</td>
+        <td></td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="foot">
+    ・有折扣：在品名旁寫「折 ○○ 元」，補登時一併輸入折扣，讓 POS 的金額和實收一樣。<br>
+    ・找零照平常一樣處理；收到的現金先放收銀機，補登後 POS 的現金總額就會對得上。<br>
+    ・寫完的記帳單請保留到當天關帳對帳完成。
+  </div>
+</div>
+<script>
+  // 產生空白列（一頁 20 列）
+  const tbody = document.getElementById('rows');
+  for (let i = 0; i < 20; i++) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>' +
+      '<td class="pay">現金　轉帳　LINE Pay</td><td></td>';
+    tbody.appendChild(tr);
+  }
+</script>
+</body>
+</html>
