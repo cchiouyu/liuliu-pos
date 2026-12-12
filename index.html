@@ -165,7 +165,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.08</span>
+      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.09</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -517,6 +517,40 @@
       <!-- 左欄：80mm 明細收據預覽與店徽調整 -->
       <div class="w-full lg:w-[390px] shrink-0 bg-white border border-line rounded-2xl p-4 shadow-sm flex flex-col gap-3">
         <h3 class="font-bold text-base">明細收據設定（80mm）</h3>
+        <!-- 收據樣式：上方店家資料、結尾文字，可存多份，一份使用中（所有裝置共用） -->
+        <div id="rt-panel" class="bg-cream/60 rounded-xl border border-line p-3 flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold shrink-0">收據樣式</span>
+            <select id="rt-select" onchange="selectReceiptTemplate(this.value)"
+              class="flex-1 min-w-0 text-sm border border-line rounded-lg px-2 py-1.5 bg-white"></select>
+          </div>
+          <div id="rt-active-hint" class="text-[11px] leading-snug text-muted"></div>
+          <div class="grid grid-cols-[84px_1fr] gap-x-2 gap-y-1.5 items-center text-xs">
+            <label for="rt-name" class="font-bold">樣式名稱</label>
+            <input id="rt-name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" placeholder="例如：平常、市集擺攤" />
+            <label for="rt-f-name">店名</label>
+            <input id="rt-f-name" data-rt-field="name" maxlength="40" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <label for="rt-f-ig">IG</label>
+            <input id="rt-f-ig" data-rt-field="ig" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <label for="rt-f-address">地址</label>
+            <input id="rt-f-address" data-rt-field="address" maxlength="80" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <label for="rt-f-hours1">營業時間 1</label>
+            <input id="rt-f-hours1" data-rt-field="hours1" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <label for="rt-f-hours2">營業時間 2</label>
+            <input id="rt-f-hours2" data-rt-field="hours2" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+            <label for="rt-f-note" class="self-start pt-1.5">備註</label>
+            <textarea id="rt-f-note" data-rt-field="note" maxlength="300" rows="2" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" placeholder="可留白，例如活動公告、退換貨說明"></textarea>
+            <label for="rt-f-thanks">結尾文字</label>
+            <input id="rt-f-thanks" data-rt-field="thanks" maxlength="60" oninput="onReceiptFormInput()" class="border border-line rounded-lg px-2 py-1.5 bg-white text-sm" />
+          </div>
+          <div class="text-[11px] text-muted">留白的欄位不會印出來。</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="rt-save-btn" onclick="saveReceiptTemplate()" class="px-3 py-1.5 rounded-lg bg-terracotta text-white text-xs font-bold hover:bg-terracotta-dark">儲存</button>
+            <button type="button" id="rt-activate-btn" onclick="activateReceiptTemplate()" class="px-3 py-1.5 rounded-lg bg-sage text-white text-xs font-bold hover:opacity-90">設為使用中</button>
+            <button type="button" onclick="saveAsNewReceiptTemplate()" class="px-3 py-1.5 rounded-lg border border-line bg-white text-xs font-bold hover:bg-cream">另存成新樣式</button>
+            <button type="button" id="rt-delete-btn" onclick="deleteReceiptTemplate()" class="px-3 py-1.5 rounded-lg border border-red-200 bg-white text-red-600 text-xs font-bold hover:bg-red-50">刪除</button>
+          </div>
+        </div>
         <div class="flex items-center justify-between bg-cream/60 px-3 py-2 rounded-xl border border-line">
           <span class="text-xs font-bold">黑白店徽大小（40%–120%）</span>
           <div class="flex items-center gap-2">
@@ -1549,6 +1583,7 @@
         rebuildBarcodeMap();
         populateCollectionFilter();
         await loadPromotions();
+        await loadReceiptTemplates();
         restoreActiveCartIfNeeded();
         renderPosSearchResults();
         renderProductsTable();
@@ -1658,7 +1693,7 @@
       else if (tab === 'products') renderProductsTable();
       else if (tab === 'promos') renderPromosTab();
       else if (tab === 'reports') loadReport();
-      else if (tab === 'print') { loadPrintJobs(); renderReceiptPreview(); }
+      else if (tab === 'print') { loadPrintJobs(); loadReceiptTemplates(); }
     }
 
     function toggleTapToAdd() {
@@ -3197,6 +3232,7 @@
           discount,
           discount_label: discountLabel,
           discount_lines: discountLines,
+          store: currentReceiptStore(),
           total,
           payment_method: payMethod,
           cash_received: received,
@@ -4017,6 +4053,7 @@
         payment_method: order.payment_method,
         cash_received: order.cash_received != null ? Number(order.cash_received) : (Number(order.total) || 0),
         change_amount: order.change_amount != null ? Number(order.change_amount) : 0,
+        store: currentReceiptStore(),
         logo_scale: logoScale
       };
 
@@ -4378,6 +4415,7 @@
         payment_method: 'cash',
         cash_received: 300,
         change_amount: 85,
+        store: readReceiptForm() || currentReceiptStore(),
         logo_scale: logoScale
       };
     }
@@ -4417,14 +4455,20 @@
         <div class="rcp-line rcp-small"><span>找零</span><span>NT$ ${formatNum(payload.change_amount)}</span></div>
       ` : '';
 
+      // 店家資料：列印工作裡有存當時的樣式就用它（補印也維持原樣），沒有才用目前使用中的樣式
+      const st = normalizeReceiptStore(payload.store || currentReceiptStore());
+      const hoursLine = [st.hours1, st.hours2].filter(Boolean).map(escapeHtml).join('｜');
+      const noteHtml = st.note
+        ? `<div class="rcp-center rcp-small" style="margin-top:4px;">${st.note.split('\n').map(l => escapeHtml(l) || '&nbsp;').join('<br>')}</div>`
+        : '';
       return `
         <div class="rcp-center">
           <img src="${CONFIG.STORE.logoPath}" onerror="this.onerror=null;this.src='${FALLBACK_LOGO_SVG}';"
-            alt="${escapeHtml(CONFIG.STORE.name)}" class="rcp-logo" style="width:${logoWidthPx}px;height:auto;" />
-          <div class="rcp-bold" style="font-size:14px;">${escapeHtml(CONFIG.STORE.name)}</div>
-          <div class="rcp-small">IG: ${escapeHtml(CONFIG.STORE.ig)}</div>
-          <div class="rcp-small">${escapeHtml(CONFIG.STORE.address)}</div>
-          <div class="rcp-small">${escapeHtml(CONFIG.STORE.hours1)}｜${escapeHtml(CONFIG.STORE.hours2)}</div>
+            alt="${escapeHtml(st.name || CONFIG.STORE.name)}" class="rcp-logo" style="width:${logoWidthPx}px;height:auto;" />
+          ${st.name ? `<div class="rcp-bold" style="font-size:14px;">${escapeHtml(st.name)}</div>` : ''}
+          ${st.ig ? `<div class="rcp-small">IG: ${escapeHtml(st.ig)}</div>` : ''}
+          ${st.address ? `<div class="rcp-small">${escapeHtml(st.address)}</div>` : ''}
+          ${hoursLine ? `<div class="rcp-small">${hoursLine}</div>` : ''}
         </div>
         <div class="rcp-divider">--------------------------------</div>
         <div class="rcp-small">單號：${escapeHtml(payload.order_number)}</div>
@@ -4444,8 +4488,200 @@
         </div>
         ${cashHtml}
         <div class="rcp-divider">--------------------------------</div>
-        <div class="rcp-center rcp-bold" style="margin-top:4px;">${escapeHtml(CONFIG.STORE.thanks)} ✿</div>
+        ${noteHtml}
+        ${st.thanks ? `<div class="rcp-center rcp-bold" style="margin-top:4px;">${escapeHtml(st.thanks)} ✿</div>` : ''}
       `;
+    }
+
+    // ==================== 收據樣式（存在資料庫，所有裝置共用） ====================
+    const RECEIPT_STORE_KEYS = ['name', 'ig', 'address', 'hours1', 'hours2', 'note', 'thanks'];
+    let receiptTemplates = [];        // [{ id, name, store, is_active }]
+    let editingReceiptTemplateId = null;
+    let demoReceiptTemplates = null;
+
+    function defaultReceiptStore() {
+      const s = CONFIG.STORE;
+      return { name: s.name, ig: s.ig, address: s.address, hours1: s.hours1, hours2: s.hours2, note: '', thanks: s.thanks };
+    }
+
+    function normalizeReceiptStore(store) {
+      const out = {};
+      for (const k of RECEIPT_STORE_KEYS) out[k] = String(store?.[k] ?? '').trim();
+      return out;
+    }
+
+    // 目前使用中的樣式；讀不到資料庫時用這台裝置上次記住的，再沒有就用預設
+    function currentReceiptStore() {
+      const active = receiptTemplates.find(t => t.is_active);
+      if (active) return normalizeReceiptStore(active.store);
+      try {
+        const cached = JSON.parse(safeGetLocal('ll_receipt_store_cache', ''));
+        if (cached && typeof cached === 'object') return normalizeReceiptStore(cached);
+      } catch (e) { /* 沒有記住的樣式 */ }
+      return defaultReceiptStore();
+    }
+
+    async function loadReceiptTemplates() {
+      try {
+        if (isDemoMode) {
+          if (!demoReceiptTemplates) {
+            demoReceiptTemplates = [{ id: 'demo-rt-1', name: '平常', store: defaultReceiptStore(), is_active: true }];
+          }
+          receiptTemplates = demoReceiptTemplates.map(t => ({ ...t, store: { ...t.store } }));
+        } else {
+          const { data, error } = await sb.from('receipt_templates')
+            .select('id, name, store, is_active').order('created_at', { ascending: true });
+          if (error) throw error;
+          receiptTemplates = data || [];
+        }
+        const active = receiptTemplates.find(t => t.is_active);
+        if (active) safeSetLocal('ll_receipt_store_cache', JSON.stringify(normalizeReceiptStore(active.store)));
+      } catch (err) {
+        console.warn('讀取收據樣式失敗，先使用上次的樣式', err);
+      }
+      if (!receiptTemplates.some(t => t.id === editingReceiptTemplateId)) {
+        editingReceiptTemplateId = (receiptTemplates.find(t => t.is_active) || receiptTemplates[0] || {}).id || null;
+      }
+      renderReceiptTemplatePanel();
+    }
+
+    function renderReceiptTemplatePanel() {
+      const sel = document.getElementById('rt-select');
+      if (!sel) return;
+      sel.innerHTML = receiptTemplates.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)}${t.is_active ? '（使用中）' : ''}</option>`
+      ).join('') || '<option value="">（尚未建立樣式）</option>';
+      const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
+      if (tpl) sel.value = tpl.id;
+      const store = tpl ? normalizeReceiptStore(tpl.store) : currentReceiptStore();
+      document.getElementById('rt-name').value = tpl ? tpl.name : '';
+      document.querySelectorAll('[data-rt-field]').forEach(el => { el.value = store[el.dataset.rtField] || ''; });
+      updateReceiptTemplateButtons();
+      renderReceiptPreview();
+    }
+
+    function updateReceiptTemplateButtons() {
+      const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
+      const hint = document.getElementById('rt-active-hint');
+      const active = receiptTemplates.find(t => t.is_active);
+      if (!tpl) hint.textContent = '還沒有存過樣式：填好後按「另存成新樣式」。';
+      else if (tpl.is_active) hint.textContent = '✅ 這份是「使用中」的樣式，結帳和補印都會用它（所有裝置共用）。';
+      else hint.textContent = `正在編輯「${tpl.name}」，目前使用中的是「${active ? active.name : '—'}」。按「設為使用中」才會套用到收據。`;
+      document.getElementById('rt-save-btn').disabled = !tpl;
+      document.getElementById('rt-activate-btn').style.display = tpl && !tpl.is_active ? '' : 'none';
+      document.getElementById('rt-delete-btn').style.display = tpl && !tpl.is_active ? '' : 'none';
+    }
+
+    function readReceiptForm() {
+      const fields = document.querySelectorAll('[data-rt-field]');
+      if (!fields.length) return null;
+      const store = {};
+      fields.forEach(el => { store[el.dataset.rtField] = el.value; });
+      return normalizeReceiptStore(store);
+    }
+
+    function onReceiptFormInput() {
+      renderReceiptPreview();
+    }
+
+    function selectReceiptTemplate(id) {
+      editingReceiptTemplateId = id || null;
+      renderReceiptTemplatePanel();
+    }
+
+    function receiptTemplateNameFromForm() {
+      const name = document.getElementById('rt-name').value.trim();
+      if (!name) { showToast('請先填「樣式名稱」', 'warn'); return null; }
+      return name;
+    }
+
+    async function saveReceiptTemplate(silent = false) {
+      const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
+      if (!tpl) return false;
+      const name = receiptTemplateNameFromForm();
+      if (!name) return false;
+      if (receiptTemplates.some(t => t.id !== tpl.id && t.name === name)) { showToast('已經有同名的樣式，請換一個名稱', 'warn'); return false; }
+      const store = readReceiptForm();
+      try {
+        if (isDemoMode) {
+          const d = demoReceiptTemplates.find(t => t.id === tpl.id);
+          d.name = name; d.store = store;
+        } else {
+          const { error } = await sb.from('receipt_templates')
+            .update({ name, store, updated_at: new Date().toISOString() }).eq('id', tpl.id);
+          if (error) throw error;
+        }
+        await loadReceiptTemplates();
+        if (!silent) showToast(`已儲存「${name}」`);
+        return true;
+      } catch (err) {
+        showToast('儲存失敗：' + (err.message || err), 'error');
+        return false;
+      }
+    }
+
+    async function saveAsNewReceiptTemplate() {
+      const name = receiptTemplateNameFromForm();
+      if (!name) return;
+      if (receiptTemplates.some(t => t.name === name)) { showToast('已經有同名的樣式，請先把「樣式名稱」改成新的名稱', 'warn'); return; }
+      const store = readReceiptForm();
+      const makeActive = receiptTemplates.length === 0;
+      try {
+        let newId;
+        if (isDemoMode) {
+          newId = 'demo-rt-' + Date.now();
+          demoReceiptTemplates.push({ id: newId, name, store, is_active: makeActive });
+        } else {
+          const { data, error } = await sb.from('receipt_templates')
+            .insert({ name, store, is_active: makeActive }).select('id').single();
+          if (error) throw error;
+          newId = data.id;
+        }
+        editingReceiptTemplateId = newId;
+        await loadReceiptTemplates();
+        showToast(`已另存成新樣式「${name}」` + (makeActive ? '' : '，要套用請按「設為使用中」'));
+      } catch (err) {
+        showToast('另存失敗：' + (err.message || err), 'error');
+      }
+    }
+
+    async function activateReceiptTemplate() {
+      const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
+      if (!tpl || tpl.is_active) return;
+      if (!(await saveReceiptTemplate(true))) return;
+      try {
+        if (isDemoMode) {
+          demoReceiptTemplates.forEach(t => { t.is_active = t.id === tpl.id; });
+        } else {
+          const { error } = await sb.rpc('set_active_receipt_template', { p_id: tpl.id });
+          if (error) throw error;
+        }
+        await loadReceiptTemplates();
+        showToast(`之後的收據會使用「${tpl.name}」`);
+      } catch (err) {
+        showToast('切換失敗：' + (err.message || err), 'error');
+      }
+    }
+
+    function deleteReceiptTemplate() {
+      const tpl = receiptTemplates.find(t => t.id === editingReceiptTemplateId);
+      if (!tpl) return;
+      if (tpl.is_active) { showToast('使用中的樣式不能刪除，請先把其他樣式設為使用中', 'warn'); return; }
+      openConfirmModal('刪除收據樣式', `確定要刪除「${tpl.name}」嗎？`, async () => {
+        try {
+          if (isDemoMode) {
+            demoReceiptTemplates = demoReceiptTemplates.filter(t => t.id !== tpl.id);
+          } else {
+            const { error } = await sb.from('receipt_templates').delete().eq('id', tpl.id);
+            if (error) throw error;
+          }
+          editingReceiptTemplateId = null;
+          await loadReceiptTemplates();
+          showToast(`已刪除「${tpl.name}」`);
+        } catch (err) {
+          showToast('刪除失敗：' + (err.message || err), 'error');
+        }
+      }, '刪除');
     }
 
     function renderReceiptPreview() {
