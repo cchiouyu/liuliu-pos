@@ -374,7 +374,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.15</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.16</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -6342,6 +6342,7 @@
     function describePrintJobStatus(j) {
       const queuedAt = new Date(j.queued_at || j.created_at).getTime();
       const expired = Date.now() - queuedAt > CONFIG.PRINT_MAX_AGE_MINUTES * 60000;
+      if (j.status === 'cancelled') return { label: '已取消（訂單已作廢）', cls: 'bg-gray-100 text-gray-500 line-through', canRequeue: false };
       if (j.status === 'printed') return { label: '已列印', cls: 'bg-emerald-100 text-emerald-700', canRequeue: true };
       if (j.status === 'printing') return { label: `列印中${j.claimed_by ? '（' + j.claimed_by + '）' : ''}`, cls: 'bg-sky-100 text-sky-700', canRequeue: true };
       if (j.status === 'failed') return { label: `失敗${j.error ? '：' + j.error : ''}`, cls: 'bg-red-100 text-red-700', canRequeue: true };
@@ -7051,6 +7052,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.16', items: [
+        '修正：訂單作廢後，那張還沒印的收據會自動取消，不會再一直顯示「待列印」，筆電也不會把作廢的收據印出來。已作廢訂單的收據也不能再按「重印」。',
+      ]},
       { v: '1.15', items: [
         '結帳提示音多了幾種可以選：叮咚、收銀機、三連音、啵啵、喵喵、汪汪，也可以關閉。到「設定 → 一般設定」點一下就會試聽並選用。',
         '切換到「商品庫」變順了：畫面先切過去，商品清單只在有變動時才重新整理；結帳後也不再於背景重算商品庫。',
