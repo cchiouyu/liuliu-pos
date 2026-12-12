@@ -93,7 +93,7 @@ PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./supabase/tests/run_tests.sh   # 資料
 PGHOST=/tmp PGPORT=5433 PGUSER=postgres ./tests/e2e/setup_db.sh
 postgrest tests/e2e/pgrst.conf &          # 監聽 127.0.0.1:3901
 python3 -m http.server 8765 --bind 127.0.0.1 &   # 在 repo 根目錄
-cd tests/e2e && npm install && node e2e.js       # 61 項
+cd tests/e2e && npm install && node e2e.js       # 64 項
 ```
 
 同步程式（easystore-sync）測試：本機 PostgREST + 模擬 EasyStore，不會碰到正式庫或真的網店：
