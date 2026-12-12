@@ -203,6 +203,30 @@ async function scan(page, code) {
     check((await page.evaluate(() => checkoutSoundId())) === 'meow' && (await page.getAttribute('#checkout-sound-chips [data-snd="meow"]', 'class')).includes('is-active'), '選「喵喵」→ 記住並標示選取');
     await page.click('#checkout-sound-chips [data-snd="off"]');
     check((await page.evaluate(() => checkoutSoundOn())) === false, '選「關閉」→ 不發出提示音');
+    {
+      const r = await page.evaluate(() => {
+        window.__addSnd = 0; const orig = playAddToCartSound;
+        window.playAddToCartSound = (...a) => { window.__addSnd++; return orig(...a); };
+        const prevTap = allowTapToAdd; allowTapToAdd = true;
+        const p = allProducts.find(x => x.published && x.enabled && Number(x.price) > 0 && x.barcode);
+        handleBarcodeScan(String(p.barcode), false);
+        const afterScan = window.__addSnd;
+        handlePosCardClick(encodeURIComponent(String(p.id)));
+        const afterTap = window.__addSnd;
+        addProductFromLibrary(encodeURIComponent(String(p.id)));
+        const afterLib = window.__addSnd;
+        allowTapToAdd = prevTap;
+        const qty = cart.reduce((s, x) => s + x.qty, 0);
+        cart.length = 0; renderCart();
+        window.playAddToCartSound = orig;
+        return [afterScan, afterTap, afterLib, qty].join(',');
+      });
+      check(r === '0,1,2,3', '掃條碼加入不出聲；點商品格、商品庫按鈕加入會「滴」一聲（' + r + '）');
+      check(await page.locator('#add-cart-sound-switch.on').count() === 1, '設定頁有「手動加入購物車提示音」開關（預設開）');
+      await page.click('#add-cart-sound-btn');
+      check((await page.evaluate(() => addCartSoundOn())) === false && await page.locator('#add-cart-sound-switch.on').count() === 0, '關掉「手動加入購物車提示音」→ 記住設定');
+      await page.click('#add-cart-sound-btn');
+    }
     await page.click('#checkout-sound-chips [data-snd="ding"]');
     await page.evaluate(() => switchTab('pos'));
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
