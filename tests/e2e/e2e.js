@@ -358,6 +358,28 @@ async function scan(page, code) {
     await page.waitForTimeout(800);
     check((await toast(page)).includes('展示模式'), '展示模式結帳明確標示「未寫入資料庫」');
     await context.close();
+
+    // ---------- 14. 有新版本時顯示更新提示 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP + '?demo=1');
+    await page.waitForTimeout(800);
+    await page.evaluate(() => checkForAppUpdate(true));
+    await page.waitForTimeout(500);
+    check(!(await visible(page, '#update-banner')), '版本相同 → 不顯示更新提示');
+    await page.route(/index\.html\?_v=/, async (route) => {
+      const res = await route.fetch();
+      const html = (await res.text()).replace(/(id="app-version-label"[^>]*>\s*POS v)\d+\.\d+/, '$19.99');
+      await route.fulfill({ response: res, body: html });
+    });
+    await page.evaluate(() => checkForAppUpdate(true));
+    await page.waitForTimeout(800);
+    check(await visible(page, '#update-banner') && (await page.locator('#update-banner').textContent()).includes('v9.99'), '有新版 → 顯示「有新版本 v9.99，點此更新」');
+    await page.unroute(/index\.html\?_v=/);
+    await page.click('#update-banner');
+    await page.waitForTimeout(1200);
+    const u = new URL(page.url());
+    check(u.searchParams.get('v') === '9.99' && u.searchParams.get('demo') === '1', '點提示 → 帶新版本參數重新載入（保留原本參數）');
+    await context.close();
   } finally {
     await browser.close();
   }

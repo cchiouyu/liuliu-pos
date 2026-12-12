@@ -145,6 +145,11 @@
   </div>
 
   <!-- 展示模式提示條（僅 ?demo=1） -->
+  <!-- 有新版本時的提示列（點一下重新載入最新版） -->
+  <button type="button" id="update-banner" style="display: none;" onclick="applyAppUpdate()"
+    class="fixed top-0 inset-x-0 z-[60] bg-sage text-white text-center text-sm font-bold py-2 px-3 shadow-md">
+    🔄 有新版本 <span id="update-banner-version"></span>，點此更新
+  </button>
   <div id="demo-banner" style="display: none;" class="fixed bottom-0 inset-x-0 z-50 bg-amber-500 text-white text-center text-xs font-bold py-1 pointer-events-none">
     🧪 展示模式：使用範例資料，所有操作都不會儲存。正式營業請使用不含 ?demo=1 的網址。
   </div>
@@ -155,7 +160,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.06</span>
+      <span id="app-version-label" class="hidden lg:inline-block bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.07</span>
     </div>
 
     <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1 bg-cream p-1 rounded-xl border border-line/60 shrink-0 overflow-x-auto">
@@ -5091,6 +5096,48 @@
         // 有登入紀錄但暫時連不上：先進入畫面並顯示「暫停結帳」
         initApp();
       }
+    });
+
+    // ==================== 新版本提示 ====================
+    // 版本號只有一個來源：左上角的「POS v1.xx」。定期抓一次最新的 index.html（不使用暫存），
+    // 版本不同就在畫面上方顯示「有新版本，點此更新」，由使用者自己點（不會在結帳途中自動重新整理）。
+    const APP_VERSION = (document.getElementById('app-version-label')?.textContent.match(/v(\d+\.\d+)/) || [])[1] || '';
+    let latestAppVersion = '';
+    let lastUpdateCheck = 0;
+
+    async function checkForAppUpdate(force = false) {
+      if (!APP_VERSION || location.protocol === 'file:') return;
+      if (!force && Date.now() - lastUpdateCheck < 60 * 1000) return;
+      lastUpdateCheck = Date.now();
+      try {
+        const res = await fetch(location.pathname + '?_v=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/id="app-version-label"[^>]*>\s*POS v(\d+\.\d+)/);
+        if (!m || m[1] === APP_VERSION) return;
+        latestAppVersion = m[1];
+        document.getElementById('update-banner-version').textContent = 'v' + latestAppVersion;
+        document.getElementById('update-banner').style.display = 'block';
+      } catch (e) { /* 離線或暫時連不上：下次再檢查 */ }
+    }
+
+    function applyAppUpdate() {
+      const go = () => {
+        const url = new URL(location.href);
+        url.searchParams.set('v', latestAppVersion || String(Date.now()));
+        location.replace(url.toString());
+      };
+      if (checkoutInFlight) {
+        showToast('結帳處理中，完成後再更新', 'warn');
+        return;
+      }
+      go();
+    }
+
+    window.addEventListener('load', () => setTimeout(() => checkForAppUpdate(true), 3000));
+    setInterval(() => checkForAppUpdate(), 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForAppUpdate();
     });
   </script>
 </body>
