@@ -1,0 +1,342 @@
+// End-to-end test of the new index.html against a local PostgREST + migrated local Postgres.
+// Supabase hosts are intercepted and served locally; nothing reaches the real Supabase project.
+const { chromium } = require('playwright');
+const crypto = require('crypto');
+const fs = require('fs');
+const { execSync } = require('child_process');
+
+const SECRET = 'e2e-test-secret-e2e-test-secret-0123456789';
+const PGRST = 'http://127.0.0.1:3901';
+const APP = 'http://127.0.0.1:8765/index.html';
+const SB = 'https://woothajzstivaydxmdcd.supabase.co';
+const USERS = {
+  'staff@test': { id: '00000000-0000-0000-0000-0000000000a2', password: 'correct-pass' },
+  'stranger@test': { id: '00000000-0000-0000-0000-0000000000a3', password: 'correct-pass' },
+};
+const supabaseUmd = fs.readFileSync(__dirname + '/node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'utf8');
+const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}'; document.head.appendChild(s); })();`;
+
+const sql = (q) => execSync(`psql -h /tmp -p 5433 -U postgres -d liuliu_pos_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+function jwt(payload) {
+  const h = b64({ alg: 'HS256', typ: 'JWT' });
+  const p = b64(payload);
+  const sig = crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url');
+  return `${h}.${p}.${sig}`;
+}
+function session(email) {
+  const u = USERS[email];
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+  return { access_token: jwt({ sub: u.id, role: 'authenticated', aud: 'authenticated', email, exp }), token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r-' + u.id, user };
+}
+
+let results = [];
+function check(cond, label) {
+  results.push({ ok: !!cond, label });
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}`);
+}
+
+// test knobs
+const knobs = { failProducts: false, failPromotions: false, createOrderMode: 'normal' };
+
+async function setupRoutes(context) {
+  await context.route('https://cdn.tailwindcss.com/**', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
+  await context.route('https://cdn.tailwindcss.com', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
+  await context.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: supabaseUmd }));
+  await context.route(`${SB}/**`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname.startsWith('/auth/v1/token')) {
+      const body = JSON.parse(req.postData() || '{}');
+      const u = USERS[body.email];
+      if (u && body.password === u.password) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session(body.email)) });
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }) });
+    }
+    if (url.pathname.startsWith('/auth/v1/user')) {
+      const auth = req.headers()['authorization'] || '';
+      const token = auth.replace(/^Bearer /, '');
+      try {
+        const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+        const email = payload.email;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session(email).user) });
+      } catch { return route.fulfill({ status: 401, contentType: 'application/json', body: '{"msg":"invalid token"}' }); }
+    }
+    if (url.pathname.startsWith('/auth/v1/logout')) return route.fulfill({ status: 204, body: '' });
+    if (url.pathname.startsWith('/realtime/')) return route.abort();
+    if (url.pathname.startsWith('/rest/v1/')) {
+      const path = url.pathname.replace('/rest/v1', '') + url.search;
+      if (knobs.failProducts && path.startsWith('/products')) return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+      if (knobs.failPromotions && path.startsWith('/promotions')) return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+      const isCreate = path.startsWith('/rpc/create_pos_order');
+      if (isCreate && knobs.createOrderMode === 'drop_request') { knobs.createOrderMode = 'normal'; return route.abort('connectionreset'); }
+      const headers = { ...req.headers() };
+      delete headers['host'];
+      const auth = headers['authorization'] || '';
+      if (!/^Bearer [^.]+\.[^.]+\.[^.]+$/.test(auth)) delete headers['authorization']; // publishable key → anon (as Supabase gateway does)
+      const resp = await fetch(PGRST + path, { method: req.method(), headers, body: ['GET', 'HEAD'].includes(req.method()) ? undefined : req.postData() });
+      const text = await resp.text();
+      if (isCreate && knobs.createOrderMode === 'drop_response') { knobs.createOrderMode = 'normal'; return route.abort('connectionreset'); }
+      const outHeaders = {};
+      resp.headers.forEach((v, k) => { if (!['content-encoding', 'transfer-encoding', 'content-length'].includes(k)) outHeaders[k] = v; });
+      outHeaders['access-control-allow-origin'] = '*';
+      return route.fulfill({ status: resp.status, headers: outHeaders, body: text });
+    }
+    return route.abort();
+  });
+}
+
+async function newPage(browser) {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+  await setupRoutes(context);
+  const page = await context.newPage();
+  page.on('pageerror', e => { console.log('PAGEERROR', e.message); results.push({ ok: false, label: 'page error: ' + e.message }); });
+  await page.addInitScript(() => { window.__printCount = 0; window.print = () => { window.__printCount++; }; });
+  return { context, page };
+}
+
+const visible = (page, sel) => page.locator(sel).isVisible();
+const toast = (page) => page.locator('#toast').textContent();
+
+async function login(page, email, password) {
+  await page.fill('#login-email-input', email);
+  await page.fill('#access-password-input', password);
+  await page.click('#login-submit-btn');
+}
+
+async function exactCash(page) {
+  await page.click('#cash-received');
+  await page.click('#cash-numpad-modal button:has-text("剛好")');
+  await page.keyboard.press('Enter');
+}
+
+async function scan(page, code) {
+  await page.fill('#pos-scan-input', code);
+  await page.press('#pos-scan-input', 'Enter');
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    // ---------- 1. 登入 ----------
+    let { context, page } = await newPage(browser);
+    await page.goto(APP);
+    await page.waitForTimeout(800);
+    check(await visible(page, '#pin-screen'), '未登入 → 顯示登入畫面');
+    check((await page.locator('#db-status-btn').textContent()).includes('載入中'), '未登入時沒有載入任何資料');
+
+    await login(page, 'staff@test', 'wrong');
+    await page.waitForTimeout(600);
+    check((await page.locator('#pin-error').textContent()).includes('帳號或密碼錯誤'), '密碼錯誤 → 顯示錯誤');
+
+    await login(page, 'stranger@test', 'correct-pass');
+    await page.waitForTimeout(800);
+    check((await page.locator('#pin-error').textContent()).includes('員工名單'), '不在員工名單的帳號 → 拒絕登入');
+    check(await visible(page, '#pin-screen'), '被拒絕後仍停在登入畫面');
+
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForTimeout(1500);
+    check(!(await visible(page, '#pin-screen')), '員工登入成功');
+    check((await page.locator('#db-status-btn').textContent()).includes('已連線 (3)'), '登入後載入 3 件商品');
+    check((await page.locator('#staff-badge').textContent()).includes('小陸'), '右上角顯示登入員工');
+
+    // ---------- 2. 一般結帳 ----------
+    await scan(page, '107521');
+    await scan(page, '107523');
+    await page.waitForTimeout(300);
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(400);
+    check(await visible(page, '#cash-numpad-modal'), '現金未輸入收現 → 要求輸入（開啟數字鍵盤）');
+    await page.keyboard.type('500');
+    await page.keyboard.press('Enter');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check((await toast(page)).includes('結帳完成'), '結帳成功：' + (await toast(page)));
+    check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
+    check(sql("select total||'/'||cash_received||'/'||change_amount from orders") === '385/500/115', '金額 385、收現 500、找零 115 正確寫入');
+    check(sql("select inventory from products where barcode='107523'") === '9', '庫存 10 → 9');
+    check(sql("select count(*) from print_jobs where status='pending'") === '1', '送出 1 張待印收據');
+    check(sql("select count(*) from orders where client_tx_id is not null and created_by='00000000-0000-0000-0000-0000000000a2'") === '1', '訂單帶有交易序號與結帳人員');
+
+    // ---------- 3. 回應在網路上遺失（伺服器其實已成立）→ 不重複 ----------
+    await scan(page, '107522');
+    await exactCash(page);
+    knobs.createOrderMode = 'drop_response';
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(await visible(page, '#tx-confirm-modal'), '回應遺失 → 顯示「無法確認是否已結帳」');
+    check(sql("select count(*) from orders") === '2', '（伺服器端其實已成立第 2 張）');
+    check((await page.locator('#cart-count').textContent()).includes('1 件'), '購物車仍保留，未被清空');
+    await page.click('#tx-confirm-btn');
+    await page.waitForTimeout(1500);
+    check(!(await visible(page, '#tx-confirm-modal')), '重新確認 → 確認已成立並關閉視窗');
+    check((await toast(page)).includes('未重複扣款'), '提示：先前那筆已成立、未重複扣款');
+    check(sql("select count(*) from orders") === '2', '仍然只有 2 張訂單（沒有重複開單）');
+    check(sql("select inventory from products where barcode='107522'") === '9', '紙膠帶只扣 1 次庫存');
+    check(sql("select count(*) from print_jobs") === '2', '收據只送出 1 次');
+    check((await page.locator('#cart-count').textContent()).includes('0 件'), '確認後清空購物車');
+
+    // ---------- 4. 回應遺失後店員直接再按一次結帳 → 不重複 ----------
+    await scan(page, '107522');
+    await exactCash(page);
+    knobs.createOrderMode = 'drop_response';
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(sql("select count(*) from orders") === '3', '關掉視窗後再按結帳 → 仍只成立 1 張（共 3 張）');
+    check(sql("select inventory from products where barcode='107522'") === '8', '庫存只扣 1 次（9 → 8）');
+
+    // ---------- 5. 請求根本沒送到伺服器 → 確認沒成立 → 可再結帳 ----------
+    await scan(page, '107521');
+    await exactCash(page);
+    knobs.createOrderMode = 'drop_request';
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(await visible(page, '#tx-confirm-modal'), '請求未送達 → 顯示確認視窗');
+    await page.click('#tx-confirm-btn');
+    await page.waitForTimeout(1200);
+    check((await toast(page)).includes('沒有'), '重新確認 → 告知「沒有成立」');
+    check(sql("select count(*) from orders") === '3', '確實沒有成立');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(sql("select count(*) from orders") === '4', '再按結帳 → 成立 1 張');
+
+    // ---------- 6. 清空購物車的警告 ----------
+    await scan(page, '107521');
+    await exactCash(page);
+    knobs.createOrderMode = 'drop_request';
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1200);
+    await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
+    await page.click('button[onclick="requestClearCart()"]');
+    await page.waitForTimeout(300);
+    check((await page.locator('#confirm-modal-title').textContent()).includes('尚未確認'), '結果未確認時清空購物車 → 先警告');
+    await page.click('#confirm-modal button:has-text("取消")');
+    // 重新整理頁面：未確認狀態要保留並自動確認
+    await page.reload();
+    await page.waitForTimeout(2500);
+    check((await page.locator('#cart-count').textContent()).includes('1 件'), '重新整理後購物車保留');
+    check(await visible(page, '#tx-confirm-modal') || (await toast(page)).includes('沒有'), '重新整理後自動確認上一筆');
+    if (await visible(page, '#tx-confirm-modal')) await page.click('#tx-confirm-modal button:has-text("稍後再確認")');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(1500);
+    check(sql("select count(*) from orders") === '5', '重新整理後再結帳 → 只成立 1 張');
+
+    // ---------- 7. 編輯商品不會覆蓋庫存；進貨 ----------
+    await page.click('.nav-tab[data-tab="products"]');
+    await page.waitForTimeout(500);
+    await page.locator('#prod-table-body tr', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
+    await page.waitForTimeout(300);
+    check(await page.locator('#pm-inventory').evaluate(e => e.readOnly), '編輯商品時庫存欄位唯讀');
+    sql("update products set inventory = 50 where barcode='107523'"); // 模擬另一台 iPad 改動
+    await page.fill('#pm-name', '筆記本（改名）');
+    await page.click('#product-modal button:has-text("儲存商品")');
+    await page.waitForTimeout(800);
+    check(sql("select name||'/'||inventory from products where barcode='107523'") === '筆記本（改名）/50', '改名存檔後，庫存維持資料庫的 50（沒有被蓋掉）');
+    await page.locator('#prod-table-body tr', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
+    await page.waitForTimeout(300);
+    await page.click('button:has-text("＋ 進貨")');
+    await page.fill('#price-modal-input', '5');
+    await page.click('#price-modal button:has-text("確認")');
+    await page.waitForTimeout(800);
+    check(sql("select inventory from products where barcode='107523'") === '55', '進貨 +5 → 55');
+    check(sql("select count(*) from inventory_movements where reason='restock'") === '1', '進貨留下異動紀錄');
+    await page.click('button:has-text("📋 盤點")');
+    await page.fill('#price-modal-input', '52');
+    await page.click('#price-modal button:has-text("確認")');
+    await page.waitForTimeout(800);
+    check(sql("select inventory from products where barcode='107523'") === '52', '盤點實際 52 → 52');
+    await page.click('#product-modal button:has-text("取消")');
+
+    // ---------- 8. 列印橋接 ----------
+    const pendingBefore = Number(sql("select count(*) from print_jobs where status='pending'"));
+    await page.click('.nav-tab[data-tab="print"]');
+    await page.waitForTimeout(500);
+    await page.click('#bridge-toggle-btn');
+    await page.waitForTimeout(12000); // 跑 3 輪輪詢以上
+    const printed = await page.evaluate(() => window.__printCount);
+    check(printed === pendingBefore, `橋接列印 ${pendingBefore} 張待印收據，實際列印 ${printed} 次（沒有無限重印）`);
+    check(sql("select count(*) from print_jobs where status='printed' and processed_at is not null") === String(pendingBefore), '列印後狀態正確更新為已列印');
+    sql("insert into print_jobs (job_type, payload, status, created_at, queued_at) values ('receipt', '{\"order_number\":\"OLD-JOB\"}', 'pending', now() - interval '3 days', now() - interval '3 days')");
+    await page.waitForTimeout(5000);
+    check((await page.evaluate(() => window.__printCount)) === printed, '三天前的舊工作不會被自動列印');
+    await page.click('#print-jobs-list button:has-text("重印") >> nth=0').catch(() => {});
+    await page.click('#bridge-toggle-btn');
+
+    // ---------- 9. 部分退貨 ----------
+    await page.click('.nav-tab[data-tab="reports"]');
+    await page.waitForTimeout(1200);
+    await page.locator('#report-orders-list > div', { hasText: '筆記本' }).first().locator('button:has-text("部分退貨")').click();
+    await page.waitForTimeout(300);
+    await page.locator('#refund-items-list > div', { hasText: '筆記本' }).locator('button:has-text("＋")').click();
+    await page.selectOption('#refund-method', 'transfer');
+    await page.click('#refund-submit-btn');
+    await page.waitForTimeout(1200);
+    check((await toast(page)).includes('應退 NT$ 320'), '退貨後顯示資料庫算出的應退金額：' + (await toast(page)));
+    check(sql("select amount||'/'||refund_method from refunds") === '320/transfer', '退款紀錄寫入（320、轉帳）');
+
+    // ---------- 10. 登出 ----------
+    await page.click('#pin-lock-btn');
+    await page.click('#confirm-modal-ok');
+    await page.waitForTimeout(800);
+    check(await visible(page, '#pin-screen'), '登出 → 回到登入畫面');
+    await context.close();
+
+    // ---------- 11. 開啟時連不上資料庫 → 暫停結帳（不再切展示模式） ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP);
+    await page.waitForTimeout(500);
+    knobs.failProducts = true;
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForSelector('#conn-error-screen', { state: 'visible', timeout: 25000 }).catch(() => {});
+    check(await visible(page, '#conn-error-screen'), '商品讀取失敗 → 顯示「無法連線，已暫停結帳」');
+    check(!(await page.locator('#db-status-btn').textContent()).includes('展示'), '不會自動切換成展示模式');
+    const ordersBefore = sql("select count(*) from orders");
+    await page.evaluate(() => submitOrder());
+    await page.waitForTimeout(500);
+    check(sql("select count(*) from orders") === ordersBefore, '暫停期間無法結帳');
+    knobs.failProducts = false;
+    await page.click('#conn-error-screen button:has-text("重新連線")');
+    await page.waitForTimeout(1500);
+    check(!(await visible(page, '#conn-error-screen')) && (await page.locator('#db-status-btn').textContent()).includes('已連線'), '網路恢復後按「重新連線」即可繼續');
+    await context.close();
+
+    // ---------- 12. 促銷讀取失敗 → 不套用任何促銷（不會出現示範假促銷） ----------
+    ({ context, page } = await newPage(browser));
+    knobs.failPromotions = true;
+    await page.goto(APP);
+    await page.waitForTimeout(500);
+    await login(page, 'staff@test', 'correct-pass');
+    await page.waitForTimeout(1500);
+    await scan(page, '107523'); await scan(page, '107523');
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#cart-promo-box')), '促銷讀取失敗時，滿 640 元也不套用任何促銷');
+    check((await page.locator('#cart-total').textContent()).includes('640'), '總額維持 640');
+    knobs.failPromotions = false;
+    await page.click('#db-status-btn');
+    await page.click('#conn-modal button:has-text("重新載入")');
+    await page.waitForTimeout(1500);
+    check(await visible(page, '#cart-promo-box'), '重新載入後正確套用真正的促銷（滿 500 折 50）');
+    check((await page.locator('#cart-total').textContent()).includes('590'), '總額 640 − 50 = 590');
+    await context.close();
+
+    // ---------- 13. 展示模式只在 ?demo=1 ----------
+    ({ context, page } = await newPage(browser));
+    await page.goto(APP + '?demo=1');
+    await page.waitForTimeout(1200);
+    check(!(await visible(page, '#pin-screen')) && await visible(page, '#demo-banner'), '?demo=1 → 不需登入、顯示展示模式提示條');
+    await scan(page, '100001');
+    await exactCash(page);
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(800);
+    check((await toast(page)).includes('展示模式'), '展示模式結帳明確標示「未寫入資料庫」');
+    await context.close();
+  } finally {
+    await browser.close();
+  }
+  const failed = results.filter(r => !r.ok);
+  console.log(`\n${results.length - failed.length}/${results.length} passed`);
+  process.exit(failed.length ? 1 : 0);
+})();
