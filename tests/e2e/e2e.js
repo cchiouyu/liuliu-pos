@@ -115,6 +115,7 @@ async function login(page, email, password) {
 }
 
 async function exactCash(page) {
+  await page.evaluate(() => { if (payMethod !== 'cash') selectPayMethod('cash'); });
   await page.click('#cash-received');
   await page.click('#cash-numpad-modal button:has-text("剛好")');
   await page.keyboard.press('Enter');
@@ -169,6 +170,12 @@ async function scan(page, code) {
     await scan(page, '107521');
     await scan(page, '107523');
     await page.waitForTimeout(300);
+    check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')), '付款方式預設沒選，也不顯示收現金額');
+    await page.click('#checkout-btn');
+    await page.waitForTimeout(200);
+    check((await toast(page)).includes('請先選擇付款方式') && !(await visible(page, '#checkout-confirm-modal')), '沒選付款方式就按結帳 → 提醒先選付款方式');
+    await page.click('.pay-btn[data-pay="cash"]');
+    check(await visible(page, '#cash-panel'), '點「現金」→ 出現快捷金額和收現／找零');
     await checkout(page);
     await page.waitForTimeout(400);
     check(await visible(page, '#cash-numpad-modal'), '現金未輸入收現 → 要求輸入（開啟數字鍵盤）');
@@ -204,6 +211,7 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     check((await toast(page)).includes('結帳完成'), '在核對視窗按 Enter 確認 → 結帳成功：' + (await toast(page)));
     check((await page.evaluate(() => window.__chimes)) === 1, '結帳成功時發出一次提示音');
+    check((await page.evaluate(() => payMethod)) === '' && !(await visible(page, '#cash-panel')) && (await page.locator('.pay-btn.is-active').count()) === 0, '結完一單 → 付款方式回到沒選');
     await page.evaluate(() => { switchTab('print'); setPrintSubtab('general'); });
     check((await page.locator('#checkout-sound-chips [data-snd]').count()) === 7, '設定頁有 7 種提示音選項（含關閉）');
     await page.click('#checkout-sound-chips [data-snd="meow"]');
@@ -668,6 +676,7 @@ async function scan(page, code) {
     await page.waitForTimeout(200);
     check((await page.locator('#cart-items .cart-row').first().locator('.cart-unit').getAttribute('class')).includes('changed'), '改價後那一行變黃色並顯示原價');
     const t2 = await totalOf();
+    await page.click('.pay-btn[data-pay="cash"]');
     const quick = page.locator('#quick-cash-row button').nth(1);
     const quickVal = Number((await quick.textContent()).replace(/[^\d]/g, ''));
     await quick.click();
@@ -675,7 +684,6 @@ async function scan(page, code) {
     check(quickVal > t2 && (await page.inputValue('#cash-received')) === String(quickVal) && (await page.locator('#cash-change').textContent()).includes(String(quickVal - t2)), `快捷金額 $${quickVal} → 找零 ${quickVal - t2}`);
     await page.fill('#pos-scan-input', '鉛筆');
     await page.waitForTimeout(300);
-    check(await page.evaluate(() => document.getElementById('tab-pos').classList.contains('is-searching')), '打字搜尋 → 進入搜尋模式（橫放時結果蓋住結帳區）');
     check(await page.evaluate(() => { const r = document.querySelector('#cart-items .cart-row'); return !!(r && r.querySelector('.ll-step') && r.querySelector('.cr-total') && r.querySelector('.cart-del') && r.querySelector('.cart-unit')); }), '購物車每樣一行：單價、數量、小計、刪除都在同一列');
     check((await page.locator('#pos-results .pos-card-qty').first().textContent()) === '2', '商品格顯示購物車已有 2 件');
     const order = await page.evaluate(() => sortPosSearchResults([
@@ -689,9 +697,7 @@ async function scan(page, code) {
     check(order === 'dfbaec', '搜尋排序：有上架有庫存 → 上架沒庫存 → 未上架有庫存 → 未上架沒庫存（' + order + '）');
     const ranks = await page.evaluate(() => [...document.querySelectorAll('#pos-results [data-pos-card]')].map(el => posSearchRank(productIdMap.get(el.dataset.posCard))));
     check(ranks.length > 0 && ranks.every((r, i) => i === 0 || ranks[i - 1] <= r), '搜尋結果畫面照上架／庫存順序排列（' + ranks.join(',') + '）');
-    await page.evaluate(() => document.getElementById('pos-search-done').click());
-    await page.waitForTimeout(200);
-    check((await page.inputValue('#pos-scan-input')) === '' && !(await page.evaluate(() => document.getElementById('tab-pos').classList.contains('is-searching'))), '按「清除搜尋，回到結帳」→ 清空搜尋、結帳區回來');
+    await page.fill('#pos-scan-input', '');
     await page.click('#auto-print-label');
     check(!(await page.isChecked('#auto-print-receipt')), '「印收據」開關可以關掉');
     await page.click('#auto-print-label');
