@@ -946,6 +946,25 @@ async function scan(page, code) {
       const expect = await page.evaluate(() => { const r = computeProfit(currentReportOrders, new Map(allProducts.map(p => [String(p.id), p]))); return { p: Math.round(r.profit), c: Math.round(r.coverage * 100), k: r.knownRev }; });
       check(expect.k > 0 && (await page.textContent('#profit-amount')).replace(/[^0-9-]/g, '') === String(expect.p) && (await page.textContent('#profit-coverage')).includes(expect.c + '%'), '鉛筆填了進價 30 → 毛利卡顯示 NT$ ' + expect.p + '、已算到 ' + expect.c + '% 的營業額');
     }
+    // 這個月
+    await page.click('#profit-scope-month');
+    await page.waitForFunction(() => !document.getElementById('profit-coverage').textContent.includes('計算中'), null, { timeout: 8000 }).catch(() => {});
+    {
+      const m = await page.evaluate(async () => {
+        const month = document.getElementById('report-date').value.slice(0, 7);
+        const orders = (await fetchMonthOrdersForProfit(month)).filter(o => o.status !== 'voided');
+        const byId = new Map(allProducts.map(p => [String(p.id), p]));
+        const mo = computeProfit(orders, byId);
+        const day = computeProfit(currentReportOrders.filter(o => o.status !== 'voided'), byId);
+        return { p: Math.round(mo.profit), c: Math.round(mo.coverage * 100), n: orders.length, monthRev: mo.knownRev + mo.unknownRev, dayRev: day.knownRev + day.unknownRev, label: Number(month.slice(5)) + ' 月' };
+      });
+      const cov = await page.textContent('#profit-coverage');
+      check(await page.getAttribute('#profit-scope-month', 'class').then(c => c.includes('is-active')) && cov.includes(m.label) && cov.includes(m.c + '%') && (await page.textContent('#profit-amount')).replace(/[^0-9-]/g, '') === String(m.p), `切到「這個月」→ 顯示 ${m.label}整月毛利 NT$ ${m.p}（${m.n} 張單）`);
+      check(m.monthRev >= m.dayRev - 0.01, '整個月的營業額不會少於當天');
+    }
+    await page.click('#profit-scope-day');
+    await page.waitForTimeout(200);
+    check((await page.textContent('#profit-coverage')).startsWith('這天'), '切回「這天」');
     await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107521'); openProductModal(p.id); });
     check((await page.textContent('#pm-cost-info')).includes('NT$ 30') && (await page.textContent('#pm-cost-info')).includes('毛利率'), '商品視窗顯示進價 NT$ 30 和毛利率');
     await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107522'); openProductModal(p.id); });

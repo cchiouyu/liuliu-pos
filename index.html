@@ -719,7 +719,13 @@
 
       <div id="profit-card" class="bg-white border border-line rounded-[18px] px-4 py-3.5">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <b>毛利（估算）</b>
+          <div class="flex flex-wrap items-center gap-2">
+            <b>毛利（估算）</b>
+            <div class="flex gap-1.5">
+              <button type="button" id="profit-scope-day" class="ll-chip is-active" style="padding:4px 11px" onclick="setProfitScope('day')">這天</button>
+              <button type="button" id="profit-scope-month" class="ll-chip" style="padding:4px 11px" onclick="setProfitScope('month')">這個月</button>
+            </div>
+          </div>
           <span id="profit-coverage" class="text-[13px] text-muted"></span>
         </div>
         <div id="profit-body" class="mt-2"></div>
@@ -5654,7 +5660,56 @@
       r.coverage = (r.knownRev + r.unknownRev) > 0 ? r.knownRev / (r.knownRev + r.unknownRev) : 0;
       return r;
     }
-    function renderProfitCard(orders) {
+    // 「這天／這個月」切換（v1.34）。整月的訂單分頁抓，超過 1000 筆也不會漏。
+    let profitScope = 'day';
+    let profitReqSeq = 0;
+    function setProfitScope(scope) {
+      profitScope = scope === 'month' ? 'month' : 'day';
+      renderProfitArea();
+    }
+    async function fetchMonthOrdersForProfit(month) {
+      const [y, m] = month.split('-').map(Number);
+      const startIso = new Date(y, m - 1, 1).toISOString();
+      const endIso = new Date(y, m, 1).toISOString();
+      if (isDemoMode) return demoOrders.filter(o => o.created_at >= startIso && o.created_at < endIso);
+      if (!sb) return null;
+      const all = [];
+      const page = 1000;
+      for (let from = 0; from < 100000; from += page) {
+        const { data, error } = await sb.from('orders')
+          .select('id,total,status,created_at,order_items(product_id,barcode,name,variant_name,subtotal,quantity,refunded_qty)')
+          .gte('created_at', startIso).lt('created_at', endIso)
+          .order('created_at', { ascending: true }).order('id', { ascending: true })
+          .range(from, from + page - 1);
+        if (error) return null;
+        all.push(...(data || []));
+        if (!data || data.length < page) break;
+      }
+      return all;
+    }
+    async function renderProfitArea() {
+      document.getElementById('profit-scope-day')?.classList.toggle('is-active', profitScope === 'day');
+      document.getElementById('profit-scope-month')?.classList.toggle('is-active', profitScope === 'month');
+      const seq = ++profitReqSeq;
+      if (profitScope === 'day') {
+        renderProfitCard((currentReportOrders || []).filter(o => o.status !== 'voided'), '這天');
+        return;
+      }
+      const dateStr = document.getElementById('report-date')?.value || getLocalDateStr();
+      const month = dateStr.slice(0, 7);
+      const label = `${Number(month.slice(5, 7))} 月`;
+      document.getElementById('profit-coverage').textContent = `${label}計算中…`;
+      const orders = await fetchMonthOrdersForProfit(month);
+      if (seq !== profitReqSeq) return; // 已經換日期或切回「這天」
+      if (!orders) {
+        document.getElementById('profit-coverage').textContent = '';
+        document.getElementById('profit-body').innerHTML = '<div class="text-sm text-muted py-2">整個月的資料讀不到，請按「重新整理」再試</div>';
+        return;
+      }
+      renderProfitCard(orders.filter(o => o.status !== 'voided'), label);
+    }
+
+    function renderProfitCard(orders, label = '這天') {
       const body = document.getElementById('profit-body');
       const cov = document.getElementById('profit-coverage');
       if (!body || !cov) return;
@@ -5663,7 +5718,7 @@
       const total = r.knownRev + r.unknownRev;
       if (total <= 0) {
         cov.textContent = '';
-        body.innerHTML = '<div class="text-sm text-muted py-2">這天還沒有賣出商品</div>';
+        body.innerHTML = `<div class="text-sm text-muted py-2">${label}還沒有賣出商品</div>`;
         return;
       }
       const missing = [...r.missing.values()].sort((a, b) => b.rev - a.rev).slice(0, 5);
@@ -5673,11 +5728,11 @@
           <div class="flex justify-between gap-2"><span class="truncate">${escapeHtml(m.name)}${m.variant ? `<span class="text-muted">｜${escapeHtml(m.variant)}</span>` : ''}</span><span class="whitespace-nowrap text-muted">${m.qty} 件・NT$ ${formatNum(Math.round(m.rev))}</span></div>`).join('')}
         </div>` : '';
       if (r.knownRev <= 0) {
-        cov.textContent = '這天賣的商品都還沒填進價';
+        cov.textContent = `${label}賣的商品都還沒填進價`;
         body.innerHTML = `<div class="text-[13.5px] leading-relaxed">到官網商品的「成本價」填上進價，約 30 分鐘內會同步過來，這裡就會算出賺多少。不知道進價的商品空著就好，不會算錯，只是不算進去。</div>${missingHtml}`;
         return;
       }
-      cov.textContent = `已算到 ${Math.round(r.coverage * 100)}% 的營業額`;
+      cov.textContent = `${label}：已算到 ${Math.round(r.coverage * 100)}% 的營業額`;
       body.innerHTML = `
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span id="profit-amount" class="text-[26px] font-black leading-tight">NT$ ${formatNum(Math.round(r.profit))}</span>
@@ -5890,7 +5945,7 @@
         }
       }
       document.getElementById('kpi-items').textContent = itemCount ? `共賣出 ${itemCount} 件` : '';
-      renderProfitCard(live);
+      renderProfitArea();
       const top = [...agg.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
       document.getElementById('report-top').innerHTML = top.length ? top.map((x, i) => `
         <div class="grid grid-cols-[22px_1fr_auto] gap-2 items-center text-[13.5px]">
@@ -7847,7 +7902,7 @@
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
       { v: '1.34', items: [
-        '報表多了「毛利（估算）」：用官網商品的「成本價」算這天賺多少、毛利率幾 %。沒填進價的商品不算進去，下面會列出賣得多但還沒填進價的，方便補。',
+        '報表多了「毛利（估算）」：用官網商品的「成本價」算賺多少、毛利率幾 %，可以切換看「這天」或「這個月」。沒填進價的商品不算進去，下面會列出賣得多但還沒填進價的，方便補。',
         '商品庫點開商品，可以看到它的進價和一件賺多少。',
       ]},
       { v: '1.33', items: [
