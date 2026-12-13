@@ -238,7 +238,7 @@ async function scan(page, code) {
     check((await page.evaluate(() => window.__chimes)) === 1, '結帳成功時發出一次提示音');
     check((await page.evaluate(() => payMethod)) === '' && !(await visible(page, '#cash-panel')) && (await page.locator('.pay-btn.is-active').count()) === 0, '結完一單 → 付款方式回到沒選');
     await page.evaluate(() => { switchTab('print'); setPrintSubtab('general'); });
-    check((await page.locator('#checkout-sound-chips [data-snd]').count()) === 7, '設定頁有 7 種提示音選項（含關閉）');
+    check((await page.locator('#checkout-sound-chips [data-snd]').count()) === 12, '設定頁有 12 種提示音選項（含關閉、新增 5 種音檔）');
     await page.click('#checkout-sound-chips [data-snd="meow"]');
     check((await page.evaluate(() => checkoutSoundId())) === 'meow' && (await page.getAttribute('#checkout-sound-chips [data-snd="meow"]', 'class')).includes('is-active'), '選「喵喵」→ 記住並標示選取');
     await page.click('#checkout-sound-chips [data-snd="off"]');
@@ -281,6 +281,13 @@ async function scan(page, code) {
     await page.click('#checkout-sound-chips [data-snd="woof"]');
     await page.waitForTimeout(800);
     check(await page.evaluate(() => !!woofBuffer && Math.abs(woofBuffer.duration - 0.45) < 0.05), '「汪汪」載入柴犬叫聲音檔（v1.25）');
+    // v1.33 店長提供的 5 個結帳音檔：點選後下載並試聽
+    for (const [id, dur] of [['chime', 0.75], ['marimba', 0.8], ['coin', 0.7], ['bubble', 0.8], ['game', 0.7]]) {
+      await page.click(`#checkout-sound-chips [data-snd="${id}"]`);
+      await page.waitForFunction((sid) => !!sampleBuffers[sid], id, { timeout: 5000 }).catch(() => {});
+      check(await page.evaluate(([sid, d]) => checkoutSoundId() === sid && !!sampleBuffers[sid] && Math.abs(sampleBuffers[sid].duration - d) < 0.05, [id, dur]), `選「${id}」→ 記住並載入音檔（約 ${dur} 秒）`);
+    }
+    check(await page.evaluate(() => { const ctx = chimeCtx; const g = ctx.createGain(); return playSample(ctx, g, ctx.currentTime, 'coin') === true && playSample(ctx, g, ctx.currentTime, 'nope') === false; }), '音檔載好後用音檔播放；沒有的就回傳 false 改用叮咚');
     await page.click('#checkout-sound-chips [data-snd="ding"]');
     await page.evaluate(() => switchTab('pos'));
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
