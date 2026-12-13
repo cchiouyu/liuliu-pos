@@ -421,7 +421,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.32</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.33</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -4191,6 +4191,7 @@
         if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (chimeCtx.state === 'suspended') chimeCtx.resume();
         loadWoofSample(chimeCtx);
+        loadSoundSample(chimeCtx, checkoutSoundId());
       } catch (e) { chimeCtx = null; }
     }
 
@@ -4205,6 +4206,38 @@
         .then(buf => { woofBuffer = buf; })
         .catch(e => { console.warn('woof sound load failed', e); woofLoading = null; });
     }
+    // 店長提供的結帳提示音檔（v1.33）：用到哪個才下載哪個
+    const SAMPLE_SOUND_FILES = {
+      chime: 'sounds/checkout-chime.wav',
+      marimba: 'sounds/checkout-chime-marimba.wav',
+      coin: 'sounds/checkout-chime-coin.wav',
+      bubble: 'sounds/checkout-chime-bubble.wav',
+      game: 'sounds/checkout-chime-game.wav',
+    };
+    const sampleBuffers = {};
+    const sampleLoading = {};
+    function loadSoundSample(ctx, id) {
+      const url = SAMPLE_SOUND_FILES[id];
+      if (!url || !ctx) return Promise.resolve(null);
+      if (sampleBuffers[id]) return Promise.resolve(sampleBuffers[id]);
+      if (sampleLoading[id]) return sampleLoading[id];
+      sampleLoading[id] = fetch(url)
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(ab => new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject)))
+        .then(buf => { sampleBuffers[id] = buf; return buf; })
+        .catch(e => { console.warn('sound load failed', id, e); sampleLoading[id] = null; return null; });
+      return sampleLoading[id];
+    }
+    function playSample(ctx, out, t, id) {
+      const buf = sampleBuffers[id];
+      if (!buf) return false;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(out);
+      src.start(t);
+      return true;
+    }
+
     // 第一次碰螢幕就先把聲音準備好，結帳時才不會慢一拍
     document.addEventListener('pointerdown', () => unlockChime(), { once: true, capture: true });
 
@@ -4216,6 +4249,11 @@
       { id: 'pop', label: '啵啵' },
       { id: 'meow', label: '喵喵' },
       { id: 'woof', label: '汪汪' },
+      { id: 'chime', label: '清脆鈴聲' },
+      { id: 'marimba', label: '木琴' },
+      { id: 'coin', label: '金幣' },
+      { id: 'bubble', label: '泡泡' },
+      { id: 'game', label: '遊戲過關' },
       { id: 'off', label: '關閉' },
     ];
 
@@ -4348,6 +4386,11 @@
       master.gain.value = 0.9;
       const comp = ctx.createDynamicsCompressor();
       master.connect(comp).connect(ctx.destination);
+      if (SAMPLE_SOUND_FILES[id]) {
+        // 音檔還沒下載好（例如剛開網頁、網路慢）就先用「叮咚」，並且在背景下載
+        if (!playSample(ctx, master, t, id)) { loadSoundSample(ctx, id); SOUND_SYNTH.ding(ctx, master, t); }
+        return;
+      }
       (SOUND_SYNTH[id] || SOUND_SYNTH.ding)(ctx, master, t);
     }
 
@@ -4405,7 +4448,13 @@
       unlockChime();
       safeSetLocal('ll_checkout_sound', id);
       updateCheckoutSoundSwitch();
-      if (id !== 'off') playCheckoutChime(true, id);
+      if (id === 'off') return;
+      // 音檔第一次選：等下載完再試聽，才不會聽到別的聲音
+      if (SAMPLE_SOUND_FILES[id] && chimeCtx && !sampleBuffers[id]) {
+        loadSoundSample(chimeCtx, id).then(() => playCheckoutChime(true, id));
+        return;
+      }
+      playCheckoutChime(true, id);
     }
 
     function updateCheckoutSoundSwitch() {
@@ -7700,6 +7749,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.33', items: [
+        '結帳提示音多了 5 種：清脆鈴聲、木琴、金幣、泡泡、遊戲過關。到「設定」的結帳提示音點一下就能試聽、換成那個聲音。',
+      ]},
       { v: '1.32', items: [
         '左上角店徽縮小約 20%，看起來比較剛好。',
       ]},
