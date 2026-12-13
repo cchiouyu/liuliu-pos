@@ -103,7 +103,8 @@
 
     /* ---------- 橫放：購物車在左、搜尋＋結帳在右 ---------- */
     @media (min-width: 1024px) {
-      #tab-pos { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: "cart search" "cart pay"; }
+      /* 只在結帳頁「顯示中」才用格線；不能蓋過 .hidden，否則切到別的分頁時結帳頁收不起來 */
+      #tab-pos:not(.hidden) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: "cart search" "cart pay"; }
       #tab-pos > .pos-search-col { grid-area: search; min-height: 0; min-width: 0; }
       #tab-pos > .pos-cart-card { grid-area: cart; min-height: 0; min-width: 0; overflow-x: clip; }
       #tab-pos > .pos-pay-card { grid-area: pay; }
@@ -418,7 +419,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.23</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.24</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -7513,6 +7514,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.24', items: [
+        '修正：iPad 橫放時點「商品庫」、「促銷」、「報表」、「設定」，上面的分頁有變色，但畫面還停在結帳頁。現在點了就會正常切換。',
+      ]},
       { v: '1.23', items: [
         '報表修正：退貨、作廢退的錢，現在算在「退錢的那一天」，並從「退款方式」扣（例如用現金退，就從當天現金扣）。昨天的單今天退貨，今天的現金對帳才會對得上抽屜，昨天的營業額也不會被改掉。',
         '報表「成交筆數」下方會顯示當天退款金額；日結對帳的現金收入會註明已扣掉多少現金退款。',
