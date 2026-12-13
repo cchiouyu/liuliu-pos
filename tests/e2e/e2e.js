@@ -466,6 +466,37 @@ async function scan(page, code) {
     await page.evaluate(() => loadAllProducts());
     await page.waitForTimeout(800);
 
+    // ---------- 9c. v1.23 部分退貨後不滿促銷門檻 → 收回促銷折扣 ----------
+    await page.evaluate(() => switchTab('pos'));
+    for (const c of ['107523', '107522', '107522', '107521']) { await scan(page, c); await page.waitForTimeout(150); }
+    await exactCash(page);
+    await checkout(page);
+    await page.waitForTimeout(1500);
+    const pbOrder = sql("select id from orders order by created_at desc limit 1");
+    check(sql(`select total from orders where id='${pbOrder}'`) === '505', '買 555、滿 500 折 50 → 實收 505');
+    await page.click('.nav-tab[data-tab="reports"]');
+    await page.waitForTimeout(1200);
+    await page.evaluate((id) => openRefundModal(id), pbOrder);
+    await page.waitForTimeout(300);
+    await page.locator('#refund-items-list > div', { hasText: '紙膠帶' }).locator('button:has-text("＋")').click();
+    check(await visible(page, '#refund-promo-back') && (await page.textContent('#refund-promo-back')).includes('50'), '退 1 個紙膠帶後剩 470 → 提示促銷折扣收回 50');
+    check((await page.textContent('#refund-total-amount')).includes('35'), '應退 85 − 50 = NT$ 35');
+    await page.selectOption('#refund-method', 'cash');
+    await page.click('#refund-submit-btn');
+    await page.waitForTimeout(1200);
+    check(sql(`select total from orders where id='${pbOrder}'`) === '470', '訂單變成 470（不再折 50）');
+    check(sql(`select amount from refunds where order_id='${pbOrder}'`) === '35', '退款紀錄 35');
+    check(sql(`select count(*) from order_items where order_id='${pbOrder}' and barcode='PROMO_BACK' and subtotal=50`) === '1', '明細加了一列「促銷折扣收回」+50');
+    check((await toast(page)).includes('收回折扣'), '提示已收回促銷折扣');
+    // 只退鉛筆（剩 490，還是不滿 500）之前先看：退筆記本以外都不影響；再開一次確認不會重複收回
+    await page.evaluate((id) => openRefundModal(id), pbOrder);
+    await page.waitForTimeout(300);
+    await page.locator('#refund-items-list > div', { hasText: '鉛筆' }).locator('button:has-text("＋")').click();
+    check(!(await visible(page, '#refund-promo-back')) && (await page.textContent('#refund-total-amount')).includes('65'), '已經收回過的折扣不會再收一次（退鉛筆應退 65）');
+    await page.evaluate(() => closeModal('refund-modal'));
+    // 這張單的營業額 = 505 − 35 = 470（原本收的 505，不因收回列變多）
+    check(await page.evaluate((id) => orderOriginalTotal(currentReportOrders.find(o => String(o.id) === id)), pbOrder) === 505, '報表算這張單原本收的錢仍是 505');
+
     // ---------- 10. 登出 ----------
     await page.click('#staff-badge');
     await page.click('#pin-lock-btn');

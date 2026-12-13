@@ -65,3 +65,7 @@ echo "== 程式開發身分 migration =="
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000010_developer_role.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000010_developer_role.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_developer_role.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+echo "== 退貨收回促銷折扣 migration =="
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000011_refund_promo_back.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000011_refund_promo_back.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_refund_promo_back.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
