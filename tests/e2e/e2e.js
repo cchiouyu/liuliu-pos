@@ -467,21 +467,21 @@ async function scan(page, code) {
     await page.waitForTimeout(300);
     check(await visible(page, '#open-price-modal'), '價格 0 的商品 → 跳出計算機（不是一般數字鍵盤）');
     check(!(await visible(page, '#numpad-modal')), '不會同時跳出一般數字鍵盤');
-    // 35 加一種、28 加一種、40 × 3 加一種（鍵盤）
+    // 35 加一捲、28 加一捲、40 × 3 捲（鍵盤）
     await page.keyboard.type('35'); await page.keyboard.press('+');
     await page.click('#open-price-modal .np-key:text-is("2")'); await page.click('#open-price-modal .np-key:text-is("8")'); await page.click('#oc-add');
     await page.keyboard.type('40'); await page.keyboard.press('*'); await page.keyboard.type('3');
     check((await page.textContent('#oc-total')) === '$183', '計算機合計含正在輸入的那筆：35+28+40×3 = $183');
     await page.keyboard.press('Enter');
-    check((await page.locator('#oc-list .oc-row').count()) === 3 && (await page.textContent('#oc-kinds')) === '5', '加了 3 筆、種數自動算 5（40 × 3 算 3 種）');
+    check((await page.locator('#oc-list .oc-row').count()) === 3 && (await page.textContent('#oc-kinds')) === '5', '加了 3 筆、捲數自動算 5（40 × 3 算 3 捲）');
     await page.locator('#oc-list .oc-row').nth(1).locator('button').click();
-    check((await page.textContent('#oc-total')) === '$155' && (await page.textContent('#oc-kinds')) === '4', '刪掉 $28 那筆 → 合計 $155、4 種');
-    await page.click('.oc-kinds button[title="多一種"]');
-    check((await page.textContent('#oc-kinds')) === '5', '種數可以手動 ＋1');
+    check((await page.textContent('#oc-total')) === '$155' && (await page.textContent('#oc-kinds')) === '4', '刪掉 $28 那筆 → 合計 $155、4 捲');
+    await page.click('.oc-kinds button[title="多一捲"]');
+    check((await page.textContent('#oc-kinds')) === '5', '捲數可以手動 ＋1');
     await page.keyboard.press('Enter');
     await page.waitForTimeout(300);
     check(!(await visible(page, '#open-price-modal')), 'Enter（沒有正在輸入）→ 加入購物車並關閉計算機');
-    check((await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).textContent()).includes('5 種'), '購物車品項顯示「5 種」');
+    check((await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).textContent()).includes('5 捲'), '購物車品項顯示「5 捲」');
     // 再加一次：不跟前一筆合併
     await scan(page, '107571');
     await page.waitForTimeout(300);
@@ -491,18 +491,18 @@ async function scan(page, code) {
     await scan(page, '107571');
     await page.waitForTimeout(300);
     await page.keyboard.type('99'); await page.keyboard.press('+'); await page.keyboard.type('15'); await page.keyboard.press('+');
-    check((await page.locator('#oc-list .oc-row').count()) === 2 && await visible(page, '#oc-clear-all'), '有加種類時出現「清除全部」');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && await visible(page, '#oc-clear-all'), '有加捲時出現「清除全部」');
     await page.click('#oc-clear-all');
     check((await page.locator('#oc-list .oc-row').count()) === 2 && (await page.textContent('#oc-clear-all')).includes('確定'), '清除全部：按第一下只會問「確定清除全部？」');
     await page.click('#oc-clear-all');
-    check((await page.locator('#oc-list .oc-row').count()) === 0 && (await page.textContent('#oc-total')) === '$0' && (await page.textContent('#oc-kinds')) === '0' && !(await visible(page, '#oc-clear-all')), '再按一下 → 全部種類清掉、合計 $0');
+    check((await page.locator('#oc-list .oc-row').count()) === 0 && (await page.textContent('#oc-total')) === '$0' && (await page.textContent('#oc-kinds')) === '0' && !(await visible(page, '#oc-clear-all')), '再按一下 → 全部清掉、合計 $0');
     await page.keyboard.type('99'); await page.keyboard.press('Escape');
     check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, 'Esc 取消 → 不會加入購物車');
     await exactCash(page);
     await checkout(page);
     await page.waitForTimeout(1500);
-    check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '155/1/5 種,155/1/1 種', '明細寫入：單價 155、數量 1、規格「5 種」（不是 $1 × 155 個）');
-    check(sql("select payload::text like '%5 種%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「5 種」');
+    check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '155/1/5 捲,155/1/1 捲', '明細寫入：單價 155、數量 1、規格「5 捲」（不是 $1 × 155 個）');
+    check(sql("select payload::text like '%5 捲%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「5 捲」');
     // 計算機開著時掃條碼：不能把條碼當成價錢
     await scan(page, '107571');
     await page.waitForTimeout(300);
