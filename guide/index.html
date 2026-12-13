@@ -36,7 +36,7 @@ img{max-width:100%;height:auto;display:block}
 .legend i,.steps li::before{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;font-size:15px;box-shadow:0 0 0 2px #fff;flex:none}
 .legend span{display:flex;gap:6px;align-items:center}
 nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);z-index:5}
-@media(min-width:900px){nav.scroll{position:sticky;top:0}}
+nav.scroll{position:sticky;top:0}
 nav.scroll a{flex:none;text-decoration:none;padding:9px 15px;border-radius:999px;background:var(--card);font-weight:700;font-size:15px;min-height:44px;display:flex;align-items:center}
 nav.scroll a.new{background:var(--tc2)}
 .alt{background:var(--card)}
@@ -87,6 +87,19 @@ figure img{cursor:zoom-in}
 #zoom.on{display:block}
 #zoom img{width:min(1600px,220vw);max-width:none;margin:auto;border-radius:10px}
 #zoom p{color:#fff;text-align:center;font-size:15px;margin:0 0 10px}
+.tocg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:12px}
+.tc{background:var(--card);border-radius:16px;padding:16px 18px}
+.tc .tt{display:inline-block;font-size:20px;font-weight:900;text-decoration:none;color:var(--tc);margin-right:8px;padding:4px 0;min-height:44px}
+.tc ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:2px}
+.tc li a{display:block;padding:7px 0;text-decoration:none;border-bottom:1px solid var(--line)}
+.tc li:last-child a{border-bottom:0}
+.tc li a::before{content:"› ";color:var(--tc);font-weight:900}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.quick a{text-decoration:none;background:var(--tc);color:#fff;font-weight:700;border-radius:12px;padding:10px 16px;min-height:44px;display:flex;align-items:center}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:900;border-radius:999px;padding:12px 18px;min-height:48px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+html{scroll-padding-top:84px}
+.trouble div:target,.tc:target,div:target,ol:target,ul:target{outline:3px solid var(--red);outline-offset:4px;border-radius:14px}
 </style>
 </head>
 <body>
@@ -112,8 +125,32 @@ figure img{cursor:zoom-in}
 </section>
 
 <nav class="scroll" aria-label="章節">
- <a href="#basic" class="new">認識畫面</a><a href="#open" class="new">開店</a><a href="#pay" class="new">結帳</a><a href="#hold" class="new">掛單</a><a href="#refund">退貨・作廢</a><a href="#products">商品庫</a><a href="#promo">促銷</a><a href="#report">報表</a><a href="#settings">設定</a><a href="#close" class="new">關店</a><a href="#help" class="new">出問題</a><a href="#boss">給店長</a>
+ <a href="#toc" class="new">目錄</a><a href="#basic" class="new">認識畫面</a><a href="#open" class="new">開店</a><a href="#pay" class="new">結帳</a><a href="#hold" class="new">掛單</a><a href="#refund">退貨・作廢</a><a href="#products">商品庫</a><a href="#promo">促銷</a><a href="#report">報表</a><a href="#settings">設定</a><a href="#close" class="new">關店</a><a href="#help" class="new">出問題</a><a href="#boss">給店長</a>
 </nav>
+
+<section class="band" id="toc">
+ <div class="wrap">
+  <h2>目錄</h2>
+  <p class="lead">點一下就跳過去。看完按右下角的「目錄」回到這裡。</p>
+  <h3 style="margin-top:18px">我想要…</h3>
+  <div class="quick"><a href="#pay-1">客人付現金</a><a href="#pay-2">客人用 LINE Pay、全支付</a><a href="#pay-5">分裝膠帶怎麼結</a><a href="#hold">客人還要再逛（掛單）</a><a href="#refund-1">補印收據</a><a href="#refund-2">客人要退貨</a><a href="#refund-3">整張單取消</a><a href="#products-3">貨到了（進貨）</a><a href="#close">關店、日結</a><a href="#help-7">收據沒印出來</a><a href="#help-1">網路斷了</a><a href="#help-3">掃不到條碼</a></div>
+  <h3>全部章節</h3>
+  <div class="tocg">
+  <div class="tc"><a class="tt" href="#basic">先認識畫面</a><span class="who-tag">每個人</span><ul><li><a href="#basic-1">上方五個分頁</a></li><li><a href="#basic-2">右上角的小圓點＝連線狀態</a></li><li><a href="#basic-3">登入、登出、改密碼</a></li><li><a href="#basic-4">店裡的裝置</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#open">開店前 3 分鐘檢查</a><span class="who-tag">每個人</span><ul><li><a href="#open-list">開店檢查清單</a></li><li><a href="#open-laptop">筆電不能休眠</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#pay">結帳</a><span class="who-tag">每個人</span><ul><li><a href="#pay-1">最常見：付現金的客人</a></li><li><a href="#pay-2">LINE Pay、全支付的客人</a></li><li><a href="#pay-3">購物車：改數量、改價錢、掛單、折扣</a></li><li><a href="#pay-4">把商品放進購物車的三種方法</a></li><li><a href="#pay-5">分裝膠帶（現場填價的商品）</a></li><li><a href="#pay-6">促銷是自動的</a></li><li><a href="#pay-7">手動折扣</a></li><li><a href="#pay-8">結帳時跳出的特別視窗</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#hold">掛單：客人還要再逛</a><span class="who-tag">每個人</span><ul><li><a href="#hold-how">掛單和取回</a></li><li><a href="#hold-device">掛單只存在那一台</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#refund">退貨、作廢、補印收據</a><span class="who-tag">每個人</span><ul><li><a href="#refund-1">先找到那張單</a></li><li><a href="#refund-2">部分退貨</a></li><li><a href="#refund-3">作廢整張單</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#products">商品庫：找商品、新增、進貨、盤點</a><span class="who-tag boss">店長為主</span><ul><li><a href="#products-1">每個商品右邊的小按鈕</a></li><li><a href="#products-2">官網商品和店內商品，哪裡改？</a></li><li><a href="#products-3">進貨、盤點</a></li><li><a href="#products-4">新增店內商品</a></li><li><a href="#products-5">印條碼標籤（Brother 標籤機）</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#promo">促銷設定</a><span class="who-tag boss">店長</span><ul><li><a href="#promo-types">四種促銷</a></li><li><a href="#promo-new">新增一個促銷</a></li><li><a href="#promo-stop">暫停或刪除</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#report">報表：營業額、毛利</a><span class="who-tag boss">店長為主</span><ul><li><a href="#report-day">選日期、看營業額</a></li><li><a href="#report-1">毛利（估算）怎麼看</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#settings">設定</a><span class="who-tag boss">店長為主</span><ul><li><a href="#settings-1">收據印表機（筆電）</a></li><li><a href="#settings-2">收據樣式</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#close">關店流程</a><span class="who-tag">每個人</span><ul><li><a href="#close-steps">關店步驟、日結</a></li><li><a href="#close-cash">現金對不起來怎麼辦</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#help">遇到問題怎麼辦</a><span class="who-tag">每個人</span><ul><li><a href="#help-1">網路斷線：現在無法結帳」或「無法連線資料庫，已暫停結帳</a></li><li><a href="#help-2">無法確認這筆是否已結帳成功</a></li><li><a href="#help-3">掃條碼出現「找不到條碼</a></li><li><a href="#help-4">掃了沒反應</a></li><li><a href="#help-5">數字鍵盤開著時掃到條碼</a></li><li><a href="#help-6">商品顯示「未上架</a></li><li><a href="#help-7">收據沒印出來</a></li><li><a href="#help-8">結帳按錯付款方式</a></li><li><a href="#help-9">結帳後發現多掃或少掃</a></li><li><a href="#help-10">價格不對</a></li><li><a href="#help-11">別台剛改的商品或促銷，這台沒有</a></li><li><a href="#help-12">畫面怪怪的、按了沒反應</a></li><li><a href="#help-13">看到「展示模式</a></li><li><a href="#help-14">結帳完成沒有聲音</a></li></ul></div>
+  <div class="tc"><a class="tt" href="#boss">給店長</a><span class="who-tag boss">店長</span><ul><li><a href="#boss-1">進價（成本價）</a></li><li><a href="#boss-2">只能在官網改的東西</a></li><li><a href="#boss-3">員工帳號</a></li><li><a href="#boss-4">斷網記帳單先印好</a></li><li><a href="#boss-5">要定期看的</a></li></ul></div>
+  </div>
+ </div>
+</section>
 
 <!-- 認識畫面 -->
 <section class="band" id="basic">
@@ -121,7 +158,7 @@ figure img{cursor:zoom-in}
   <div class="head"><h2>先認識畫面</h2><span class="who-tag">每個人</span></div>
   <p class="lead">收銀系統是一個網頁，iPad、筆電、手機用瀏覽器打開就能用，不用裝 App。每個人用自己的帳號登入，系統會記錄是誰結的帳。</p>
 
-  <h3>上方五個分頁</h3>
+  <h3 id="basic-1">上方五個分頁</h3>
   <div class="grid">
    <div><b>結帳</b><span>掃商品、收錢、印收據。每個人都會用。</span></div>
    <div><b>商品庫</b><span>找商品、看庫存、新增商品、進貨、盤點。新增和盤點以店長為主。</span></div>
@@ -133,7 +170,7 @@ figure img{cursor:zoom-in}
 
   <div class="cols">
    <div>
-    <h3>右上角的小圓點＝連線狀態</h3>
+    <h3 id="basic-2">右上角的小圓點＝連線狀態</h3>
     <div class="grid">
      <div><b style="color:var(--sage)">綠色</b><span>連線正常，可以結帳。</span></div>
      <div><b style="color:var(--red)">其他顏色、或跳出「網路斷線」</b><span>現在不能結帳，看最後的「出問題怎麼辦」。</span></div>
@@ -141,7 +178,7 @@ figure img{cursor:zoom-in}
     <p style="margin-top:10px">點小圓點可以看到現在有哪些裝置在線上。</p>
    </div>
    <div>
-    <h3>登入、登出、改密碼</h3>
+    <h3 id="basic-3">登入、登出、改密碼</h3>
     <ol class="steps plain">
      <li><span>打開收銀系統（請店長加到 iPad 主畫面，之後點圖示就能開）。</span></li>
      <li><span>輸入店長給你的<b>員工帳號（Email）和密碼</b>，按「登入 POS」。登入一次後這台會記住。</span></li>
@@ -151,7 +188,7 @@ figure img{cursor:zoom-in}
    </div>
   </div>
 
-  <h3>店裡的裝置</h3>
+  <h3 id="basic-4">店裡的裝置</h3>
   <div class="grid">
    <div><b>iPad</b><span>櫃台結帳，接條碼槍。</span></div>
    <div><b>筆電</b><span>接收據印表機，負責把收據印出來，要一直開著。</span></div>
@@ -170,7 +207,7 @@ figure img{cursor:zoom-in}
  <div class="wrap">
   <div class="head"><h2>開店前 3 分鐘檢查</h2><span class="who-tag">每個人</span></div>
   <p class="lead">開店前照這張清單做一次，營業中比較不會卡住。</p>
-  <ul class="check">
+  <ul class="check" id="open-list">
    <li><span><b>筆電</b>：插上電源、打開 Chrome、進到收銀系統。到「設定 → 收據印表機（筆電）」確認是「橋接中」；不是的話按「啟用筆電列印橋接」。</span></li>
    <li><span><b>收據印表機</b>：開機、有紙、蓋子蓋好。</span></li>
    <li><span><b>iPad</b>：打開收銀系統，右上角小圓點是<b>綠色</b>。</span></li>
@@ -179,7 +216,7 @@ figure img{cursor:zoom-in}
    <li><span><b>零錢</b>：數好零錢箱的錢。</span></li>
    <li><span>畫面上方有「有新版本，點此更新」的話，現在先點。</span></li>
   </ul>
-  <div class="warn"><b>筆電不能休眠</b>筆電要一直插電、不要休眠（螢幕可以闔上或變暗），不然 iPad 結帳的收據會印不出來。</div>
+  <div id="open-laptop" class="warn"><b>筆電不能休眠</b>筆電要一直插電、不要休眠（螢幕可以闔上或變暗），不然 iPad 結帳的收據會印不出來。</div>
  </div>
 </section>
 
@@ -190,7 +227,7 @@ figure img{cursor:zoom-in}
   <p class="lead">購物車在畫面<b>左邊</b>；付款方式、收錢和「結帳」按鈕在<b>右下角</b>。收據會自動從筆電旁的印表機印出來。</p>
   <div class="flow"><b>掃商品</b><em>→</em><b>選付款方式</b><em>→</em><b>收錢</b><em>→</em><b>按「結帳」</b></div>
 
-  <h3>最常見：付現金的客人</h3>
+  <h3 id="pay-1">最常見：付現金的客人</h3>
   <div class="pair">
    <figure><img src="img/cash.jpg" alt="結帳畫面右下角：應收金額、現金按鈕、快捷收現按鈕、找零與結帳按鈕"><figcaption>點圖片可以放大看。先用條碼槍把每樣商品掃進左邊的購物車（掃一次加一件，買兩個就掃兩次）。</figcaption></figure>
    <ol class="steps">
@@ -202,7 +239,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
 
-  <h3>LINE Pay、全支付的客人</h3>
+  <h3 id="pay-2">LINE Pay、全支付的客人</h3>
   <div class="pair flip">
    <figure><img src="img/confirm-linepay.jpg" alt="LINE Pay 結帳確認視窗，黃色框提醒先確認店家收款通知"><figcaption>確認視窗會用黃色框提醒你先確認收到錢。</figcaption></figure>
    <div>
@@ -216,7 +253,7 @@ figure img{cursor:zoom-in}
    </div>
   </div>
 
-  <h3>購物車：改數量、改價錢、掛單、折扣</h3>
+  <h3 id="pay-3">購物車：改數量、改價錢、掛單、折扣</h3>
   <div class="pair">
    <figure><img src="img/cart-row.jpg" alt="購物車上方的掛單、取單按鈕，購物車列的價錢，以及加折扣和印收據開關"></figure>
    <ol class="steps">
@@ -229,7 +266,7 @@ figure img{cursor:zoom-in}
   </div>
   <p>要清空整台購物車：按購物車上方的<b>紅色垃圾桶</b>，會先問你確定才清空。</p>
 
-  <h3>把商品放進購物車的三種方法</h3>
+  <h3 id="pay-4">把商品放進購物車的三種方法</h3>
   <div class="grid">
    <div><b>掃條碼</b><span>用條碼槍對著商品條碼掃。大部分時候都用這個。</span></div>
    <div><b>搜尋</b><span>在右上方搜尋框打品名或款式，點搜尋結果。商品沒條碼、掃不到時用。</span></div>
@@ -242,7 +279,7 @@ figure img{cursor:zoom-in}
    <li><span>商品區出現「防誤觸中：只能掃條碼」：點卡片不會加入，避免手滑。要開關到「設定 → 一般設定 → 點選加入購物車」。</span></li>
   </ul>
 
-  <h3>分裝膠帶（現場填價的商品）</h3>
+  <h3 id="pay-5">分裝膠帶（現場填價的商品）</h3>
   <div class="pair flip">
    <figure><img src="img/calc.jpg" alt="分裝膠帶計算機：Enter 按鈕、乘號、已輸入清單、加入購物車按鈕"><figcaption>卡片上寫「現場填價」的商品，加入時會跳出這個計算機。</figcaption></figure>
    <ol class="steps">
@@ -253,7 +290,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
 
-  <h3>促銷是自動的</h3>
+  <h3 id="pay-6">促銷是自動的</h3>
   <div class="grid">
    <div><b>自動套用</b><span>店長設好的促銷會自動套用，並挑對客人最划算的一個（不會疊加）。購物車會顯示促銷名稱和折掉的金額。</span></div>
    <div><b>快到門檻會提示</b><span>出現「再買 NT$ … 即可享…」時，可以順口提醒客人。</span></div>
@@ -261,7 +298,7 @@ figure img{cursor:zoom-in}
    <div><b>這位客人不適用</b><span>按促銷那一行右邊的開關，這次結帳先不套用。</span></div>
   </div>
 
-  <h3>手動折扣</h3>
+  <h3 id="pay-7">手動折扣</h3>
   <div class="pair">
    <figure><img src="img/discount.jpg" alt="手動折扣數字鍵盤，上方可切換折抵金額或打幾折"></figure>
    <ol class="steps">
@@ -271,7 +308,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
 
-  <h3>結帳時跳出的特別視窗</h3>
+  <h3 id="pay-8">結帳時跳出的特別視窗</h3>
   <div class="cols">
    <div class="warn"><b>「無法確認這筆是否已結帳成功」</b>結帳當下網路斷了。<b>不要清空購物車重刷</b>。按「重新確認」，或網路好了再按一次「結帳」。系統會判斷，不會重複開單或重複扣庫存。</div>
    <div class="tip"><b>「先前的結帳已經成立」</b>網路斷之前那筆其實已經成功，但購物車後來被改過。照視窗說明核對，需要的話再結一次。</div>
@@ -288,7 +325,7 @@ figure img{cursor:zoom-in}
   <div class="pair flip">
    <figure><img src="img/held.jpg" alt="取單清單，每一筆有備註欄和取回結帳按鈕"></figure>
    <div>
-    <ol class="steps plain">
+    <ol class="steps plain" id="hold-how">
      <li><span>按購物車上方的「<b>掛單</b>」，購物車清空，開始結下一位。</span></li>
      <li><span>要拿回來：按「<b>取單</b>」（旁邊的數字是有幾筆掛單）。</span></li>
     </ol>
@@ -303,7 +340,7 @@ figure img{cursor:zoom-in}
    <li><span>不要的掛單按「刪除」；全部不要按「全部清空」。</span></li>
    <li><span>關店前看「取單」旁邊有沒有數字，沒結的記得處理。</span></li>
   </ul>
-  <div class="warn"><b>掛單只存在那一台</b>在 iPad 掛的單，要在同一台 iPad 取回。</div>
+  <div id="hold-device" class="warn"><b>掛單只存在那一台</b>在 iPad 掛的單，要在同一台 iPad 取回。</div>
  </div>
 </section>
 
@@ -313,7 +350,7 @@ figure img{cursor:zoom-in}
   <div class="head"><h2>退貨、作廢、補印收據</h2><span class="who-tag">每個人</span></div>
   <p class="lead">都在「<b>報表</b>」分頁做。系統會自動把商品加回庫存、算好要退多少，你照畫面退錢給客人就好。</p>
 
-  <h3>先找到那張單</h3>
+  <h3 id="refund-1">先找到那張單</h3>
   <div class="pair">
    <figure><img src="img/orders.jpg" alt="報表下方當天的訂單列表，每張單右邊有補印、部分退貨、作廢按鈕"><figcaption>到「報表」，日期選客人買東西那天（「今天」「昨天」或點日期挑），往下看「當天的訂單」，用收據上的單號或時間找。可以用「現金」「LINE Pay」「全支付」篩選。</figcaption></figure>
    <ol class="steps">
@@ -323,7 +360,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
 
-  <h3>部分退貨</h3>
+  <h3 id="refund-2">部分退貨</h3>
   <div class="pair flip">
    <figure><img src="img/refund.jpg" alt="部分退貨視窗：選商品數量、退款方式、退還金額與確認按鈕"></figure>
    <ol class="steps">
@@ -340,7 +377,7 @@ figure img{cursor:zoom-in}
    <div><b>換貨</b><span>沒有換貨按鈕。先把舊的「部分退貨」，再把新的當新單結帳。</span></div>
   </div>
 
-  <h3>作廢整張單</h3>
+  <h3 id="refund-3">作廢整張單</h3>
   <ol class="steps plain">
    <li><span>按「<b>作廢</b>」，確認視窗會寫單號和金額。</span></li>
    <li><span>按「確定作廢並回補庫存」，把錢全部退給客人。</span></li>
@@ -365,7 +402,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
 
-  <h3>每個商品右邊的小按鈕</h3>
+  <h3 id="products-1">每個商品右邊的小按鈕</h3>
   <div class="grid">
    <div><b>圖釘</b><span>釘選到結帳頁的常用商品。</span></div>
    <div><b>＋結帳</b><span>直接加到結帳的購物車。</span></div>
@@ -374,7 +411,7 @@ figure img{cursor:zoom-in}
    <div><b>● 上架中／○ 未上架</b><span>店內商品點一下切換；官網商品要到官網改。</span></div>
   </div>
 
-  <h3>官網商品和店內商品，哪裡改？</h3>
+  <h3 id="products-2">官網商品和店內商品，哪裡改？</h3>
   <div class="tw"><table>
    <thead><tr><th>項目</th><th>官網同步來的商品</th><th>店內自己新增的</th></tr></thead>
    <tbody>
@@ -385,7 +422,7 @@ figure img{cursor:zoom-in}
    </tbody>
   </table></div>
 
-  <h3>進貨、盤點</h3>
+  <h3 id="products-3">進貨、盤點</h3>
   <div class="pair flip">
    <figure><img src="img/product.jpg" alt="編輯商品視窗：本店條碼、原廠條碼、進貨與盤點按鈕"><figcaption>按商品的「編輯」打開這個視窗。</figcaption></figure>
    <div>
@@ -400,7 +437,7 @@ figure img{cursor:zoom-in}
 
   <div class="cols">
    <div>
-    <h3>新增店內商品</h3>
+    <h3 id="products-4">新增店內商品</h3>
     <ol class="steps plain">
      <li><span>按「＋ 新增商品」，填「品名（必填）」，有款式或顏色就填「款式／顏色」。</span></li>
      <li><span>本店條碼可留空；有原廠條碼就刷進去。</span></li>
@@ -409,7 +446,7 @@ figure img{cursor:zoom-in}
     </ol>
    </div>
    <div>
-    <h3>印條碼標籤（Brother 標籤機）</h3>
+    <h3 id="products-5">印條碼標籤（Brother 標籤機）</h3>
     <ol class="steps plain">
      <li><span>在商品庫按商品的條碼圖示，或到「設定 → 條碼標籤」搜尋商品，加到待印清單。</span></li>
      <li><span>每個商品可以設定要印幾張。</span></li>
@@ -425,13 +462,13 @@ figure img{cursor:zoom-in}
  <div class="wrap">
   <div class="head"><h2>促銷設定</h2><span class="who-tag boss">店長</span></div>
   <p class="lead">設好後結帳時自動套用，並挑對客人最划算的一個，不會疊加。小幫手不用做任何事。</p>
-  <div class="grid big">
+  <div id="promo-types" class="grid big">
    <div><b>滿額折現</b><span>例：滿 500 折 50。填消費滿多少、現折多少。</span></div>
    <div><b>滿額打折</b><span>例：滿 1000 打 9 折。折數 90＝9 折、85＝85 折。</span></div>
    <div><b>買幾送幾</b><span>例：買 3 送 1。最便宜的那幾件免費。</span></div>
    <div><b>第二件折扣</b><span>例：第二件 6 折。60＝6 折、50＝半價，每 2 件裡較便宜的那件打折。</span></div>
   </div>
-  <div class="pair" style="margin-top:22px">
+  <div id="promo-new" class="pair" style="margin-top:22px">
    <figure><img src="img/promo-form.jpg" alt="新增促銷視窗：促銷名稱、適用範圍、開始與結束日期"><figcaption>到「促銷」分頁，在「新增促銷」直接點你要的類型，就會打開這個視窗。</figcaption></figure>
    <ol class="steps">
     <li><span><b>促銷名稱</b>：會出現在結帳畫面和收據上，寫客人看得懂的，例如「開幕慶滿 500 折 50」。接著填金額或折數。</span></li>
@@ -440,7 +477,7 @@ figure img{cursor:zoom-in}
    </ol>
   </div>
   <div class="cols">
-   <div class="tip"><b>暫停或刪除</b>暫時不要：在清單把開關關掉，之後再打開。永久不要：刪除。別台 iPad 沒看到剛改的促銷：「設定 → 一般設定」按「重新載入商品」，或在「促銷」按「重新讀取」。</div>
+   <div id="promo-stop" class="tip"><b>暫停或刪除</b>暫時不要：在清單把開關關掉，之後再打開。永久不要：刪除。別台 iPad 沒看到剛改的促銷：「設定 → 一般設定」按「重新載入商品」，或在「促銷」按「重新讀取」。</div>
    <div class="warn"><b>提醒小幫手</b>買幾送幾，<b>送的那幾件也要掃進購物車</b>，系統才會折掉，庫存也才扣得對。</div>
   </div>
  </div>
@@ -451,7 +488,7 @@ figure img{cursor:zoom-in}
  <div class="wrap">
   <div class="head"><h2>報表：營業額、毛利</h2><span class="who-tag boss">店長為主</span></div>
   <p class="lead">一打開就是今天的營業額。上面換日期，下面的數字、圖表、訂單都會跟著換。</p>
-  <div class="pair">
+  <div class="pair" id="report-day">
    <figure><img src="img/report.jpg" alt="報表上方：今天按鈕、日期、當日營業額、付款方式比例條"></figure>
    <ol class="steps">
     <li><span>「今天」「昨天」，或用左右箭頭前後一天。「重新整理」：別台剛結完帳、這台還沒出現時按。</span></li>
@@ -466,7 +503,7 @@ figure img{cursor:zoom-in}
    <div><b>賣最好的 5 樣</b><span>這天賣最多的商品。</span></div>
    <div><b>匯出 CSV</b><span>下載這天每張單、每樣商品的明細，可用 Excel 或 Google 試算表打開。</span></div>
   </div>
-  <h3>毛利（估算）怎麼看</h3>
+  <h3 id="report-1">毛利（估算）怎麼看</h3>
   <ul class="check">
    <li><span>用官網每個商品填的「<b>成本價</b>」來算。<b>沒填成本價的商品不算進去</b>。可切換「這天」「這個月」。</span></li>
    <li><span>右上角「已算到 N% 的營業額」：N 越接近 100，數字越準。</span></li>
@@ -501,7 +538,7 @@ figure img{cursor:zoom-in}
   <div class="pair flip">
    <figure><img src="img/bridge.jpg" alt="收據印表機（筆電）頁面，啟用筆電列印橋接按鈕與列印紀錄"></figure>
    <div>
-    <h3 style="margin-top:0">收據印表機（筆電）</h3>
+    <h3 id="settings-1" style="margin-top:0">收據印表機（筆電）</h3>
     <ol class="steps">
      <li><span>這一頁要<b>在接著收據機的筆電上</b>打開，按「<b>啟用筆電列印橋接</b>」。之後 iPad 結帳、補印，筆電就會自動印。</span></li>
     </ol>
@@ -512,7 +549,7 @@ figure img{cursor:zoom-in}
    </div>
   </div>
 
-  <h3>收據樣式</h3>
+  <h3 id="settings-2">收據樣式</h3>
   <div class="grid">
    <div><b>改內容</b><span>店名、IG、地址、營業時間、備註、結尾文字。留白的欄位不會印。</span></div>
    <div><b>即時預覽</b><span>右邊預覽跟印出來的一樣。改完按「儲存」。</span></div>
@@ -527,7 +564,7 @@ figure img{cursor:zoom-in}
  <div class="wrap">
   <div class="head"><h2>關店流程</h2><span class="who-tag">每個人</span></div>
   <p class="lead">照順序做。最重要的是<b>現金對帳</b>和按「<b>紀錄今日日結</b>」。</p>
-  <div class="pair flip">
+  <div class="pair flip" id="close-steps">
    <figure><img src="img/closing.jpg" alt="報表中的日結區塊與紀錄今日日結按鈕"></figure>
    <ol class="steps plain">
     <li><span><b>掛單清乾淨</b>：看「取單」旁邊有沒有數字，有的話結掉或刪掉。</span></li>
@@ -540,7 +577,7 @@ figure img{cursor:zoom-in}
     <li><span>筆電、iPad 拿去充電。筆電可以關機，隔天開店再打開。</span></li>
    </ol>
   </div>
-  <div class="tip"><b>現金對不起來？</b>看「當天的訂單」：有沒有付款方式按錯（其實是 LINE Pay 卻按成現金）、有沒有忘記按結帳的單、有沒有退貨沒在系統裡做。</div>
+  <div id="close-cash" class="tip"><b>現金對不起來？</b>看「當天的訂單」：有沒有付款方式按錯（其實是 LINE Pay 卻按成現金）、有沒有忘記按結帳的單、有沒有退貨沒在系統裡做。</div>
  </div>
 </section>
 
@@ -550,20 +587,20 @@ figure img{cursor:zoom-in}
   <div class="head"><h2>遇到問題怎麼辦</h2><span class="who-tag">每個人</span></div>
   <p class="lead">先看<b>右上角小圓點是不是綠色</b>。不是綠色，多半是網路問題。</p>
   <div class="trouble">
-   <div><b>「網路斷線：現在無法結帳」或「無法連線資料庫，已暫停結帳」</b><span>檢查店裡 Wi-Fi。不行就用手機開熱點給 iPad 連，按「重新連線」。還是不行，把客人買的東西寫在紙本「斷網記帳單」，網路好了再到 POS 補結帳。</span></div>
-   <div><b>「無法確認這筆是否已結帳成功」</b><span><b style="color:inherit">不要清空購物車重刷</b>。網路好了按「重新確認」，或再按一次「結帳」。系統不會重複開單。</span></div>
-   <div><b>掃條碼出現「找不到條碼」</b><span>用搜尋框打品名找，找到就點它。真的沒有，記下來請店長新增。</span></div>
-   <div><b>掃了沒反應</b><span>先點一下畫面空白處再掃。確認在「結帳」分頁、沒有開著其他視窗。</span></div>
-   <div><b>數字鍵盤開著時掃到條碼</b><span>系統會清掉這次輸入並提醒你。先關掉數字鍵盤再掃。</span></div>
-   <div><b>商品顯示「未上架」</b><span>系統會問要不要「上架並加入購物車」。官網商品先問店長是不是故意下架的。</span></div>
-   <div><b>收據沒印出來</b><span>1. 印表機有開、有紙嗎？ 2. 筆電開著、沒休眠、「列印橋接」有開嗎？ 3. 到「報表」找那張單按印表機圖示補印。</span></div>
-   <div><b>結帳按錯付款方式</b><span>到「報表」把那張單「作廢」，再用正確的付款方式重結一次。</span></div>
-   <div><b>結帳後發現多掃或少掃</b><span>多掃：用「部分退貨」退掉那一樣。少掃：把少的那樣另外結一張新單。</span></div>
-   <div><b>價格不對</b><span>官網商品以官網為準。這次先在購物車點單價改掉，之後請店長到官網改正。</span></div>
-   <div><b>別台剛改的商品或促銷，這台沒有</b><span>「設定 → 一般設定」按「重新載入商品」。</span></div>
-   <div><b>畫面怪怪的、按了沒反應</b><span>「設定 → 一般設定」按「重新整理頁面」，或把瀏覽器重開。購物車會自動還原。</span></div>
-   <div><b>看到「展示模式」</b><span>開錯網址了，結的帳不會被記錄。關掉，用正式網址打開。</span></div>
-   <div><b>結帳完成沒有聲音</b><span>iPad 的靜音開關開著，或「結帳完成提示音」選了「關閉」。</span></div>
+   <div id="help-1"><b>「網路斷線：現在無法結帳」或「無法連線資料庫，已暫停結帳」</b><span>檢查店裡 Wi-Fi。不行就用手機開熱點給 iPad 連，按「重新連線」。還是不行，把客人買的東西寫在紙本「斷網記帳單」，網路好了再到 POS 補結帳。</span></div>
+   <div id="help-2"><b>「無法確認這筆是否已結帳成功」</b><span><b style="color:inherit">不要清空購物車重刷</b>。網路好了按「重新確認」，或再按一次「結帳」。系統不會重複開單。</span></div>
+   <div id="help-3"><b>掃條碼出現「找不到條碼」</b><span>用搜尋框打品名找，找到就點它。真的沒有，記下來請店長新增。</span></div>
+   <div id="help-4"><b>掃了沒反應</b><span>先點一下畫面空白處再掃。確認在「結帳」分頁、沒有開著其他視窗。</span></div>
+   <div id="help-5"><b>數字鍵盤開著時掃到條碼</b><span>系統會清掉這次輸入並提醒你。先關掉數字鍵盤再掃。</span></div>
+   <div id="help-6"><b>商品顯示「未上架」</b><span>系統會問要不要「上架並加入購物車」。官網商品先問店長是不是故意下架的。</span></div>
+   <div id="help-7"><b>收據沒印出來</b><span>1. 印表機有開、有紙嗎？ 2. 筆電開著、沒休眠、「列印橋接」有開嗎？ 3. 到「報表」找那張單按印表機圖示補印。</span></div>
+   <div id="help-8"><b>結帳按錯付款方式</b><span>到「報表」把那張單「作廢」，再用正確的付款方式重結一次。</span></div>
+   <div id="help-9"><b>結帳後發現多掃或少掃</b><span>多掃：用「部分退貨」退掉那一樣。少掃：把少的那樣另外結一張新單。</span></div>
+   <div id="help-10"><b>價格不對</b><span>官網商品以官網為準。這次先在購物車點單價改掉，之後請店長到官網改正。</span></div>
+   <div id="help-11"><b>別台剛改的商品或促銷，這台沒有</b><span>「設定 → 一般設定」按「重新載入商品」。</span></div>
+   <div id="help-12"><b>畫面怪怪的、按了沒反應</b><span>「設定 → 一般設定」按「重新整理頁面」，或把瀏覽器重開。購物車會自動還原。</span></div>
+   <div id="help-13"><b>看到「展示模式」</b><span>開錯網址了，結的帳不會被記錄。關掉，用正式網址打開。</span></div>
+   <div id="help-14"><b>結帳完成沒有聲音</b><span>iPad 的靜音開關開著，或「結帳完成提示音」選了「關閉」。</span></div>
   </div>
   <div class="tip"><b>都試過還是不行</b>把畫面截圖傳給店長。</div>
  </div>
@@ -575,27 +612,27 @@ figure img{cursor:zoom-in}
   <div class="head"><h2>給店長</h2><span class="who-tag boss">店長</span></div>
   <div class="cols">
    <div>
-    <h3>進價（成本價）</h3>
+    <h3 id="boss-1">進價（成本價）</h3>
     <ul class="check">
      <li><span>在官網每個商品、每個款式的「<b>成本價</b>」欄位填進價，大約半小時內同步到 POS，報表就能算毛利。</span></li>
      <li><span>不知道或忘記的就空著，系統不會把它當成 0 元。</span></li>
      <li><span>注意打錯的數字：例如「墨瓶集 描圖紙 便箋組」目前進價 1 元、售價 180 元，看起來像打錯，會讓毛利偏高。</span></li>
     </ul>
-    <h3>只能在官網改的東西</h3>
+    <h3 id="boss-2">只能在官網改的東西</h3>
     <p>官網同步過來的商品，品名、售價、分類、上下架、成本價都要在官網後台改。POS 只能改本店條碼、原廠條碼，和用進貨、盤點調整庫存。</p>
    </div>
    <div>
-    <h3>員工帳號</h3>
+    <h3 id="boss-3">員工帳號</h3>
     <ul class="check">
      <li><span>每個人用自己的帳號，系統才知道是誰結的帳。新的小幫手請開發者建立帳號。</span></li>
      <li><span>小幫手離職時，請開發者停用帳號，並確認他用過的 iPad 已「登出」。</span></li>
      <li><span>密碼不要寫在紙上貼在櫃台，也不要在 LINE 群組傳。</span></li>
     </ul>
-    <h3>斷網記帳單先印好</h3>
+    <h3 id="boss-4">斷網記帳單先印好</h3>
     <p>網路完全斷掉時用紙本記帳。它不在收銀畫面裡，請先用電腦打開 <a href="../offline-sheet.html">cchiouyu.github.io/liuliu-pos/offline-sheet.html</a> 印幾張放櫃台抽屜。網路恢復後照單上寫的一筆一筆補結帳。</p>
    </div>
   </div>
-  <h3>要定期看的</h3>
+  <h3 id="boss-5">要定期看的</h3>
   <div class="grid big">
    <div><b>每天</b><span>關店流程、日結。</span></div>
    <div><b>每週</b><span>「商品庫 → 篩選 → 缺貨／庫存少（≤2）」決定要不要補貨。</span></div>
@@ -607,6 +644,7 @@ figure img{cursor:zoom-in}
 
 <footer class="band">陸遛ㄦ文具所 POS 使用說明 · 依 v1.37 版 · 圖片是用範例資料截的畫面</footer>
 
+<a class="totop" href="#toc">目錄</a>
 <div id="zoom" role="dialog" aria-label="放大圖片"><p>點一下關閉，可左右滑動看整張圖</p><img alt=""></div>
 <script>{
 const z=document.getElementById('zoom'),zi=z.querySelector('img');
