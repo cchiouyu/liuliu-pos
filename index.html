@@ -186,6 +186,22 @@
     .np-preset { flex: 1; text-align: center; border: 1px solid #e8dfd5; border-radius: 10px; padding: 8px 0; font-size: 14px; font-weight: 800; background: #fff; }
     .np-preset.is-active { border-color: #d97757; color: #d97757; background: #fdf0ea; }
     input[data-numpad-touch] { cursor: pointer; caret-color: transparent; }
+    /* v1.22 現場填價計算機（分裝膠帶） */
+    .oc-list { max-height: 118px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .oc-row { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border: 1px solid #efe7dd; border-radius: 10px; font-size: 14px; background: #fff; }
+    .oc-row .oc-n { color: #b3a698; font-size: 12px; font-weight: 700; width: 18px; }
+    .oc-row .oc-f { flex: 1; font-weight: 700; color: #3d352e; }
+    .oc-row .oc-s { font-weight: 800; color: #3d352e; }
+    .oc-row button { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #b3a698; }
+    .oc-row button:active { background: #f3ece3; }
+    .oc-kinds { display: inline-flex; align-items: center; border: 1px solid #e8dfd5; border-radius: 11px; overflow: hidden; background: #fff; }
+    .oc-kinds button { width: 34px; height: 34px; font-size: 20px; font-weight: 800; color: #8c7f73; }
+    .oc-kinds button:active { background: #f3ece3; }
+    .oc-kinds span { min-width: 34px; text-align: center; font-weight: 900; font-size: 17px; }
+    #open-price-modal .np-key { height: 50px; }
+    .np-key.oc-add { background: #fdf0ea; border-color: #f0c9b6; color: #d97757; font-size: 19px; }
+    .np-key.oc-mul { font-size: 26px; }
+    .np-key.oc-mul.is-active { background: #3d352e; color: #fff; border-color: #3d352e; }
 
     /* ---------- v1.12 通用卡片／按鈕 ---------- */
     .ll-btn { height: 44px; padding: 0 16px; border-radius: 13px; border: 1px solid #e8dfd5; background: #fff; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; color: #3d352e; }
@@ -402,7 +418,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.21</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.22</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1022,6 +1038,54 @@
         <button type="button" class="np-key fn" onclick="npPress('back')" title="刪掉一位"><svg class="ico ico-lg"><use href="#i-backspace"/></svg></button>
       </div>
       <button type="button" id="np-ok" onclick="npConfirm()" class="w-full h-[54px] rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white text-lg font-black shadow-sm">確定</button>
+    </div>
+  </div>
+
+  <!-- 2b. 現場填價計算機（價格 0 的商品，例如分裝膠帶：一捲一捲加總，記下幾種） -->
+  <div id="open-price-modal" class="fixed inset-0 z-[55] bg-black/45 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-[22px] p-4 w-full max-w-[380px] flex flex-col gap-2.5 shadow-xl max-h-full overflow-y-auto">
+      <div class="flex justify-between items-start gap-2">
+        <div class="min-w-0">
+          <h3 class="font-bold text-base leading-snug"><span id="oc-name"></span> 計算機</h3>
+          <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「＋ 加一種」；同價好幾捲按「×」輸入捲數</p>
+        </div>
+        <button type="button" onclick="closeOpenPriceCalc()" class="ll-sq shrink-0" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="oc-list" class="oc-list"></div>
+      <div id="oc-display" class="bg-cream border-2 border-terracotta rounded-2xl px-3.5 py-1.5 text-right whitespace-nowrap overflow-hidden">
+        <small class="text-[15px] text-muted font-bold mr-1">$</small><span id="oc-value" class="font-black tracking-tight" style="font-size:32px"></span>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" class="np-key" onclick="ocPress('1')">1</button>
+        <button type="button" class="np-key" onclick="ocPress('2')">2</button>
+        <button type="button" class="np-key" onclick="ocPress('3')">3</button>
+        <button type="button" class="np-key fn" onclick="ocPress('back')" title="刪掉一位"><svg class="ico ico-lg"><use href="#i-backspace"/></svg></button>
+        <button type="button" class="np-key" onclick="ocPress('4')">4</button>
+        <button type="button" class="np-key" onclick="ocPress('5')">5</button>
+        <button type="button" class="np-key" onclick="ocPress('6')">6</button>
+        <button type="button" id="oc-mul" class="np-key fn oc-mul" onclick="ocPress('mul')" title="同價好幾捲">×</button>
+        <button type="button" class="np-key" onclick="ocPress('7')">7</button>
+        <button type="button" class="np-key" onclick="ocPress('8')">8</button>
+        <button type="button" class="np-key" onclick="ocPress('9')">9</button>
+        <button type="button" class="np-key fn" onclick="ocPress('clear')">清除</button>
+        <button type="button" class="np-key" onclick="ocPress('0')">0</button>
+        <button type="button" id="oc-add" class="np-key oc-add" style="grid-column: span 3 / span 3" onclick="ocPress('add')">＋ 加一種</button>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-bold text-muted">種數</span>
+          <div class="oc-kinds">
+            <button type="button" onclick="ocAdjustKinds(-1)" title="少一種">−</button>
+            <span id="oc-kinds">0</span>
+            <button type="button" onclick="ocAdjustKinds(1)" title="多一種">＋</button>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-muted font-bold">合計</div>
+          <div id="oc-total" class="text-2xl font-black text-terracotta leading-none">$0</div>
+        </div>
+      </div>
+      <button type="button" id="oc-ok" onclick="ocConfirm()" class="w-full h-[54px] rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white text-lg font-black shadow-sm">加入購物車</button>
     </div>
   </div>
 
@@ -2333,6 +2397,17 @@
           else if (e.key === 'Escape') { e.preventDefault(); closeNumpad(); }
           return;
         }
+        // 現場填價計算機：數字、+ 或 Enter＝加一種（沒有輸入時 Enter＝加入購物車）、* 或 x＝乘、Esc＝取消
+        if (!document.getElementById('open-price-modal').classList.contains('hidden')) {
+          if (/^\d$/.test(e.key)) { e.preventDefault(); ocPress(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); ocPress('back'); }
+          else if (e.key === 'Delete') { e.preventDefault(); ocPress('clear'); }
+          else if (e.key === '*' || e.key === 'x' || e.key === 'X') { e.preventDefault(); ocPress('mul'); }
+          else if (e.key === '+') { e.preventDefault(); ocPress('add'); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (ocState.cur) ocPress('add'); else ocConfirm(); }
+          else if (e.key === 'Escape') { e.preventDefault(); closeOpenPriceCalc(); }
+          return;
+        }
         // 收現數字鍵盤開啟時，支援實體鍵盤
         if (!document.getElementById('cash-numpad-modal').classList.contains('hidden')) {
           if (/^\d$/.test(e.key)) { e.preventDefault(); pressCashKey(e.key); }
@@ -2350,7 +2425,7 @@
         }
 
         // 3. 任一其他 Modal 開啟時不攔截全域條碼
-        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal', 'report-cal-modal', 'checkout-confirm-modal']
+        const anyModalOpen = ['product-modal', 'confirm-modal', 'conn-modal', 'pin-settings-modal', 'held-orders-modal', 'promo-modal', 'sync-modal', 'refund-modal', 'tx-confirm-modal', 'report-cal-modal', 'checkout-confirm-modal', 'open-price-modal']
           .some(id => !document.getElementById(id).classList.contains('hidden'));
         if (anyModalOpen) return;
 
@@ -2665,25 +2740,25 @@
     function proceedAddProductToCart(product, withSound = false) {
       const basePrice = Number(product.price) || 0;
       if (basePrice === 0) {
-        openPriceModal(
-          '輸入商品單價（原價 $0）',
-          `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`,
-          '',
-          (customPrice) => {
-            pushCartItem(product, customPrice, withSound);
-          }
-        );
+        // 現場填價商品（例如分裝膠帶）：跳出計算機，一捲一捲加總
+        openOpenPriceCalc(product, withSound);
         return;
       }
       pushCartItem(product, basePrice, withSound);
     }
 
-    function pushCartItem(product, unitPrice, withSound = false) {
-      const existing = cart.find(x => String(x.product.id) === String(product.id) && x.unitPrice === unitPrice);
+    // 品項顯示用的規格：商品本身的規格 + 現場加的備註（例如分裝膠帶「15 種」）
+    function cartItemVariant(item) {
+      return [item.product.variant_name, item.note].filter(Boolean).join('・');
+    }
+
+    function pushCartItem(product, unitPrice, withSound = false, note = '') {
+      // 有備註的（例如分裝膠帶「15 種」）每次都是獨立一筆，不跟別筆合併
+      const existing = note ? null : cart.find(x => String(x.product.id) === String(product.id) && x.unitPrice === unitPrice && !x.note);
       if (existing) {
         existing.qty += 1;
       } else {
-        cart.push({ product, qty: 1, unitPrice });
+        cart.push(note ? { product, qty: 1, unitPrice, note } : { product, qty: 1, unitPrice });
       }
       lastAddedCartKey = `${product.id}|${unitPrice}`;
       lastAddedAt = Date.now();
@@ -2818,7 +2893,7 @@
               <div class="flex items-center gap-1.5 min-w-0"><span class="cart-no" title="第 ${idx + 1} 項">${idx + 1}</span><span class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</span></div>
               <div class="cr-meta">
                 <button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">${changed ? `<s>$${formatNum(orig)}</s> $${formatNum(item.unitPrice)}` : `$${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}</button>
-                <span class="cr-var">${item.product.variant_name ? escapeHtml(item.product.variant_name) : ''}${isFresh ? `${item.product.variant_name ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</span>
+                <span class="cr-var">${cartItemVariant(item) ? escapeHtml(cartItemVariant(item)) : ''}${isFresh ? `${cartItemVariant(item) ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</span>
               </div>
             </div>
             <div class="ll-step">
@@ -2937,7 +3012,8 @@
           published: item.product.published,
           enabled: item.product.enabled,
           qty: item.qty,
-          unitPrice: item.unitPrice
+          unitPrice: item.unitPrice,
+          note: item.note || ''
         })),
         payMethod,
         discountMode,
@@ -2975,7 +3051,9 @@
             published: it.published ?? true,
             enabled: it.enabled ?? true
           };
-          return { product: productObj, qty: Math.max(1, Number(it.qty) || 1), unitPrice: Number(it.unitPrice) || 0 };
+          const restored = { product: productObj, qty: Math.max(1, Number(it.qty) || 1), unitPrice: Number(it.unitPrice) || 0 };
+          if (it.note) restored.note = String(it.note);
+          return restored;
         });
 
         autoPromoEnabled = parsed.autoPromoEnabled !== false;
@@ -3105,7 +3183,8 @@
           published: item.product.published,
           enabled: item.product.enabled,
           qty: item.qty,
-          unitPrice: item.unitPrice
+          unitPrice: item.unitPrice,
+          note: item.note || ''
         })),
         discountMode,
         discountAmount: Number(document.getElementById('cart-discount')?.value) || 0,
@@ -3146,7 +3225,7 @@
       listEl.innerHTML = heldOrders.map(h => {
         const timeStr = new Date(h.createdAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
         const previewItems = h.items.slice(0, 3).map(it =>
-          `${escapeHtml(it.name)}${it.variant_name ? ' (' + escapeHtml(it.variant_name) + ')' : ''} ×${it.qty}`
+          `${escapeHtml(it.name)}${[it.variant_name, it.note].filter(Boolean).length ? ' (' + escapeHtml([it.variant_name, it.note].filter(Boolean).join('・')) + ')' : ''} ×${it.qty}`
         ).join('、');
         const moreText = h.items.length > 3 ? ` …等 ${h.items.length} 項` : '';
         const discText = h.discount > 0 ? `<span class="text-[11px] font-semibold text-terracotta ml-1.5">含${escapeHtml(h.discountLabel || '折扣')} -$${formatNum(h.discount)}</span>` : '';
@@ -3231,7 +3310,9 @@
           published: true,
           enabled: true
         };
-        return { product: productObj, qty: it.qty, unitPrice: it.unitPrice };
+        const restored = { product: productObj, qty: it.qty, unitPrice: it.unitPrice };
+        if (it.note) restored.note = String(it.note);
+        return restored;
       });
 
       document.getElementById('cash-received').value = '';
@@ -3281,7 +3362,7 @@
       const item = cart[idx];
       openPriceModal(
         '單品改價',
-        `${item.product.name} ${item.product.variant_name ? '(' + item.product.variant_name + ')' : ''}`,
+        `${item.product.name} ${cartItemVariant(item) ? '(' + cartItemVariant(item) + ')' : ''}`,
         item.unitPrice,
         (newPrice) => { cart[idx].unitPrice = newPrice; renderCart(); }
       );
@@ -4277,7 +4358,7 @@
           product_id: item.product.id,
           barcode: item.product.barcode,
           name: item.product.name,
-          variant_name: item.product.variant_name || '',
+          variant_name: cartItemVariant(item),
           price: item.unitPrice,
           quantity: item.qty,
           subtotal: item.unitPrice * item.qty
@@ -4318,7 +4399,7 @@
           created_at: nowIso,
           items: cart.map(i => ({
             name: i.product.name,
-            variant_name: i.product.variant_name || '',
+            variant_name: cartItemVariant(i),
             price: i.unitPrice,
             quantity: i.qty,
             subtotal: i.unitPrice * i.qty
@@ -5452,8 +5533,10 @@
           const q = (Number(it.quantity) || 0) - (Number(it.refunded_qty) || 0);
           if (q <= 0) continue;
           itemCount += q;
-          const key = `${it.name}｜${it.variant_name || ''}`;
-          const cur = agg.get(key) || { name: it.name, variant: it.variant_name || '', qty: 0 };
+          // 分裝膠帶這類現場填價的「15 種」備註不分開排行
+          const variant = String(it.variant_name || '').replace(/(^|・)\d+ 種$/, '');
+          const key = `${it.name}｜${variant}`;
+          const cur = agg.get(key) || { name: it.name, variant, qty: 0 };
           cur.qty += q;
           agg.set(key, cur);
         }
@@ -6829,6 +6912,130 @@
       try { return window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0; } catch { return false; }
     }
 
+    // ===== v1.22 現場填價計算機（價格 0 的商品，例如分裝膠帶） =====
+    let ocState = { product: null, withSound: false, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+
+    function openOpenPriceCalc(product, withSound = false) {
+      ocState = { product, withSound, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+      document.getElementById('oc-name').textContent = `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`;
+      renderOpenPriceCalc();
+      openModal('open-price-modal');
+    }
+
+    function closeOpenPriceCalc() {
+      closeModal('open-price-modal');
+      ocState.product = null;
+    }
+
+    function ocAutoKinds() {
+      return ocState.entries.reduce((s, e) => s + e.mul, 0);
+    }
+
+    function ocKinds() {
+      return ocState.kinds == null ? ocAutoKinds() : ocState.kinds;
+    }
+
+    function ocTotal() {
+      return ocState.entries.reduce((s, e) => s + e.price * e.mul, 0);
+    }
+
+    function ocPress(key) {
+      const st = ocState;
+      if (/^\d$/.test(key)) {
+        if (st.stage === 'mul') {
+          if (st.mul.length >= 3) return;
+          st.mul = (st.mul === '0' ? '' : st.mul) + key;
+        } else {
+          if (st.cur.length >= 6) return;
+          st.cur = (st.cur === '0' ? '' : st.cur) + key;
+        }
+      } else if (key === 'mul') {
+        if (!st.cur || Number(st.cur) <= 0) { showToast('先輸入一捲的價錢，再按 ×'); return; }
+        st.stage = 'mul';
+      } else if (key === 'back') {
+        if (st.stage === 'mul') {
+          if (st.mul) st.mul = st.mul.slice(0, -1); else st.stage = 'price';
+        } else {
+          st.cur = st.cur.slice(0, -1);
+        }
+      } else if (key === 'clear') {
+        st.cur = ''; st.mul = ''; st.stage = 'price';
+      } else if (key === 'add') {
+        if (!ocCommitCurrent()) return;
+      }
+      renderOpenPriceCalc();
+    }
+
+    // 把正在輸入的那一筆加進清單；沒有可加的就回傳 false
+    function ocCommitCurrent() {
+      const st = ocState;
+      const price = Number(st.cur) || 0;
+      if (price <= 0) { if (st.cur) showToast('價錢要大於 0'); return false; }
+      const mul = Math.max(1, Number(st.mul) || 1);
+      st.entries.push({ price, mul });
+      st.cur = ''; st.mul = ''; st.stage = 'price';
+      return true;
+    }
+
+    function ocRemoveEntry(idx) {
+      ocState.entries.splice(idx, 1);
+      if (ocState.kinds != null && ocState.entries.length === 0) ocState.kinds = null;
+      renderOpenPriceCalc();
+    }
+
+    // 畫面上顯示的種數：手動調過就用手動的；否則自動算（含正在輸入、還沒按「加一種」的那筆）
+    function ocShownKinds() {
+      if (ocState.kinds != null) return ocState.kinds;
+      const pending = Number(ocState.cur) > 0 ? Math.max(1, Number(ocState.mul) || 1) : 0;
+      return ocAutoKinds() + pending;
+    }
+
+    function ocAdjustKinds(delta) {
+      const next = Math.max(1, ocShownKinds() + delta);
+      ocState.kinds = next;
+      renderOpenPriceCalc();
+    }
+
+    function renderOpenPriceCalc() {
+      const st = ocState;
+      const list = document.getElementById('oc-list');
+      list.innerHTML = st.entries.length ? st.entries.map((e, i) => `
+        <div class="oc-row">
+          <span class="oc-n">${i + 1}</span>
+          <span class="oc-f">$${e.price}${e.mul > 1 ? ` × ${e.mul} 捲` : ''}</span>
+          <span class="oc-s">$${e.price * e.mul}</span>
+          <button type="button" onclick="ocRemoveEntry(${i})" title="刪掉這筆"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+        </div>`).join('') : '<div class="text-xs text-muted text-center py-1.5">還沒加任何一種</div>';
+      list.scrollTop = list.scrollHeight;
+      const val = st.stage === 'mul'
+        ? `${st.cur} <span class="text-muted">×</span> ${st.mul || '<span class="text-muted">_</span>'}`
+        : (st.cur || '<span class="text-muted">0</span>');
+      document.getElementById('oc-value').innerHTML = val;
+      document.getElementById('oc-mul').classList.toggle('is-active', st.stage === 'mul');
+      document.getElementById('oc-kinds').textContent = ocShownKinds();
+      // 合計含正在輸入、還沒按「加一種」的那筆，讓她一眼看到
+      const pending = (Number(st.cur) || 0) * Math.max(1, Number(st.mul) || 1);
+      const total = ocTotal() + pending;
+      document.getElementById('oc-total').textContent = `$${total}`;
+      const kindsShown = ocShownKinds();
+      const ok = document.getElementById('oc-ok');
+      ok.textContent = total > 0 ? `加入購物車　$${total}（${kindsShown} 種）` : '加入購物車';
+      ok.disabled = total <= 0;
+      ok.classList.toggle('opacity-50', total <= 0);
+    }
+
+    function ocConfirm() {
+      const st = ocState;
+      if (!st.product) return;
+      if (st.cur) { if (!ocCommitCurrent()) { renderOpenPriceCalc(); return; } }
+      const total = ocTotal();
+      if (total <= 0) { showToast('還沒輸入任何價錢'); return; }
+      const kinds = ocKinds();
+      const product = st.product, withSound = st.withSound;
+      closeOpenPriceCalc();
+      pushCartItem(product, total, withSound, `${kinds} 種`);
+    }
+
     function openNumpad(opts) {
       npState = { maxLength: 7, ...opts, buffer: String(opts.value ?? '').replace(/[^\d]/g, '') };
       if (npState.buffer === '0') npState.buffer = '';
@@ -7175,6 +7382,11 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.22', items: [
+        '價格是 0 的商品（例如分裝膠帶）加進購物車時，會跳出計算機：輸入一捲的價錢按「＋加一種」，一捲一捲加起來；同價好幾捲可以按「×」再輸入捲數。下面會顯示合計和「種數」，種數可以用 −／＋ 調整。',
+        '按「加入購物車」後，購物車、收據和明細會顯示成「分裝膠帶（15 種）$528」這樣，不會再變成 $1 × 528 個。',
+        '同一位客人分兩次加分裝膠帶，會分成兩筆，不會合在一起。',
+      ]},
       { v: '1.21', items: [
         '付款方式預設不選：結帳前要先點「現金」、「LINE Pay」或「全支付」。點「現金」才會出現快捷金額和收現／找零，平常結帳區比較小，購物車和商品格有更多空間。沒選就按結帳，會提醒先選付款方式。',
         '每結完一單，付款方式會回到「沒選」，下一位客人重新選，避免沿用上一單的付款方式。',
