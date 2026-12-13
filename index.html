@@ -122,7 +122,7 @@
     @media (max-width: 639px) {
       .cart-row { row-gap: 4px; }
       .cart-row > .min-w-0 { grid-column: 1 / -1; }
-      .cart-row > .ll-step { grid-column: 2; }
+      .cart-row > .ll-step, .cart-row > .ll-step-none { grid-column: 2; }
     }
     .cart-more { position: sticky; z-index: 2; display: flex; justify-content: center; align-items: flex-start; pointer-events: none; height: 0; overflow: visible; }
     .cart-more.hidden { display: none; }
@@ -420,7 +420,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.28</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.29</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -2961,7 +2961,9 @@
           const orig = Number(item.product.price) || 0;
           const changed = orig > 0 && item.unitPrice !== orig;
           const isFresh = freshKey === `${item.product.id}|${item.unitPrice}`;
-          const isCalc = !!item.calc;
+          // 現場填價（例如分裝膠帶）：點開計算機改；數量固定 1，不顯示 ＋／－（v1.29）
+          const isCalc = !!item.calc || orig === 0;
+          const hideQty = isCalc && item.qty === 1;
           return `
           <div class="cart-row${isFresh ? ' just-added' : ''}" data-cart-row="${idx}">
             <div class="min-w-0">
@@ -2973,11 +2975,11 @@
                 <span class="cr-var">${cartItemVariant(item) ? escapeHtml(cartItemVariant(item)) : ''}${isFresh ? `${cartItemVariant(item) ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</span>
               </div>
             </div>
-            <div class="ll-step">
+            ${hideQty ? '<div class="ll-step-none"></div>' : `<div class="ll-step">
               <button type="button" onclick="changeCartQty(${idx}, -1)" aria-label="減少一件">${icon('minus')}</button>
               <span>${item.qty}</span>
               <button type="button" onclick="changeCartQty(${idx}, 1)" aria-label="增加一件">${icon('plus')}</button>
-            </div>
+            </div>`}
             <div class="cr-total">$${formatNum(item.unitPrice * item.qty)}</div>
             <button type="button" onclick="removeCartItem(${idx})" class="cart-del" title="從購物車移除">${icon('x')}</button>
           </div>`;
@@ -7190,7 +7192,12 @@
     function editCartCalc(idx) {
       const item = cart[idx];
       if (!item) return;
-      if (!item.calc) { editCartItemPrice(idx); return; }
+      if (!item.calc) {
+        // 更新前就加進購物車的，沒有每一捲的明細：用目前的金額當一筆，捲數照備註
+        if ((Number(item.product.price) || 0) !== 0) { editCartItemPrice(idx); return; }
+        const m = String(item.note || '').match(/(\d+)\s*[捲種]/);
+        item.calc = { entries: [{ price: item.unitPrice, mul: 1 }], kinds: m ? Math.max(1, Number(m[1])) : null };
+      }
       openOpenPriceCalc(item.product, false, item);
     }
 
@@ -7690,6 +7697,10 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.29', items: [
+        '購物車裡的分裝膠帶不再顯示數量 ＋／－（每次都是一筆），要改就點品名或價錢打開計算機。',
+        '更新前就加進購物車的分裝膠帶，點一下也會打開計算機（會把原本的金額當成一筆），不會再跳到「單品改價」。',
+      ]},
       { v: '1.28', items: [
         '購物車裡的分裝膠帶，點一下品名或價錢，會打開原本的計算機、帶出剛剛輸入的每一捲，可以直接加、刪、改，按「更新購物車」就改好了（不會多一筆）。其他商品點價錢一樣是改單價。',
       ]},

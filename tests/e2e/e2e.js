@@ -518,6 +518,15 @@ async function scan(page, code) {
     check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, '更新後關閉計算機，購物車還是 2 筆（沒有多一筆）');
     check((await tapeRow.locator('.cr-total').textContent()) === '$165' && (await tapeRow.textContent()).includes('4 捲'), '刪 $35、加 $45、捲數減 1 → 那一筆變成 $165、4 捲');
     check(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ll_active_cart') || 'null'); const it = c && (c.items || c.cart || []).find(x => x.calc); return !!it && it.calc.entries.length === 2; }), '計算機明細有存起來（重新整理後還能點開改）');
+    // v1.29 分裝膠帶不顯示數量 ＋／－；更新前加入（沒有明細）的也會打開計算機
+    check((await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).locator('.ll-step').count()) === 0, '購物車裡的分裝膠帶不顯示數量 ＋／－');
+    check((await page.locator('#cart-items .cart-row', { hasNotText: '分裝膠帶' }).locator('.ll-step').count()) === (await page.locator('#cart-items .cart-row', { hasNotText: '分裝膠帶' }).count()), '其他商品照樣有數量 ＋／－');
+    await page.evaluate(() => { cart.push({ product: { ...cart.find(x => x.calc).product }, qty: 1, unitPrice: 288, note: '9 捲' }); renderCart(); });
+    await page.locator('#cart-items .cart-row', { hasText: '9 捲' }).locator('.cart-unit').click();
+    await page.waitForTimeout(300);
+    check(await visible(page, '#open-price-modal') && !(await visible(page, '#numpad-modal')) && (await page.textContent('#oc-total')) === '$288' && (await page.textContent('#oc-kinds')) === '9', '更新前加入、沒有明細的分裝膠帶 → 也打開計算機（$288 一筆、9 捲），不是單品改價');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { cart.splice(cart.findIndex(x => x.note === '9 捲'), 1); renderCart(); });
     await exactCash(page);
     await checkout(page);
     await page.waitForTimeout(1500);
