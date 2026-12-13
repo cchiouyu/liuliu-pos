@@ -124,7 +124,7 @@ async function exactCash(page) {
 async function numpad(page, value) {
   await page.waitForSelector('#numpad-modal:not(.hidden)');
   await page.click('#numpad-modal button:has-text("清除")');
-  await page.keyboard.type(String(value));
+  await page.keyboard.type(String(value), { delay: 60 });
   await page.keyboard.press('Enter');
 }
 
@@ -179,7 +179,7 @@ async function scan(page, code) {
     await checkout(page);
     await page.waitForTimeout(400);
     check(await visible(page, '#cash-numpad-modal'), '現金未輸入收現 → 要求輸入（開啟數字鍵盤）');
-    await page.keyboard.type('500');
+    await page.keyboard.type('500', { delay: 60 });
     await page.keyboard.press('Enter');
     check((await page.textContent('#checkout-btn-text')) === '結帳', '按鈕文字是「結帳」');
     await page.click('#checkout-btn');
@@ -393,6 +393,26 @@ async function scan(page, code) {
     await page.waitForTimeout(1200);
     check((await toast(page)).includes('應退 NT$ 320'), '退貨後顯示資料庫算出的應退金額：' + (await toast(page)));
     check(sql("select amount||'/'||refund_method from refunds") === '320/pxpay', '退款紀錄寫入（320、全支付）');
+    // v1.23：退款算在「退款那天」、依退款方式扣
+    await page.waitForTimeout(500);
+    check((await page.textContent('#kpi-void')).includes('當天退款 NT$ 320'), '報表顯示當天退款 NT$ 320');
+    const pxToday = await page.textContent('#kpi-pxpay');
+    check(pxToday.includes('-320') || pxToday.includes('−320'), '用全支付退的錢從全支付扣：' + pxToday);
+    // 把那張單移到昨天：今天的報表仍要扣掉今天退的 320，昨天的營業額維持原本收的錢
+    const nbOrder = sql("select order_id from refunds limit 1");
+    const todayTotalBefore = await page.textContent('#kpi-total');
+    sql(`update orders set created_at = created_at - interval '1 day' where id='${nbOrder}'`);
+    await page.evaluate(() => { reportCache.clear(); return loadReport(); });
+    await page.waitForTimeout(800);
+    const nbOrig = Number(sql(`select sum(subtotal) from order_items where order_id='${nbOrder}'`));
+    const num = (t) => Number(String(t).replace(/[^0-9-]/g, ''));
+    check(num(await page.textContent('#kpi-total')) === num(todayTotalBefore) - nbOrig, '昨天的單今天退貨 → 今天營業額只扣退款，不受原單影響');
+    await page.evaluate(() => setReportDate(-1));
+    await page.waitForTimeout(1000);
+    check(num(await page.textContent('#kpi-total')) === nbOrig, '昨天的營業額維持當時收的 NT$ ' + nbOrig + '（退款不會改到昨天）');
+    sql(`update orders set created_at = created_at + interval '1 day' where id='${nbOrder}'`);
+    await page.evaluate(() => { reportCache.clear(); setReportDate(0); });
+    await page.waitForTimeout(800);
 
     // ---------- 9b. v1.22 現場填價（分裝膠帶）計算機 ----------
     sql("insert into products (id, name, barcode, price, inventory) values ('00000000-0000-0000-0000-000000000009', '分裝膠帶', '107571', 0, 100000)");
@@ -433,6 +453,14 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '155/1/5 種,155/1/1 種', '明細寫入：單價 155、數量 1、規格「5 種」（不是 $1 × 155 個）');
     check(sql("select payload::text like '%5 種%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「5 種」');
+    // 計算機開著時掃條碼：不能把條碼當成價錢
+    await scan(page, '107571');
+    await page.waitForTimeout(300);
+    await page.keyboard.type('20', { delay: 80 }); await page.keyboard.press('+');
+    await page.keyboard.type('107521'); await page.keyboard.press('Enter');
+    check((await page.textContent('#oc-total')) === '$20' && (await page.locator('#oc-list .oc-row').count()) === 1, '計算機開著時條碼槍掃進來 → 不會變成 $107521');
+    check((await toast(page)).includes('條碼'), '提示剛剛像是掃了條碼');
+    await page.keyboard.press('Escape');
     // 移除測試用的分裝膠帶，後面的商品數量檢查維持原樣
     sql("delete from order_items where product_id='00000000-0000-0000-0000-000000000009'; delete from inventory_movements where product_id='00000000-0000-0000-0000-000000000009'; delete from easystore_outbox where product_id='00000000-0000-0000-0000-000000000009'; delete from products where id='00000000-0000-0000-0000-000000000009'");
     await page.evaluate(() => loadAllProducts());

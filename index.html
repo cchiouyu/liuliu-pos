@@ -418,7 +418,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.22</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.23</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1709,6 +1709,7 @@
     let currentReportOrders = [];
     let demoOrders = [];
     let demoClosings = {};
+    let demoRefunds = [];
     let demoPrintJobs = [];
     let labelQueue = [];
     let bridgeEnabled = false;
@@ -2379,8 +2380,29 @@
     function setupGlobalKeyboardListener() {
       let scanBuffer = '';
       let lastKeyTime = 0;
+      // 條碼槍打字非常快（每個字不到 35 毫秒）；數字鍵盤／計算機開著時要分辨是人在按還是條碼槍
+      let padLastKeyAt = 0;
+      let padBurst = 0;
 
       window.addEventListener('keydown', (e) => {
+        const padOpen = ['numpad-modal', 'open-price-modal', 'cash-numpad-modal']
+          .find(id => !document.getElementById(id).classList.contains('hidden'));
+        if (padOpen) {
+          const t = Date.now();
+          if (/^\d$/.test(e.key)) {
+            padBurst = (t - padLastKeyAt < 35) ? padBurst + 1 : 0;
+            padLastKeyAt = t;
+          } else if (e.key === 'Enter' && padBurst >= 3 && t - padLastKeyAt < 80) {
+            // 條碼槍掃進來的：清掉剛剛被打進去的數字，不要當成金額
+            e.preventDefault();
+            padBurst = 0;
+            if (padOpen === 'open-price-modal') ocPress('clear');
+            else if (padOpen === 'numpad-modal') npPress('clear');
+            else pressCashKey('clear');
+            showToast('剛剛像是掃了條碼，已清掉這次輸入。要掃商品請先關掉這個視窗', 'warn', 4000);
+            return;
+          }
+        }
         // 1. 存取密碼鎖定畫面開啟時，交由表單正常輸入
         if (document.getElementById('pin-screen').style.display !== 'none') {
           return;
@@ -5306,7 +5328,11 @@
       const startIso = new Date(`${dateStr}T00:00:00`).toISOString();
       const endIso = new Date(`${dateStr}T23:59:59.999`).toISOString();
       if (isDemoMode) {
-        return { orders: demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso), closing: demoClosings[dateStr] || null };
+        return {
+          orders: demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso),
+          closing: demoClosings[dateStr] || null,
+          refunds: demoRefunds.filter(r => r.created_at >= startIso && r.created_at <= endIso)
+        };
       }
       // 訂單（每批 1000 筆，防止高單量漏單）和日結紀錄同時讀取
       const loadOrders = async () => {
@@ -5333,8 +5359,15 @@
         const { data } = await sb.from('daily_closings').select('*').eq('closing_date', dateStr).maybeSingle();
         return data || null;
       };
-      const [orders, closing] = await Promise.all([loadOrders(), loadClosing()]);
-      return { orders, closing };
+      // 這天退出去的錢（不管是哪天的訂單），日結對帳要扣掉
+      const loadRefunds = async () => {
+        const { data, error } = await sb.from('refunds').select('order_id, amount, refund_method, kind, created_at')
+          .gte('created_at', startIso).lte('created_at', endIso).limit(5000);
+        if (error) throw error;
+        return data || [];
+      };
+      const [orders, closing, refunds] = await Promise.all([loadOrders(), loadClosing(), loadRefunds()]);
+      return { orders, closing, refunds };
     }
 
     function rememberReportData(dateStr, data) {
@@ -5372,27 +5405,53 @@
       }
     }
 
-    function renderReportData(dateStr, { orders, closing }) {
+    // 一張訂單結帳當下收的錢（退貨、作廢之前）：明細小計加總（含促銷、折扣的負數列）
+    function orderOriginalTotal(o) {
+      const items = o.order_items;
+      if (!Array.isArray(items) || items.length === 0) return Math.max(0, Number(o.total) || 0);
+      return Math.max(0, items.reduce((s, it) => s + (Number(it.subtotal) || 0), 0));
+    }
+
+    // 某一天的錢 = 這天結帳收的錢 − 這天退出去的錢（依退款方式扣）。
+    // 昨天的單今天退貨，退的錢算在今天，今天的現金對帳才會對得上抽屜。
+    function computeDayTotals(orders, refunds) {
+      const t = { totalSales: 0, activeCount: 0, cashTotal: 0, linePayTotal: 0, pxpayTotal: 0, refundTotal: 0, cashRefund: 0 };
+      const addTo = (method, amt) => {
+        if (method === 'cash') t.cashTotal += amt;
+        else if (method === 'line_pay') t.linePayTotal += amt;
+        else if (method === 'pxpay') t.pxpayTotal += amt;
+      };
+      for (const o of orders || []) {
+        const amt = orderOriginalTotal(o);
+        t.totalSales += amt;
+        addTo(o.payment_method, amt);
+        if (o.status !== 'voided') t.activeCount += 1;
+      }
+      for (const r of refunds || []) {
+        const amt = Number(r.amount) || 0;
+        if (amt <= 0) continue;
+        t.refundTotal += amt;
+        if (r.refund_method === 'cash') t.cashRefund += amt;
+        t.totalSales -= amt;
+        addTo(r.refund_method, -amt);
+      }
+      return t;
+    }
+
+    function renderReportData(dateStr, { orders, closing, refunds }) {
       {
         currentReportOrders = orders;
+        currentReportRefunds = refunds || [];
 
-        let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, pxpayTotal = 0;
-        for (const o of orders) {
-          if (o.status === 'voided') continue;
-          const amt = Number(o.total) || 0;
-          totalSales += amt;
-          activeCount += 1;
-          if (o.payment_method === 'cash') cashTotal += amt;
-          else if (o.payment_method === 'line_pay') linePayTotal += amt;
-          else if (o.payment_method === 'pxpay') pxpayTotal += amt;
-        }
+        const dayT = computeDayTotals(orders, refunds);
+        const { totalSales, activeCount, cashTotal, linePayTotal, pxpayTotal } = dayT;
 
         document.getElementById('kpi-total').textContent = `NT$ ${formatNum(totalSales)}`;
         document.getElementById('kpi-count').textContent = `${activeCount} 筆`;
         document.getElementById('kpi-cash').textContent = `NT$ ${formatNum(cashTotal)}`;
         document.getElementById('kpi-linepay').textContent = `NT$ ${formatNum(linePayTotal)}`;
         document.getElementById('kpi-pxpay').textContent = `NT$ ${formatNum(pxpayTotal)}`;
-        renderReportExtras(dateStr, orders, { totalSales, activeCount, cashTotal, linePayTotal, pxpayTotal });
+        renderReportExtras(dateStr, orders, dayT);
 
         const banner = document.getElementById('closing-status-banner');
         const closedRev = closing ? (closing.total_revenue ?? closing.total_sales ?? 0) : 0;
@@ -5411,6 +5470,7 @@
 
     // ---------- 報表：日期切換、付款比例、每小時、賣最好、訂單篩選 ----------
     let reportPayFilter = 'all';
+    let currentReportRefunds = [];
     function setReportDate(offsetDays) {
       const d = new Date();
       d.setDate(d.getDate() + offsetDays);
@@ -5477,20 +5537,30 @@
       const startIso = new Date(y, m - 1, 1).toISOString();
       const endIso = new Date(y, m, 1).toISOString();
       let rows = [];
+      let refundRows = [];
       try {
-        if (isDemoMode) rows = demoOrders.filter(o => o.created_at >= startIso && o.created_at < endIso);
-        else {
+        if (isDemoMode) {
+          rows = demoOrders.filter(o => o.created_at >= startIso && o.created_at < endIso);
+          refundRows = demoRefunds.filter(r => r.created_at >= startIso && r.created_at < endIso);
+        } else {
           if (!sb) return;
-          const { data, error } = await sb.from('orders').select('total,status,created_at').gte('created_at', startIso).lt('created_at', endIso).limit(10000);
-          if (error) return;
-          rows = data || [];
+          const [ordRes, refRes] = await Promise.all([
+            sb.from('orders').select('total,status,payment_method,created_at,order_items(subtotal)').gte('created_at', startIso).lt('created_at', endIso).limit(10000),
+            sb.from('refunds').select('amount,refund_method,created_at').gte('created_at', startIso).lt('created_at', endIso).limit(10000)
+          ]);
+          if (ordRes.error || refRes.error) return;
+          rows = ordRes.data || [];
+          refundRows = refRes.data || [];
         }
       } catch (e) { return; }
       const totals = {};
       for (const o of rows) {
-        if (o.status === 'voided') continue;
         const ds = getLocalDateStr(new Date(o.created_at));
-        totals[ds] = (totals[ds] || 0) + (Number(o.total) || 0);
+        totals[ds] = (totals[ds] || 0) + orderOriginalTotal(o);
+      }
+      for (const r of refundRows) {
+        const ds = getLocalDateStr(new Date(r.created_at));
+        totals[ds] = (totals[ds] || 0) - (Number(r.amount) || 0);
       }
       calMonthTotals.set(month, totals);
       if (calMonth === month && !document.getElementById('report-cal-modal').classList.contains('hidden')) renderReportCalendar();
@@ -5521,7 +5591,10 @@
 
       const live = orders.filter(o => o.status !== 'voided');
       const voided = orders.length - live.length;
-      document.getElementById('kpi-void').textContent = voided ? `作廢 ${voided} 筆` : '';
+      document.getElementById('kpi-void').textContent = [
+        voided ? `作廢 ${voided} 筆` : '',
+        t.refundTotal > 0 ? `當天退款 NT$ ${formatNum(t.refundTotal)}` : ''
+      ].filter(Boolean).join('・');
       document.getElementById('kpi-avg').textContent = `NT$ ${formatNum(t.activeCount ? Math.round(t.totalSales / t.activeCount) : 0)}`;
 
       // 賣出件數與排行（扣掉已退貨、不含促銷／折扣列）
@@ -5551,12 +5624,13 @@
         </div>`).join('') : '<div class="text-sm text-muted py-6 text-center">這天還沒有賣出商品</div>';
 
       // 付款比例條
-      const sum = t.cashTotal + t.linePayTotal + t.pxpayTotal;
-      const pct = (v) => sum ? (v / sum) * 100 : 0;
+      const pos = (v) => Math.max(0, v);
+      const sum = pos(t.cashTotal) + pos(t.linePayTotal) + pos(t.pxpayTotal);
+      const pct = (v) => sum ? (pos(v) / sum) * 100 : 0;
       document.getElementById('pay-split').innerHTML = sum
         ? `<i style="width:${pct(t.cashTotal)}%;background:#d97757"></i><i style="width:${pct(t.linePayTotal)}%;background:#00B900"></i><i style="width:${pct(t.pxpayTotal)}%;background:#FFD100"></i>`
         : '';
-      document.getElementById('kpi-drawer').textContent = `日結對帳：這天現金收入 NT$ ${formatNum(t.cashTotal)}（不含開店零用金）`;
+      document.getElementById('kpi-drawer').textContent = `日結對帳：這天現金收入 NT$ ${formatNum(t.cashTotal)}（不含開店零用金${t.cashRefund > 0 ? `，已扣現金退款 NT$ ${formatNum(t.cashRefund)}` : ''}）`;
 
       // 每小時營業額
       const byHour = new Map();
@@ -5588,16 +5662,22 @@
         const startIso = new Date(`${prevStr}T00:00:00`).toISOString();
         const endIso = new Date(`${prevStr}T23:59:59.999`).toISOString();
         let prev = [];
+        let prevRefunds = [];
         if (isDemoMode) {
           prev = demoOrders.filter(o => o.created_at >= startIso && o.created_at <= endIso);
+          prevRefunds = demoRefunds.filter(r => r.created_at >= startIso && r.created_at <= endIso);
         } else {
           if (!sb) return;
-          const { data, error } = await sb.from('orders').select('total,status').gte('created_at', startIso).lte('created_at', endIso).limit(5000);
-          if (error) return;
-          prev = data || [];
+          const [ordRes, refRes] = await Promise.all([
+            sb.from('orders').select('total,status,payment_method,order_items(subtotal)').gte('created_at', startIso).lte('created_at', endIso).limit(5000),
+            sb.from('refunds').select('amount,refund_method').gte('created_at', startIso).lte('created_at', endIso).limit(5000)
+          ]);
+          if (ordRes.error || refRes.error) return;
+          prev = ordRes.data || [];
+          prevRefunds = refRes.data || [];
         }
         if (document.getElementById('report-date').value && document.getElementById('report-date').value !== dateStr) return;
-        const prevTotal = prev.filter(o => o.status !== 'voided').reduce((s, o) => s + (Number(o.total) || 0), 0);
+        const prevTotal = computeDayTotals(prev, prevRefunds).totalSales;
         const wk = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
         if (!prevTotal) { el.textContent = `上週${wk}沒有營業額可以比較`; return; }
         const diff = Math.round(((totalSales - prevTotal) / prevTotal) * 100);
@@ -5891,6 +5971,7 @@
             remainingQty += left;
             remainingSub += left * line.price;
           }
+          const totalBefore = Number(order.total) || 0;
           if (remainingQty === 0) {
             order.status = 'voided';
             order.voided_at = new Date().toISOString();
@@ -5899,6 +5980,12 @@
             order.status = 'partial_refund';
             order.total = Math.max(0, remainingSub - discountTotal);
           }
+          demoRefunds.push({
+            order_id: order.id, kind: remainingQty === 0 ? 'void' : 'partial',
+            amount: Math.max(0, totalBefore - order.total),
+            refund_method: document.getElementById('refund-method')?.value || order.payment_method,
+            created_at: new Date().toISOString()
+          });
           showToast(`已完成部分退貨（單號 ${order.order_number}）並回補庫存`);
         } else {
           const refundMethod = document.getElementById('refund-method')?.value || order.payment_method;
@@ -5959,6 +6046,7 @@
           }
           order.status = 'voided';
           order.voided_at = new Date().toISOString();
+          demoRefunds.push({ order_id: order.id, kind: 'void', amount: Math.max(0, Number(order.total) || 0), refund_method: order.payment_method, created_at: order.voided_at });
         } else {
           const { data, error } = await sb.rpc('void_pos_order', { p_order_id: order.id });
           if (error) throw error;
@@ -5979,16 +6067,7 @@
 
     async function saveDailyClosing() {
       const dateStr = document.getElementById('report-date').value || getLocalDateStr();
-      let totalSales = 0, activeCount = 0, cashTotal = 0, linePayTotal = 0, pxpayTotal = 0;
-      for (const o of currentReportOrders) {
-        if (o.status === 'voided') continue;
-        const amt = Number(o.total) || 0;
-        totalSales += amt;
-        activeCount += 1;
-        if (o.payment_method === 'cash') cashTotal += amt;
-        else if (o.payment_method === 'line_pay') linePayTotal += amt;
-        else if (o.payment_method === 'pxpay') pxpayTotal += amt;
-      }
+      const { totalSales, activeCount, cashTotal, linePayTotal, pxpayTotal } = computeDayTotals(currentReportOrders, currentReportRefunds);
 
       const record = {
         closing_date: dateStr,
@@ -7382,6 +7461,11 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.23', items: [
+        '報表修正：退貨、作廢退的錢，現在算在「退錢的那一天」，並從「退款方式」扣（例如用現金退，就從當天現金扣）。昨天的單今天退貨，今天的現金對帳才會對得上抽屜，昨天的營業額也不會被改掉。',
+        '報表「成交筆數」下方會顯示當天退款金額；日結對帳的現金收入會註明已扣掉多少現金退款。',
+        '計算機或數字鍵盤開著時，如果不小心用條碼槍掃了商品，條碼不會被當成金額，會清掉並提醒先關掉視窗再掃。',
+      ]},
       { v: '1.22', items: [
         '價格是 0 的商品（例如分裝膠帶）加進購物車時，會跳出計算機：輸入一捲的價錢按「＋加一種」，一捲一捲加起來；同價好幾捲可以按「×」再輸入捲數。下面會顯示合計和「種數」，種數可以用 −／＋ 調整。',
         '按「加入購物車」後，購物車、收據和明細會顯示成「分裝膠帶（15 種）$528」這樣，不會再變成 $1 × 528 個。',
