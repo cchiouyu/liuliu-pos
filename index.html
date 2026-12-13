@@ -420,7 +420,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.27</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.28</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -2798,13 +2798,26 @@
       return [item.product.variant_name, item.note].filter(Boolean).join('・');
     }
 
-    function pushCartItem(product, unitPrice, withSound = false, note = '') {
+    // 分裝膠帶計算機的明細（每一捲的價錢），存起來讓購物車可以點開再改（v1.28）
+    function sanitizeCalc(c) {
+      if (!c || !Array.isArray(c.entries)) return null;
+      const entries = c.entries
+        .map(e => ({ price: Number(e && e.price) || 0, mul: Math.max(1, Math.floor(Number(e && e.mul) || 1)) }))
+        .filter(e => e.price > 0);
+      if (!entries.length) return null;
+      const kinds = c.kinds == null ? null : Math.max(1, Math.floor(Number(c.kinds) || 1));
+      return { entries, kinds };
+    }
+
+    function pushCartItem(product, unitPrice, withSound = false, note = '', calc = null) {
       // 有備註的（例如分裝膠帶「15 捲」）每次都是獨立一筆，不跟別筆合併
       const existing = note ? null : cart.find(x => String(x.product.id) === String(product.id) && x.unitPrice === unitPrice && !x.note);
       if (existing) {
         existing.qty += 1;
       } else {
-        cart.push(note ? { product, qty: 1, unitPrice, note } : { product, qty: 1, unitPrice });
+        const item = note ? { product, qty: 1, unitPrice, note } : { product, qty: 1, unitPrice };
+        if (calc) item.calc = calc;
+        cart.push(item);
       }
       lastAddedCartKey = `${product.id}|${unitPrice}`;
       lastAddedAt = Date.now();
@@ -2948,12 +2961,15 @@
           const orig = Number(item.product.price) || 0;
           const changed = orig > 0 && item.unitPrice !== orig;
           const isFresh = freshKey === `${item.product.id}|${item.unitPrice}`;
+          const isCalc = !!item.calc;
           return `
           <div class="cart-row${isFresh ? ' just-added' : ''}" data-cart-row="${idx}">
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0"><span class="cart-no" title="第 ${idx + 1} 項">${idx + 1}</span><span class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</span></div>
+              <div class="flex items-center gap-1.5 min-w-0${isCalc ? ' cursor-pointer' : ''}"${isCalc ? ` onclick="editCartCalc(${idx})" title="點一下打開計算機修改"` : ''}><span class="cart-no" title="第 ${idx + 1} 項">${idx + 1}</span><span class="font-bold text-[14.5px] text-ink leading-snug truncate">${escapeHtml(item.product.name)}</span></div>
               <div class="cr-meta">
-                <button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">${changed ? `<s>$${formatNum(orig)}</s> $${formatNum(item.unitPrice)}` : `$${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}</button>
+                ${isCalc
+                  ? `<button type="button" onclick="editCartCalc(${idx})" title="打開分裝計算機修改" class="cart-unit">$${formatNum(item.unitPrice)} ${icon('edit', 'ico-xs')}</button>`
+                  : `<button type="button" onclick="editCartItemPrice(${idx})" title="改這一樣的單價" class="cart-unit${changed ? ' changed' : ''}">${changed ? `<s>$${formatNum(orig)}</s> $${formatNum(item.unitPrice)}` : `$${formatNum(item.unitPrice)}`} ${icon('edit', 'ico-xs')}</button>`}
                 <span class="cr-var">${cartItemVariant(item) ? escapeHtml(cartItemVariant(item)) : ''}${isFresh ? `${cartItemVariant(item) ? ' ・ ' : ''}<span class="text-terracotta font-bold">剛加入</span>` : ''}</span>
               </div>
             </div>
@@ -3082,7 +3098,8 @@
           enabled: item.product.enabled,
           qty: item.qty,
           unitPrice: item.unitPrice,
-          note: item.note || ''
+          note: item.note || '',
+          calc: item.calc || null
         })),
         payMethod,
         discountMode,
@@ -3122,6 +3139,8 @@
           };
           const restored = { product: productObj, qty: Math.max(1, Number(it.qty) || 1), unitPrice: Number(it.unitPrice) || 0 };
           if (it.note) restored.note = String(it.note);
+          const calc = sanitizeCalc(it.calc);
+          if (calc) restored.calc = calc;
           return restored;
         });
 
@@ -3262,7 +3281,8 @@
           enabled: item.product.enabled,
           qty: item.qty,
           unitPrice: item.unitPrice,
-          note: item.note || ''
+          note: item.note || '',
+          calc: item.calc || null
         })),
         discountMode,
         discountAmount: Number(document.getElementById('cart-discount')?.value) || 0,
@@ -3390,6 +3410,8 @@
         };
         const restored = { product: productObj, qty: it.qty, unitPrice: it.unitPrice };
         if (it.note) restored.note = String(it.note);
+        const calc = sanitizeCalc(it.calc);
+        if (calc) restored.calc = calc;
         return restored;
       });
 
@@ -7144,10 +7166,14 @@
     }
 
     // ===== v1.22 現場填價計算機（價格 0 的商品，例如分裝膠帶） =====
-    let ocState = { product: null, withSound: false, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+    let ocState = { product: null, withSound: false, entries: [], cur: '', mul: '', stage: 'price', kinds: null, editItem: null };
 
-    function openOpenPriceCalc(product, withSound = false) {
-      ocState = { product, withSound, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+    function openOpenPriceCalc(product, withSound = false, editItem = null) {
+      ocState = { product, withSound, entries: [], cur: '', mul: '', stage: 'price', kinds: null, editItem };
+      if (editItem && editItem.calc) {
+        ocState.entries = editItem.calc.entries.map(e => ({ price: e.price, mul: e.mul }));
+        ocState.kinds = editItem.calc.kinds == null ? null : editItem.calc.kinds;
+      }
       ocResetClearAllBtn();
       document.getElementById('oc-name').textContent = `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`;
       renderOpenPriceCalc();
@@ -7157,6 +7183,15 @@
     function closeOpenPriceCalc() {
       closeModal('open-price-modal');
       ocState.product = null;
+      ocState.editItem = null;
+    }
+
+    // 購物車裡的分裝膠帶：點一下帶出原本的計算機明細，改完直接更新那一筆（v1.28）
+    function editCartCalc(idx) {
+      const item = cart[idx];
+      if (!item) return;
+      if (!item.calc) { editCartItemPrice(idx); return; }
+      openOpenPriceCalc(item.product, false, item);
     }
 
     function ocAutoKinds() {
@@ -7281,7 +7316,8 @@
       document.getElementById('oc-total').textContent = `$${total}`;
       const kindsShown = ocShownKinds();
       const ok = document.getElementById('oc-ok');
-      ok.textContent = total > 0 ? `加入購物車　$${total}（${kindsShown} 捲）` : '加入購物車';
+      const okLabel = st.editItem ? '更新購物車' : '加入購物車';
+      ok.textContent = total > 0 ? `${okLabel}　$${total}（${kindsShown} 捲）` : okLabel;
       ok.disabled = total <= 0;
       ok.classList.toggle('opacity-50', total <= 0);
     }
@@ -7293,9 +7329,19 @@
       const total = ocTotal();
       if (total <= 0) { showToast('還沒輸入任何價錢'); return; }
       const kinds = ocKinds();
-      const product = st.product, withSound = st.withSound;
+      const calc = { entries: st.entries.map(e => ({ price: e.price, mul: e.mul })), kinds: st.kinds == null ? null : st.kinds };
+      const product = st.product, withSound = st.withSound, editItem = st.editItem;
       closeOpenPriceCalc();
-      pushCartItem(product, total, withSound, `${kinds} 捲`);
+      if (editItem) {
+        if (!cart.includes(editItem)) { showToast('這一筆已經不在購物車了', 'warn'); return; }
+        editItem.unitPrice = total;
+        editItem.note = `${kinds} 捲`;
+        editItem.calc = calc;
+        renderCart();
+        showToast(`已更新：${product.name}（${kinds} 捲） $${formatNum(total)}`);
+        return;
+      }
+      pushCartItem(product, total, withSound, `${kinds} 捲`, calc);
     }
 
     function openNumpad(opts) {
@@ -7644,6 +7690,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.28', items: [
+        '購物車裡的分裝膠帶，點一下品名或價錢，會打開原本的計算機、帶出剛剛輸入的每一捲，可以直接加、刪、改，按「更新購物車」就改好了（不會多一筆）。其他商品點價錢一樣是改單價。',
+      ]},
       { v: '1.27', items: [
         '分裝膠帶計算機改用「捲」來算：按鈕改成「Enter」，下面的「種數」改成「捲數」。購物車、收據、明細會顯示「分裝膠帶（15 捲） $528」。',
       ]},

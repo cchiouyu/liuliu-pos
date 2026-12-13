@@ -498,11 +498,31 @@ async function scan(page, code) {
     check((await page.locator('#oc-list .oc-row').count()) === 0 && (await page.textContent('#oc-total')) === '$0' && (await page.textContent('#oc-kinds')) === '0' && !(await visible(page, '#oc-clear-all')), '再按一下 → 全部清掉、合計 $0');
     await page.keyboard.type('99'); await page.keyboard.press('Escape');
     check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, 'Esc 取消 → 不會加入購物車');
+    // v1.28 點購物車裡的分裝膠帶 → 帶出原本的計算機明細，可以直接改
+    const tapeRow = page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).first();
+    await tapeRow.locator('.cart-unit').click();
+    await page.waitForTimeout(300);
+    check(await visible(page, '#open-price-modal') && !(await visible(page, '#numpad-modal')), '點購物車分裝膠帶的價錢 → 打開分裝計算機（不是改單價）');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && (await page.textContent('#oc-total')) === '$155' && (await page.textContent('#oc-kinds')) === '5', '帶出原本的明細：$35、$40×3，合計 $155、5 捲');
+    check((await page.textContent('#oc-ok')).includes('更新購物車'), '按鈕寫「更新購物車」');
+    await page.keyboard.press('Escape');
+    check((await tapeRow.locator('.cr-total').textContent()) === '$155', 'Esc 不改 → 購物車那筆維持 $155');
+    await tapeRow.locator('.cart-no').click();
+    await page.waitForTimeout(300);
+    check(await visible(page, '#open-price-modal') && (await page.locator('#oc-list .oc-row').count()) === 2, '點品名也會打開計算機');
+    await page.locator('#oc-list .oc-row').nth(0).locator('button').click();
+    await page.keyboard.type('45'); await page.keyboard.press('Enter');
+    await page.click('.oc-kinds button[title="少一捲"]');
+    await page.click('#oc-ok');
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, '更新後關閉計算機，購物車還是 2 筆（沒有多一筆）');
+    check((await tapeRow.locator('.cr-total').textContent()) === '$165' && (await tapeRow.textContent()).includes('4 捲'), '刪 $35、加 $45、捲數減 1 → 那一筆變成 $165、4 捲');
+    check(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ll_active_cart') || 'null'); const it = c && (c.items || c.cart || []).find(x => x.calc); return !!it && it.calc.entries.length === 2; }), '計算機明細有存起來（重新整理後還能點開改）');
     await exactCash(page);
     await checkout(page);
     await page.waitForTimeout(1500);
-    check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '155/1/5 捲,155/1/1 捲', '明細寫入：單價 155、數量 1、規格「5 捲」（不是 $1 × 155 個）');
-    check(sql("select payload::text like '%5 捲%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「5 捲」');
+    check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '165/1/4 捲,155/1/1 捲', '明細寫入：單價 165、數量 1、規格「4 捲」（不是 $1 × 155 個）');
+    check(sql("select payload::text like '%4 捲%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「4 捲」');
     // 計算機開著時掃條碼：不能把條碼當成價錢
     await scan(page, '107571');
     await page.waitForTimeout(300);
