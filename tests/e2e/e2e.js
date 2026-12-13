@@ -99,7 +99,7 @@ async function newPage(browser) {
   // 測試環境沒有 Tailwind，橫放的雙欄格線會讓沒排版的元素互相重疊；測試只驗證功能，這裡改回單欄
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style');
-    st.textContent = '#tab-pos { display: block !important; }';
+    st.textContent = '.hidden { display: none; } #tab-pos:not(.hidden) { display: block !important; }';
     document.head.appendChild(st);
   }));
   return { context, page };
@@ -319,6 +319,8 @@ async function scan(page, code) {
 
     // ---------- 7. 編輯商品不會覆蓋庫存；進貨 ----------
     await page.click('.nav-tab[data-tab="products"]');
+    await page.waitForTimeout(200);
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('tab-pos')).display) === 'none' && await visible(page, '#tab-products'), 'iPad 橫放：點「商品庫」→ 結帳頁收起來、商品庫出現（v1.24 修正）');
     await page.waitForTimeout(500);
     await page.locator('#prod-table-body [data-product-group]', { hasText: '筆記本' }).locator('button:has-text("編輯")').click();
     await page.waitForTimeout(300);
