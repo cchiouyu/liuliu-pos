@@ -35,12 +35,12 @@ Deno.serve({ port: 3902 }, async (req) => {
     return Response.json({ inventory_level: { variant_id: b.variant_id, inventory_quantity: inv[String(b.variant_id)] } });
   }
   if (url.pathname === "/api/3.0/products.json") {
-    const v = (id: number, name: string, price: string) => ({ id, name: "", price, sku: "", barcode: "", is_enabled: true, inventory_quantity: inv[String(id)] });
+    const v = (id: number, name: string, price: string, cost_price: string | null = null) => ({ id, name: "", price, cost_price, sku: "", barcode: "", is_enabled: true, inventory_quantity: inv[String(id)] });
     return Response.json({
       page_count: 1,
       products: [
-        { id: 1, handle: "pencil", name: "鉛筆", published_at: "x", collections: [], variant_types: [], images: [], variants: [v(9001, "鉛筆", "65")] },
-        { id: 2, handle: "tape", name: "紙膠帶", published_at: "x", collections: [{ name: "NEW 新品" }, { name: "◆ 紙膠帶" }], variant_types: [], images: [], variants: [v(9002, "紙膠帶", "99")] },
+        { id: 1, handle: "pencil", name: "鉛筆", published_at: "x", collections: [], variant_types: [], images: [], variants: [v(9001, "鉛筆", "65", "32.5")] },
+        { id: 2, handle: "tape", name: "紙膠帶", published_at: "x", collections: [{ name: "NEW 新品" }, { name: "◆ 紙膠帶" }], variant_types: [], images: [], variants: [v(9002, "紙膠帶", "99", "")] },
       ],
     });
   }

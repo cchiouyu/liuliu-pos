@@ -920,6 +920,57 @@ async function scan(page, code) {
     check((await page.locator('#report-date-label').textContent()).includes('今天'), '報表日期顯示「今天」');
     check((await page.locator('#report-top').textContent()).includes('鉛筆'), '「賣最好的 5 樣」列出鉛筆');
     check((await page.locator('#report-hours i.top').count()) === 1, '每小時營業額標出最忙的時段');
+    // v1.34 毛利（估算）：計算規則
+    {
+      const r = await page.evaluate(() => {
+        const prods = new Map([['a', { id: 'a', cost_price: '60' }], ['b', { id: 'b', cost_price: null }]]);
+        const mk = (refA, status = 'completed') => ({ status, total: 270, order_items: [
+          { product_id: 'a', barcode: '1', name: '甲', variant_name: '', subtotal: 200, quantity: 2, refunded_qty: refA },
+          { product_id: 'b', barcode: '2', name: '乙', variant_name: '紅', subtotal: 100, quantity: 1, refunded_qty: 0 },
+          { product_id: null, barcode: 'PROMO', subtotal: -30, quantity: 1 },
+        ] });
+        const x = computeProfit([mk(0)], prods);
+        const y = computeProfit([mk(1)], prods);
+        const z = computeProfit([mk(0, 'voided')], prods);
+        return [Math.round(x.knownRev), Math.round(x.cost), Math.round(x.profit), Math.round(x.margin * 100), Math.round(x.coverage * 100), Math.round(x.unknownRev), [...x.missing.keys()].join(), Math.round(y.profit), z.knownRev + z.unknownRev].join('/');
+      });
+      check(r === '180/120/60/33/67/90/乙｜紅/30/0', '毛利：折扣照比例分攤、沒進價的不算、退貨扣掉、作廢不算（' + r + '）');
+    }
+    check((await page.textContent('#profit-coverage')).includes('都還沒填進價') && (await page.locator('#profit-missing').textContent()).includes('鉛筆'), '還沒有進價 → 毛利卡提示去官網填「成本價」，並列出沒填的商品');
+    sql("update products set cost_price = 30 where barcode = '107521'");
+    await page.evaluate(() => loadAllProducts());
+    await page.waitForTimeout(800);
+    await page.evaluate(() => loadReport());
+    await page.waitForTimeout(1200);
+    {
+      const expect = await page.evaluate(() => { const r = computeProfit(currentReportOrders, new Map(allProducts.map(p => [String(p.id), p]))); return { p: Math.round(r.profit), c: Math.round(r.coverage * 100), k: r.knownRev }; });
+      check(expect.k > 0 && (await page.textContent('#profit-amount')).replace(/[^0-9-]/g, '') === String(expect.p) && (await page.textContent('#profit-coverage')).includes(expect.c + '%'), '鉛筆填了進價 30 → 毛利卡顯示 NT$ ' + expect.p + '、已算到 ' + expect.c + '% 的營業額');
+    }
+    // 這個月
+    await page.click('#profit-scope-month');
+    await page.waitForFunction(() => !document.getElementById('profit-coverage').textContent.includes('計算中'), null, { timeout: 8000 }).catch(() => {});
+    {
+      const m = await page.evaluate(async () => {
+        const month = document.getElementById('report-date').value.slice(0, 7);
+        const orders = (await fetchMonthOrdersForProfit(month)).filter(o => o.status !== 'voided');
+        const byId = new Map(allProducts.map(p => [String(p.id), p]));
+        const mo = computeProfit(orders, byId);
+        const day = computeProfit(currentReportOrders.filter(o => o.status !== 'voided'), byId);
+        return { p: Math.round(mo.profit), c: Math.round(mo.coverage * 100), n: orders.length, monthRev: mo.knownRev + mo.unknownRev, dayRev: day.knownRev + day.unknownRev, label: Number(month.slice(5)) + ' 月' };
+      });
+      const cov = await page.textContent('#profit-coverage');
+      check(await page.getAttribute('#profit-scope-month', 'class').then(c => c.includes('is-active')) && cov.includes(m.label) && cov.includes(m.c + '%') && (await page.textContent('#profit-amount')).replace(/[^0-9-]/g, '') === String(m.p), `切到「這個月」→ 顯示 ${m.label}整月毛利 NT$ ${m.p}（${m.n} 張單）`);
+      check(m.monthRev >= m.dayRev - 0.01, '整個月的營業額不會少於當天');
+    }
+    await page.click('#profit-scope-day');
+    await page.waitForTimeout(200);
+    check((await page.textContent('#profit-coverage')).startsWith('這天'), '切回「這天」');
+    await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107521'); openProductModal(p.id); });
+    check((await page.textContent('#pm-cost-info')).includes('NT$ 30') && (await page.textContent('#pm-cost-info')).includes('毛利率'), '商品視窗顯示進價 NT$ 30 和毛利率');
+    await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107522'); openProductModal(p.id); });
+    check((await page.textContent('#pm-cost-info')).includes('還沒填'), '沒有進價的商品顯示「還沒填」');
+    await page.evaluate(() => closeModal('product-modal'));
+    sql("update products set cost_price = null where barcode = '107521'");
     await page.click('#report-pay-chips button:has-text("全支付")');
     await page.waitForTimeout(200);
     const transferRows = await page.locator('#report-orders-list [onclick^="reprintOrder"]').count();

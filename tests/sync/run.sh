@@ -68,6 +68,8 @@ check "網店賣出 3 件 → 店內紙膠帶 10→7" "$(q "select inventory fro
 check "網店變動留紀錄" "$(q "select count(*) from inventory_movements where reason='easystore_sync' and delta=-3")" 1
 check "網店變動不會送回網店" "$(q "select count(*) from easystore_outbox")" 2
 check "價格以官網為準（紙膠帶 85→99）" "$(q "select price::int from products where barcode='107522'")" 99
+check "官網成本價同步成進價（鉛筆 32.5）" "$(q "select cost_price from products where barcode='107521'")" 32.50
+check "官網成本價空白 → 進價維持未填" "$(q "select coalesce(cost_price::text,'null') from products where barcode='107522'")" null
 check "抓下官網的所有分類" "$(q "select array_to_string(collections, '|') || '/' || collection from products where barcode='107522'")" "NEW 新品|◆ 紙膠帶/NEW 新品"
 # 排程完整同步（每 30 分鐘）：用排程密鑰帶 mode=full
 curl -s -X POST http://127.0.0.1:3902/mock/set -d '{"inv":{"9002":5}}' >/dev/null
