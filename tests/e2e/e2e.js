@@ -246,6 +246,11 @@ async function scan(page, code) {
     check((await page.evaluate(() => checkoutSoundId())) === 'meow' && (await page.getAttribute('#checkout-sound-chips [data-snd="meow"]', 'class')).includes('is-active'), '選「喵喵」→ 記住並標示選取');
     await page.click('#checkout-sound-chips [data-snd="off"]');
     check((await page.evaluate(() => checkoutSoundOn())) === false, '選「關閉」→ 不發出提示音');
+    await page.click('#open-guide-btn');
+    await page.waitForTimeout(300);
+    check((await visible(page, '#guide-modal')) && (await page.getAttribute('#guide-frame', 'src')) === 'guide/', '設定頁按「使用說明」→ 在收銀系統裡打開說明（不離開頁面）');
+    await page.click('#guide-close-btn');
+    check(!(await visible(page, '#guide-modal')) && page.url().includes('index.html'), '按「回到收銀畫面」→ 關掉說明、還在收銀頁');
     {
       const soundRun = () => page.evaluate(() => {
         // 只算「真的會響」的次數（依設定開關）

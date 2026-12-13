@@ -271,7 +271,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.37">
+  <link rel="stylesheet" href="css/app.css?v=1.38">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -406,7 +406,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.37</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.38</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -833,7 +833,7 @@
               <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700"><svg class="ico ico-xs"><use href="#i-printer"/></svg> <span id="bridge-badge-text">橋接中</span></span>
             </div>
             <div class="flex flex-wrap gap-2">
-              <a href="guide/" target="_blank" rel="noopener" class="ll-btn" style="text-decoration:none"><svg class="ico ico-sm"><use href="#i-clipboard"/></svg>使用說明</a>
+              <button type="button" id="open-guide-btn" onclick="openGuide()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-clipboard"/></svg>使用說明</button>
               <button type="button" onclick="showWhatsNew(true)" class="ll-btn"><svg class="ico ico-sm"><use href="#i-spark"/></svg>看更新內容</button>
               <button type="button" onclick="openConnectionModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-link"/></svg>連線狀態・在線裝置</button>
               <button type="button" onclick="location.reload()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新整理頁面</button>
@@ -1114,6 +1114,14 @@
   </div>
 
   <!-- 更新內容 Modal（更新到新版本後顯示一次；點左上角版本號可再看） -->
+  <div id="guide-modal" class="fixed inset-0 z-[70] bg-white hidden flex-col">
+    <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
+      <b class="text-ink">使用說明</b>
+      <button type="button" id="guide-close-btn" onclick="closeGuide()" class="ll-btn sage"><svg class="ico ico-sm"><use href="#i-left"/></svg>回到收銀畫面</button>
+    </div>
+    <iframe id="guide-frame" title="使用說明" class="flex-1 w-full border-0"></iframe>
+  </div>
+
   <div id="whats-new-modal" class="fixed inset-0 z-[70] bg-black/45 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl p-5 w-full max-w-md max-h-[85vh] flex flex-col gap-3 shadow-xl">
       <h3 id="whats-new-title" class="font-bold text-base text-terracotta">已更新到新版本</h3>
@@ -7346,6 +7354,17 @@
       el.classList.add('flex');
     }
 
+    function openGuide() {
+      // 說明在收銀系統裡面的全螢幕視窗打開，不會離開收銀畫面（加到主畫面的 iPad 沒有「上一頁」）
+      const f = document.getElementById('guide-frame');
+      if (f && !f.getAttribute('src')) f.setAttribute('src', 'guide/');
+      openModal('guide-modal');
+    }
+
+    function closeGuide() {
+      closeModal('guide-modal');
+    }
+
     function closeModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -7889,6 +7908,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.38', items: [
+        '「使用說明」改成在收銀系統裡面打開，看完按上方的「回到收銀畫面」就回來了，購物車不會不見。',
+      ]},
       { v: '1.37', items: [
         '新增圖解「使用說明」：到「設定 → 一般設定 → 這台裝置」按「使用說明」就能打開，有畫面截圖和步驟，給新的小幫手看很方便。',
       ]},
