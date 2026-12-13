@@ -808,7 +808,7 @@
           <div class="set-card">
             <h4><svg class="ico ico-sm"><use href="#i-refresh"/></svg>官網商品同步（EasyStore）</h4>
             <div class="set-row">
-              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
+              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-detail" class="hidden font-bold" style="color:#3d352e"></p><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="openSyncModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>與官網同步</button>
@@ -1944,13 +1944,20 @@
       } catch (e) { return null; }
     }
 
+    // 同步結果「新增 4、更新 0、庫存調整 9」→ 店員看得懂的說法
+    function friendlySyncNote(note) {
+      const m = String(note || '').match(/新增\s*(\d+)、更新\s*(\d+)(?:、庫存調整\s*(\d+))?/);
+      if (!m) return String(note || '');
+      return `新增 ${m[1]} 種商品、更新 ${m[2]} 種商品` + (m[3] != null ? `、庫存調整 ${m[3]} 筆` : '');
+    }
+
     function describeSyncInfo(info) {
       if (!info || !info.last_attempt_at) return { title: '上次同步：還沒有紀錄', detail: '下一次自動同步完成後就會顯示。' };
       const src = info.last_attempt_source === 'manual' ? '手動' : '自動';
       const mins = Math.round((Date.now() - new Date(info.last_attempt_at).getTime()) / 60000);
       const ago = mins < 1 ? '剛剛' : mins < 60 ? `${mins} 分鐘前` : mins < 1440 ? `${Math.floor(mins / 60)} 小時前` : `${Math.floor(mins / 1440)} 天前`;
       if (info.last_attempt_ok) {
-        return { ok: true, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，成功）`, detail: info.last_attempt_note || '' };
+        return { ok: true, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，成功）`, detail: friendlySyncNote(info.last_attempt_note) };
       }
       const lastOk = info.last_success_at ? `上次成功：${formatDateTime(info.last_success_at)}。` : '';
       return { ok: false, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，失敗）`, detail: `${lastOk}原因：${info.last_attempt_note || '不明'}` };
@@ -1983,6 +1990,11 @@
       const lastEl = document.getElementById('set-sync-last');
       lastEl.textContent = info?.running ? '官網同步進行中…' : d.title;
       lastEl.classList.toggle('text-red-700', d.ok === false);
+      const detailEl = document.getElementById('set-sync-detail');
+      const showDetail = !info?.running && !!d.detail;
+      detailEl.textContent = showDetail ? d.detail : '';
+      detailEl.classList.toggle('hidden', !showDetail);
+      detailEl.style.color = d.ok === false ? '#b91c1c' : '#3d352e';
     }
 
     async function reloadProductsFromSettings() {
@@ -2831,14 +2843,29 @@
 
     function changeCartQty(idx, delta) {
       if (!cart[idx]) return;
+      // 減到 0 等於刪掉，一樣要先確認
+      if (cart[idx].qty + delta <= 0) { removeCartItem(idx); return; }
       cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
       renderCart();
     }
 
+    // 從購物車刪掉一項：先跳出確認，避免手滑（v1.25）
     function removeCartItem(idx) {
-      cart.splice(idx, 1);
-      renderCart();
+      const item = cart[idx];
+      if (!item) return;
+      const variant = cartItemVariant(item);
+      openConfirmModal(
+        '確定要從購物車刪除？',
+        `${item.product.name}${variant ? '（' + variant + '）' : ''}\n${item.qty} 件，小計 NT$ ${formatNum(item.unitPrice * item.qty)}`,
+        () => {
+          const i = cart.indexOf(item);
+          if (i < 0) return;
+          cart.splice(i, 1);
+          renderCart();
+        },
+        '刪除',
+        'bg-red-500 hover:bg-red-600'
+      );
     }
 
     function setDiscountMode(mode) {
@@ -7049,7 +7076,7 @@
         } else {
           const nowIso = new Date().toISOString();
           safeSetLocal('ll_last_sync_at', nowIso);
-          document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}`;
+          document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}（新增 ${inserts} 種商品、更新 ${updates} 種商品）`;
           await loadAllProducts(false);
 
           resBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-xs text-emerald-950 leading-relaxed flex flex-col gap-1';
@@ -7612,6 +7639,8 @@
         '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
         '加入購物車的「滴」聲，現在用條碼槍掃描也會響。到「設定」可以分別開關「手動加入」和「條碼槍掃描」的提示音。',
         '購物車沒有商品時，「現金」、「LINE Pay」、「全支付」不能點（會變淡），避免點到現金後收現金額那排一直佔著畫面。購物車清空時，已選的付款方式也會自動取消。',
+        '購物車按 ×（或數量減到 0）刪除商品時，會先跳出確認視窗，避免手滑刪錯。',
+        '官網同步成功時，除了時間，也會顯示這次「新增幾種商品、更新幾種商品」（設定頁和同步視窗都看得到）。',
         '分裝膠帶計算機新增「清除全部」：一次清掉所有已加的種類，重新算。為了避免誤觸，要連按兩下（第一下會變成「確定清除全部？」）。',
       ]},
       { v: '1.24', items: [

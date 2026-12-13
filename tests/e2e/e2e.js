@@ -173,6 +173,16 @@ async function scan(page, code) {
     check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')) && (await toast(page)).includes('先加入商品'), '購物車空的點「現金」→ 不會選，收現金額不出現，提示先加入商品');
     await scan(page, '107521');
     check(await page.locator('.pay-btn.is-disabled').count() === 0, '加入商品後付款方式可以點');
+    // v1.25：購物車刪除要先確認
+    await page.click('#cart-items .cart-row .cart-del');
+    check(await visible(page, '#confirm-modal') && (await page.textContent('#confirm-modal-msg')).includes('鉛筆'), '按 × 刪除 → 先跳出確認視窗（寫出商品名稱）');
+    await page.click('#confirm-modal button:has-text("取消")');
+    check((await page.locator('#cart-items .cart-row').count()) === 1, '按「取消」→ 商品還在購物車');
+    await page.click('#cart-items .cart-row button[aria-label="減少一件"]');
+    check(await visible(page, '#confirm-modal') && (await page.locator('#cart-items .cart-row').count()) === 1, '數量減到 0 → 也要先確認');
+    await page.click('#confirm-modal-ok');
+    check((await page.locator('#cart-items .cart-row').count()) === 0, '按「刪除」→ 從購物車移除');
+    await scan(page, '107521');
     await page.click('.pay-btn[data-pay="cash"]');
     await page.evaluate(() => { cart.length = 0; renderCart(); });
     check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')), '選了現金後把購物車清空 → 付款方式自動取消、收現金額收起來');
@@ -889,6 +899,7 @@ async function scan(page, code) {
     check((await page.textContent('#set-staff-name')).includes('店員') && await visible(page, '#set-pwd-btn') && await visible(page, '#set-logout-btn'), '一般設定顯示目前登入者、變更密碼、登出');
     check((await page.textContent('#set-prod-count')).includes('3 件商品'), '一般設定顯示商品數量');
     check((await page.textContent('#set-sync-last')).includes('上次同步'), '一般設定顯示上次官網同步');
+    check(await page.evaluate(() => friendlySyncNote('新增 4、更新 0、庫存調整 9')) === '新增 4 種商品、更新 0 種商品、庫存調整 9 筆', '同步結果寫成「新增幾種商品、更新幾種商品」');
     check(await visible(page, '#tap-add-toggle-btn'), '「點選加入購物車」撥鈕在設定頁');
     await page.click('#tap-add-toggle-btn');
     check((await page.evaluate(() => allowTapToAdd)) === false && (await page.getAttribute('#tap-add-toggle-btn', 'aria-checked')) === 'false', '在設定頁關閉「點選加入購物車」');
