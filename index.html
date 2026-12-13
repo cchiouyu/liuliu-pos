@@ -420,7 +420,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.26</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.27</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1053,7 +1053,7 @@
       <div class="flex justify-between items-start gap-2">
         <div class="min-w-0">
           <h3 class="font-bold text-base leading-snug"><span id="oc-name"></span> 計算機</h3>
-          <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「＋ 加一種」；同價好幾捲按「×」輸入捲數</p>
+          <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「＋ 加一捲」；同價好幾捲按「×」輸入捲數</p>
         </div>
         <button type="button" onclick="closeOpenPriceCalc()" class="ll-sq shrink-0" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
@@ -1079,15 +1079,15 @@
         <button type="button" class="np-key" onclick="ocPress('9')">9</button>
         <button type="button" class="np-key fn" onclick="ocPress('clear')">清除</button>
         <button type="button" class="np-key" onclick="ocPress('0')">0</button>
-        <button type="button" id="oc-add" class="np-key oc-add" style="grid-column: span 3 / span 3" onclick="ocPress('add')">＋ 加一種</button>
+        <button type="button" id="oc-add" class="np-key oc-add" style="grid-column: span 3 / span 3" onclick="ocPress('add')">＋ 加一捲</button>
       </div>
       <div class="flex items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2">
-          <span class="text-sm font-bold text-muted">種數</span>
+          <span class="text-sm font-bold text-muted">捲數</span>
           <div class="oc-kinds">
-            <button type="button" onclick="ocAdjustKinds(-1)" title="少一種">−</button>
+            <button type="button" onclick="ocAdjustKinds(-1)" title="少一捲">−</button>
             <span id="oc-kinds">0</span>
-            <button type="button" onclick="ocAdjustKinds(1)" title="多一種">＋</button>
+            <button type="button" onclick="ocAdjustKinds(1)" title="多一捲">＋</button>
           </div>
         </div>
         <div class="text-right">
@@ -2443,7 +2443,7 @@
           else if (e.key === 'Escape') { e.preventDefault(); closeNumpad(); }
           return;
         }
-        // 現場填價計算機：數字、+ 或 Enter＝加一種（沒有輸入時 Enter＝加入購物車）、* 或 x＝乘、Esc＝取消
+        // 現場填價計算機：數字、+ 或 Enter＝加一捲（沒有輸入時 Enter＝加入購物車）、* 或 x＝乘、Esc＝取消
         if (!document.getElementById('open-price-modal').classList.contains('hidden')) {
           if (/^\d$/.test(e.key)) { e.preventDefault(); ocPress(e.key); }
           else if (e.key === 'Backspace') { e.preventDefault(); ocPress('back'); }
@@ -2793,13 +2793,13 @@
       pushCartItem(product, basePrice, withSound);
     }
 
-    // 品項顯示用的規格：商品本身的規格 + 現場加的備註（例如分裝膠帶「15 種」）
+    // 品項顯示用的規格：商品本身的規格 + 現場加的備註（例如分裝膠帶「15 捲」）
     function cartItemVariant(item) {
       return [item.product.variant_name, item.note].filter(Boolean).join('・');
     }
 
     function pushCartItem(product, unitPrice, withSound = false, note = '') {
-      // 有備註的（例如分裝膠帶「15 種」）每次都是獨立一筆，不跟別筆合併
+      // 有備註的（例如分裝膠帶「15 捲」）每次都是獨立一筆，不跟別筆合併
       const existing = note ? null : cart.find(x => String(x.product.id) === String(product.id) && x.unitPrice === unitPrice && !x.note);
       if (existing) {
         existing.qty += 1;
@@ -5709,8 +5709,8 @@
           const q = (Number(it.quantity) || 0) - (Number(it.refunded_qty) || 0);
           if (q <= 0) continue;
           itemCount += q;
-          // 分裝膠帶這類現場填價的「15 種」備註不分開排行
-          const variant = String(it.variant_name || '').replace(/(^|・)\d+ 種$/, '');
+          // 分裝膠帶這類現場填價的「15 捲」備註不分開排行（舊單是「15 種」）
+          const variant = String(it.variant_name || '').replace(/(^|・)\d+ [種捲]$/, '');
           const key = `${it.name}｜${variant}`;
           const cur = agg.get(key) || { name: it.name, variant, qty: 0 };
           cur.qty += q;
@@ -7223,7 +7223,7 @@
       ocResetClearAllBtn();
       ocState.entries = []; ocState.cur = ''; ocState.mul = ''; ocState.stage = 'price'; ocState.kinds = null;
       renderOpenPriceCalc();
-      showToast('已清除全部種類');
+      showToast('已清除全部');
     }
     function ocResetClearAllBtn() {
       if (ocClearArmTimer) clearTimeout(ocClearArmTimer);
@@ -7241,7 +7241,7 @@
       renderOpenPriceCalc();
     }
 
-    // 畫面上顯示的種數：手動調過就用手動的；否則自動算（含正在輸入、還沒按「加一種」的那筆）
+    // 畫面上顯示的捲數：手動調過就用手動的；否則自動算（含正在輸入、還沒按「加一捲」的那筆）
     function ocShownKinds() {
       if (ocState.kinds != null) return ocState.kinds;
       const pending = Number(ocState.cur) > 0 ? Math.max(1, Number(ocState.mul) || 1) : 0;
@@ -7263,7 +7263,7 @@
           <span class="oc-f">$${e.price}${e.mul > 1 ? ` × ${e.mul} 捲` : ''}</span>
           <span class="oc-s">$${e.price * e.mul}</span>
           <button type="button" onclick="ocRemoveEntry(${i})" title="刪掉這筆"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
-        </div>`).join('') : '<div class="text-xs text-muted text-center py-1.5">還沒加任何一種</div>';
+        </div>`).join('') : '<div class="text-xs text-muted text-center py-1.5">還沒加任何一捲</div>';
       list.scrollTop = list.scrollHeight;
       const head = document.getElementById('oc-list-head');
       head.classList.toggle('hidden', !st.entries.length);
@@ -7275,13 +7275,13 @@
       document.getElementById('oc-value').innerHTML = val;
       document.getElementById('oc-mul').classList.toggle('is-active', st.stage === 'mul');
       document.getElementById('oc-kinds').textContent = ocShownKinds();
-      // 合計含正在輸入、還沒按「加一種」的那筆，讓她一眼看到
+      // 合計含正在輸入、還沒按「加一捲」的那筆，讓她一眼看到
       const pending = (Number(st.cur) || 0) * Math.max(1, Number(st.mul) || 1);
       const total = ocTotal() + pending;
       document.getElementById('oc-total').textContent = `$${total}`;
       const kindsShown = ocShownKinds();
       const ok = document.getElementById('oc-ok');
-      ok.textContent = total > 0 ? `加入購物車　$${total}（${kindsShown} 種）` : '加入購物車';
+      ok.textContent = total > 0 ? `加入購物車　$${total}（${kindsShown} 捲）` : '加入購物車';
       ok.disabled = total <= 0;
       ok.classList.toggle('opacity-50', total <= 0);
     }
@@ -7295,7 +7295,7 @@
       const kinds = ocKinds();
       const product = st.product, withSound = st.withSound;
       closeOpenPriceCalc();
-      pushCartItem(product, total, withSound, `${kinds} 種`);
+      pushCartItem(product, total, withSound, `${kinds} 捲`);
     }
 
     function openNumpad(opts) {
@@ -7644,6 +7644,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.27', items: [
+        '分裝膠帶計算機改用「捲」來算：按鈕改成「＋ 加一捲」，下面的「種數」改成「捲數」。購物車、收據、明細會顯示「分裝膠帶（15 捲） $528」。',
+      ]},
       { v: '1.26', items: [
         '按購物車右上角的垃圾桶「清空購物車」時，會先跳出確認視窗，寫出共幾樣、幾件、應收多少，按「清空購物車」才會清掉，避免手滑整單不見。',
       ]},
