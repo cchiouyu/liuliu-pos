@@ -1053,7 +1053,7 @@
       <div class="flex justify-between items-start gap-2">
         <div class="min-w-0">
           <h3 class="font-bold text-base leading-snug"><span id="oc-name"></span> 計算機</h3>
-          <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「＋ 加一捲」；同價好幾捲按「×」輸入捲數</p>
+          <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「Enter」；同價好幾捲按「×」輸入捲數</p>
         </div>
         <button type="button" onclick="closeOpenPriceCalc()" class="ll-sq shrink-0" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
@@ -1079,7 +1079,7 @@
         <button type="button" class="np-key" onclick="ocPress('9')">9</button>
         <button type="button" class="np-key fn" onclick="ocPress('clear')">清除</button>
         <button type="button" class="np-key" onclick="ocPress('0')">0</button>
-        <button type="button" id="oc-add" class="np-key oc-add" style="grid-column: span 3 / span 3" onclick="ocPress('add')">＋ 加一捲</button>
+        <button type="button" id="oc-add" class="np-key oc-add" style="grid-column: span 3 / span 3" onclick="ocPress('add')">⏎ Enter</button>
       </div>
       <div class="flex items-center justify-between gap-2 pt-1">
         <div class="flex items-center gap-2">
@@ -7645,7 +7645,7 @@
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
       { v: '1.27', items: [
-        '分裝膠帶計算機改用「捲」來算：按鈕改成「＋ 加一捲」，下面的「種數」改成「捲數」。購物車、收據、明細會顯示「分裝膠帶（15 捲） $528」。',
+        '分裝膠帶計算機改用「捲」來算：按鈕改成「Enter」，下面的「種數」改成「捲數」。購物車、收據、明細會顯示「分裝膠帶（15 捲） $528」。',
       ]},
       { v: '1.26', items: [
         '按購物車右上角的垃圾桶「清空購物車」時，會先跳出確認視窗，寫出共幾樣、幾件、應收多少，按「清空購物車」才會清掉，避免手滑整單不見。',
