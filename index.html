@@ -420,7 +420,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.25</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.26</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -3180,8 +3180,17 @@
         );
         return;
       }
-      clearCart();
-      renderCart();
+      if (cart.length === 0) { showToast('購物車已經是空的'); return; }
+      // 整個購物車清空：先確認，避免手滑整單不見（v1.26）
+      const kinds = cart.length;
+      const qty = cart.reduce((s, x) => s + x.qty, 0);
+      openConfirmModal(
+        '確定要清空整個購物車？',
+        `共 ${kinds} 樣、${qty} 件，應收 NT$ ${formatNum(getCartTotals().total)}\n清空後要重新掃描或點選商品。`,
+        () => { clearCart(); renderCart(); showToast('已清空購物車'); },
+        '清空購物車',
+        'bg-red-500 hover:bg-red-600'
+      );
     }
 
     function clearCart() {
@@ -7635,6 +7644,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.26', items: [
+        '按購物車右上角的垃圾桶「清空購物車」時，會先跳出確認視窗，寫出共幾樣、幾件、應收多少，按「清空購物車」才會清掉，避免手滑整單不見。',
+      ]},
       { v: '1.25', items: [
         '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
         '加入購物車的「滴」聲，現在用條碼槍掃描也會響。到「設定」可以分別開關「手動加入」和「條碼槍掃描」的提示音。',
