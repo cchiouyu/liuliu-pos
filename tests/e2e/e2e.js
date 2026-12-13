@@ -41,6 +41,12 @@ function check(cond, label) {
 const knobs = { offline: false, failProducts: false, failPromotions: false, createOrderMode: 'normal' };
 
 async function setupRoutes(context) {
+  // 測試環境沒有 Tailwind：店徽要給固定高度，不然會用原始尺寸擋住別的按鈕
+  await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style');
+    st.textContent = 'img[data-store-logo] { height: 52px; width: auto; }';
+    document.head.appendChild(st);
+  }));
   await context.route('https://cdn.tailwindcss.com/**', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
   await context.route('https://cdn.tailwindcss.com', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
   await context.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: supabaseUmd }));
@@ -99,7 +105,7 @@ async function newPage(browser) {
   // 測試環境沒有 Tailwind，橫放的雙欄格線會讓沒排版的元素互相重疊；測試只驗證功能，這裡改回單欄
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style');
-    st.textContent = '.hidden { display: none; } #tab-pos:not(.hidden) { display: block !important; } img[data-store-logo] { height: 52px; width: auto; }';
+    st.textContent = '.hidden { display: none; } #tab-pos:not(.hidden) { display: block !important; }';
     document.head.appendChild(st);
   }));
   return { context, page };
@@ -628,7 +634,7 @@ async function scan(page, code) {
     await page.waitForTimeout(1200);
     check(!(await visible(page, '#pin-screen')) && await visible(page, '#demo-banner'), '?demo=1 → 不需登入、顯示展示模式提示條');
     await page.waitForFunction(() => { const i = document.querySelector('header img[data-store-logo]'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {});
-    check(await page.evaluate(() => { const i = document.querySelector('header img[data-store-logo]'); return i.src.includes('store-logo-480.png') && i.naturalWidth === 480; }), '店徽用縮小版（480 像素）載入成功');
+    check(await page.evaluate(() => { const i = document.querySelector('header img[data-store-logo]'); return i.src.includes('store-logo-wide.png') && i.naturalWidth === 405; }), '店徽用裁掉空白的版本載入成功');
     await scan(page, '100001');
     await exactCash(page);
     await checkout(page);
