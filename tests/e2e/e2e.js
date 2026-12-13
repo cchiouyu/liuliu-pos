@@ -394,6 +394,50 @@ async function scan(page, code) {
     check((await toast(page)).includes('應退 NT$ 320'), '退貨後顯示資料庫算出的應退金額：' + (await toast(page)));
     check(sql("select amount||'/'||refund_method from refunds") === '320/pxpay', '退款紀錄寫入（320、全支付）');
 
+    // ---------- 9b. v1.22 現場填價（分裝膠帶）計算機 ----------
+    sql("insert into products (id, name, barcode, price, inventory) values ('00000000-0000-0000-0000-000000000009', '分裝膠帶', '107571', 0, 100000)");
+    await page.evaluate(() => loadAllProducts());
+    await page.waitForTimeout(800);
+    await page.evaluate(() => switchTab('pos'));
+    await scan(page, '107571');
+    await page.waitForTimeout(300);
+    check(await visible(page, '#open-price-modal'), '價格 0 的商品 → 跳出計算機（不是一般數字鍵盤）');
+    check(!(await visible(page, '#numpad-modal')), '不會同時跳出一般數字鍵盤');
+    // 35 加一種、28 加一種、40 × 3 加一種（鍵盤）
+    await page.keyboard.type('35'); await page.keyboard.press('+');
+    await page.click('#open-price-modal .np-key:text-is("2")'); await page.click('#open-price-modal .np-key:text-is("8")'); await page.click('#oc-add');
+    await page.keyboard.type('40'); await page.keyboard.press('*'); await page.keyboard.type('3');
+    check((await page.textContent('#oc-total')) === '$183', '計算機合計含正在輸入的那筆：35+28+40×3 = $183');
+    await page.keyboard.press('Enter');
+    check((await page.locator('#oc-list .oc-row').count()) === 3 && (await page.textContent('#oc-kinds')) === '5', '加了 3 筆、種數自動算 5（40 × 3 算 3 種）');
+    await page.locator('#oc-list .oc-row').nth(1).locator('button').click();
+    check((await page.textContent('#oc-total')) === '$155' && (await page.textContent('#oc-kinds')) === '4', '刪掉 $28 那筆 → 合計 $155、4 種');
+    await page.click('.oc-kinds button[title="多一種"]');
+    check((await page.textContent('#oc-kinds')) === '5', '種數可以手動 ＋1');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    check(!(await visible(page, '#open-price-modal')), 'Enter（沒有正在輸入）→ 加入購物車並關閉計算機');
+    check((await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).textContent()).includes('5 種'), '購物車品項顯示「5 種」');
+    // 再加一次：不跟前一筆合併
+    await scan(page, '107571');
+    await page.waitForTimeout(300);
+    await page.keyboard.type('155'); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
+    check((await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, '同價再加一次 → 分成兩筆，不會合在一起');
+    // Esc 取消不會加入
+    await scan(page, '107571');
+    await page.waitForTimeout(300);
+    await page.keyboard.type('99'); await page.keyboard.press('Escape');
+    check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, 'Esc 取消 → 不會加入購物車');
+    await exactCash(page);
+    await checkout(page);
+    await page.waitForTimeout(1500);
+    check(sql("select string_agg(price||'/'||quantity||'/'||variant_name, ',' order by variant_name desc) from order_items where product_id='00000000-0000-0000-0000-000000000009'") === '155/1/5 種,155/1/1 種', '明細寫入：單價 155、數量 1、規格「5 種」（不是 $1 × 155 個）');
+    check(sql("select payload::text like '%5 種%' from print_jobs order by created_at desc limit 1") === 't', '收據帶有「5 種」');
+    // 移除測試用的分裝膠帶，後面的商品數量檢查維持原樣
+    sql("delete from order_items where product_id='00000000-0000-0000-0000-000000000009'; delete from inventory_movements where product_id='00000000-0000-0000-0000-000000000009'; delete from easystore_outbox where product_id='00000000-0000-0000-0000-000000000009'; delete from products where id='00000000-0000-0000-0000-000000000009'");
+    await page.evaluate(() => loadAllProducts());
+    await page.waitForTimeout(800);
+
     // ---------- 10. 登出 ----------
     await page.click('#staff-badge');
     await page.click('#pin-lock-btn');
