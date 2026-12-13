@@ -421,7 +421,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.33</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.34</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -717,6 +717,14 @@
         </div>
       </div>
 
+      <div id="profit-card" class="bg-white border border-line rounded-[18px] px-4 py-3.5">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <b>毛利（估算）</b>
+          <span id="profit-coverage" class="text-[13px] text-muted"></span>
+        </div>
+        <div id="profit-body" class="mt-2"></div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-3">
         <div class="bg-white border border-line rounded-[18px] px-4 py-3.5">
           <b>每小時營業額</b>
@@ -978,6 +986,7 @@
           <input id="pm-inventory" data-numpad="庫存（件）" type="number" inputmode="numeric" value="0" class="px-3 py-2 rounded-xl border border-line text-sm outline-none focus:border-terracotta read-only:bg-cream/60 read-only:text-muted" />
         </div>
       </div>
+      <div id="pm-cost-info" class="hidden text-xs leading-relaxed bg-cream/60 border border-line rounded-xl px-3 py-2"></div>
       <div id="pm-stock-actions" class="hidden flex-col gap-1.5 bg-cream/60 border border-line rounded-xl px-3 py-2">
         <div class="text-[11px] text-muted leading-relaxed">庫存不能直接改數字（避免蓋掉其他 iPad 剛賣掉的數量），請用下方按鈕調整，系統會留下異動紀錄。</div>
         <div class="flex gap-2">
@@ -5293,6 +5302,16 @@
       const invInp = document.getElementById('pm-inventory');
       invInp.readOnly = Boolean(p);
       document.getElementById('pm-inventory-label').textContent = p ? '目前庫存（唯讀）' : '初始庫存數量';
+      // 進價（成本價）：從官網同步，只顯示不能改（v1.34）
+      const costBox = document.getElementById('pm-cost-info');
+      costBox.classList.toggle('hidden', !p);
+      if (p) {
+        const cost = productCost(p);
+        const price = Number(p.price) || 0;
+        costBox.innerHTML = cost != null
+          ? `進價（成本價）<b class="text-ink">NT$ ${formatNum(cost)}</b>${price > 0 ? `・一件賺 NT$ ${formatNum(Math.round((price - cost) * 100) / 100)}（毛利率 ${Math.round((price - cost) / price * 100)}%）` : ''}`
+          : `進價（成本價）<b class="text-ink">還沒填</b>・到官網這個商品的「成本價」填上，約 30 分鐘內會同步過來，報表就能算毛利。`;
+      }
       const stockBox = document.getElementById('pm-stock-actions');
       stockBox.classList.toggle('hidden', !p);
       stockBox.classList.toggle('flex', Boolean(p));
@@ -5591,6 +5610,83 @@
       return Math.max(0, items.reduce((s, it) => s + (it.barcode === 'PROMO_BACK' ? 0 : (Number(it.subtotal) || 0)), 0));
     }
 
+    // ===== v1.34 毛利（估算） =====
+    // 進價從官網「成本價」同步；沒填（null）＝不知道，不算進毛利。
+    function productCost(p) {
+      const c = p == null ? null : p.cost_price;
+      if (c == null || c === '') return null;
+      const n = Number(c);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    }
+    // 依訂單日期計算、已扣掉退貨的件數；整單折扣／促銷照比例分攤到每樣商品。
+    // 用「現在」的進價估算（之後才補的進價，舊單也算得到）。
+    function computeProfit(orders, productsById) {
+      const r = { knownRev: 0, cost: 0, unknownRev: 0, missing: new Map() };
+      for (const o of orders) {
+        if (o.status === 'voided') continue;
+        const items = o.order_items || [];
+        const isProductLine = it => it.product_id && it.barcode !== 'PROMO' && it.barcode !== 'DISCOUNT' && it.barcode !== 'PROMO_BACK' && Number(it.subtotal) >= 0;
+        const goods = items.filter(isProductLine).reduce((s, it) => s + (Number(it.subtotal) || 0), 0);
+        if (goods <= 0) continue;
+        const ratio = Math.max(0, Math.min(1, orderOriginalTotal(o) / goods));
+        for (const it of items) {
+          if (!isProductLine(it)) continue;
+          const qty = (Number(it.quantity) || 0) - (Number(it.refunded_qty) || 0);
+          if (qty <= 0) continue;
+          const unit = (Number(it.subtotal) || 0) / (Number(it.quantity) || 1);
+          const rev = unit * qty * ratio;
+          const cost = productCost(productsById.get(String(it.product_id)));
+          if (cost != null) {
+            r.knownRev += rev;
+            r.cost += cost * qty;
+          } else {
+            r.unknownRev += rev;
+            const variant = String(it.variant_name || '').replace(/(^|・)\d+ [種捲]$/, '');
+            const key = `${it.name}｜${variant}`;
+            const m = r.missing.get(key) || { name: it.name, variant, qty: 0, rev: 0 };
+            m.qty += qty; m.rev += rev;
+            r.missing.set(key, m);
+          }
+        }
+      }
+      r.profit = r.knownRev - r.cost;
+      r.margin = r.knownRev > 0 ? r.profit / r.knownRev : 0;
+      r.coverage = (r.knownRev + r.unknownRev) > 0 ? r.knownRev / (r.knownRev + r.unknownRev) : 0;
+      return r;
+    }
+    function renderProfitCard(orders) {
+      const body = document.getElementById('profit-body');
+      const cov = document.getElementById('profit-coverage');
+      if (!body || !cov) return;
+      const byId = new Map(allProducts.map(p => [String(p.id), p]));
+      const r = computeProfit(orders, byId);
+      const total = r.knownRev + r.unknownRev;
+      if (total <= 0) {
+        cov.textContent = '';
+        body.innerHTML = '<div class="text-sm text-muted py-2">這天還沒有賣出商品</div>';
+        return;
+      }
+      const missing = [...r.missing.values()].sort((a, b) => b.rev - a.rev).slice(0, 5);
+      const missingHtml = missing.length ? `
+        <div class="text-[12.5px] text-muted mt-2.5">還沒填進價、沒算進去的商品（賣得多的先列）：</div>
+        <div id="profit-missing" class="flex flex-col gap-1 mt-1 text-[13px]">${missing.map(m => `
+          <div class="flex justify-between gap-2"><span class="truncate">${escapeHtml(m.name)}${m.variant ? `<span class="text-muted">｜${escapeHtml(m.variant)}</span>` : ''}</span><span class="whitespace-nowrap text-muted">${m.qty} 件・NT$ ${formatNum(Math.round(m.rev))}</span></div>`).join('')}
+        </div>` : '';
+      if (r.knownRev <= 0) {
+        cov.textContent = '這天賣的商品都還沒填進價';
+        body.innerHTML = `<div class="text-[13.5px] leading-relaxed">到官網商品的「成本價」填上進價，約 30 分鐘內會同步過來，這裡就會算出賺多少。不知道進價的商品空著就好，不會算錯，只是不算進去。</div>${missingHtml}`;
+        return;
+      }
+      cov.textContent = `已算到 ${Math.round(r.coverage * 100)}% 的營業額`;
+      body.innerHTML = `
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span id="profit-amount" class="text-[26px] font-black leading-tight">NT$ ${formatNum(Math.round(r.profit))}</span>
+          <span id="profit-margin" class="text-sm font-bold text-sage">毛利率 ${Math.round(r.margin * 100)}%</span>
+        </div>
+        <div class="text-[12.5px] text-muted mt-0.5">有進價的商品賣了 NT$ ${formatNum(Math.round(r.knownRev))}、進價合計 NT$ ${formatNum(Math.round(r.cost))}${r.unknownRev > 0 ? `；另有 NT$ ${formatNum(Math.round(r.unknownRev))} 的商品沒填進價，沒算進去` : ''}</div>
+        ${missingHtml}`;
+    }
+
     // 某一天的錢 = 這天結帳收的錢 − 這天退出去的錢（依退款方式扣）。
     // 昨天的單今天退貨，退的錢算在今天，今天的現金對帳才會對得上抽屜。
     function computeDayTotals(orders, refunds) {
@@ -5794,6 +5890,7 @@
         }
       }
       document.getElementById('kpi-items').textContent = itemCount ? `共賣出 ${itemCount} 件` : '';
+      renderProfitCard(live);
       const top = [...agg.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
       document.getElementById('report-top').innerHTML = top.length ? top.map((x, i) => `
         <div class="grid grid-cols-[22px_1fr_auto] gap-2 items-center text-[13.5px]">
@@ -7749,6 +7846,10 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.34', items: [
+        '報表多了「毛利（估算）」：用官網商品的「成本價」算這天賺多少、毛利率幾 %。沒填進價的商品不算進去，下面會列出賣得多但還沒填進價的，方便補。',
+        '商品庫點開商品，可以看到它的進價和一件賺多少。',
+      ]},
       { v: '1.33', items: [
         '結帳提示音多了 5 種：清脆鈴聲、木琴、金幣、泡泡、遊戲過關。到「設定」的結帳提示音點一下就能試聽、換成那個聲音。',
       ]},

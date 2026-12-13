@@ -20,6 +20,8 @@
 //
 // Env: EASYSTORE_SHOP, EASYSTORE_ACCESS_TOKEN, SYNC_SECRET,
 //      SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (auto-injected)
+// Cost price: EasyStore's per-variant cost (成本價) goes to
+// products.cost_price for the POS profit report; blank / 0 = unknown (null).
 // Dual barcode: products.barcode is always the internal 6-digit code;
 // the manufacturer (JAN/EAN/UPC) barcode from EasyStore goes to
 // products.factory_barcode and never replaces the internal code.
@@ -193,7 +195,7 @@ async function fetchEasyStoreProducts(): Promise<any[]> {
 async function fetchPosProducts(): Promise<any[]> {
   const cols = "id,handle,name,variant_name,option_name,barcode,factory_barcode,price,inventory,sku," +
     "image_url,collection,collections,published,enabled,easystore_product_id," +
-    "easystore_variant_id,last_easystore_inventory";
+    "easystore_variant_id,last_easystore_inventory,cost_price";
   const all: any[] = [];
   const pageSize = 1000;
   for (let from = 0;; from += pageSize) {
@@ -231,6 +233,15 @@ async function writeBatch(method: string, path: string, rows: any[], extraHeader
       );
     }
   }
+}
+
+// EasyStore variant cost price (成本價, field "cost_price"). Blank, 0 or
+// unreadable = unknown.
+function esCost(v: any): number | null {
+  const raw = v?.cost_price;
+  if (raw == null || raw === "") return null;
+  const n = typeof raw === "number" ? raw : parseFloat(String(raw));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
 }
 
 function eq(a: any, b: any): boolean {
@@ -309,6 +320,7 @@ async function pull(dryRun: boolean, started: number) {
   let duplicateClaimWarnings = 0;
   const seenVariantIds = new Set<number>();
   const claimedPosIds = new Set<string>();
+  let costKnown = 0;
 
   for (const p of esProducts) {
     const collections: string[] = (p.collections ?? [])
@@ -322,6 +334,8 @@ async function pull(dryRun: boolean, started: number) {
 
     for (const v of variantsList) {
       esVariants++;
+      const cost = esCost(v);
+      if (cost != null) costKnown++;
       seenVariantIds.add(v.id);
       const variantName = v.name ?? "";
       const img = (p.images ?? []).find((i: any) => i.id === v.image_id) ??
@@ -340,6 +354,7 @@ async function pull(dryRun: boolean, started: number) {
         enabled: v.is_enabled !== false,
         easystore_product_id: p.id,
         easystore_variant_id: v.id,
+        cost_price: cost,
       };
       const esBarcode = (v.barcode ?? "").trim();
       const esInventory = v.inventory_quantity ?? 0;
@@ -539,6 +554,7 @@ async function pull(dryRun: boolean, started: number) {
     ambiguous_skipped: ambiguous,
     duplicate_claim_warnings: duplicateClaimWarnings,
     pos_rows_missing_online: missingOnline.length,
+    cost_price_known: costKnown,
     warnings,
     samples,
   };
