@@ -271,7 +271,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.36">
+  <link rel="stylesheet" href="css/app.css?v=1.37">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -406,7 +406,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.36</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.37</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -833,6 +833,7 @@
               <span id="bridge-badge" class="hidden whitespace-nowrap text-xs font-semibold px-2.5 py-1.5 rounded-full bg-blue-100 text-blue-700"><svg class="ico ico-xs"><use href="#i-printer"/></svg> <span id="bridge-badge-text">橋接中</span></span>
             </div>
             <div class="flex flex-wrap gap-2">
+              <a href="guide/" target="_blank" rel="noopener" class="ll-btn" style="text-decoration:none"><svg class="ico ico-sm"><use href="#i-clipboard"/></svg>使用說明</a>
               <button type="button" onclick="showWhatsNew(true)" class="ll-btn"><svg class="ico ico-sm"><use href="#i-spark"/></svg>看更新內容</button>
               <button type="button" onclick="openConnectionModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-link"/></svg>連線狀態・在線裝置</button>
               <button type="button" onclick="location.reload()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>重新整理頁面</button>
@@ -7888,6 +7889,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.37', items: [
+        '新增圖解「使用說明」：到「設定 → 一般設定 → 這台裝置」按「使用說明」就能打開，有畫面截圖和步驟，給新的小幫手看很方便。',
+      ]},
       { v: '1.36', items: [
         '報表的日曆（每天的營業額）和「比上週」：一個月超過 1000 張單時，之前會少算，現在全部都會算進去。',
         '掛單時如果有把「自動促銷」關掉，取回結帳時會維持關掉，金額跟掛單時一樣。',
