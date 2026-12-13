@@ -14,7 +14,9 @@ const USERS = {
   'stranger@test': { id: '00000000-0000-0000-0000-0000000000a3', password: 'correct-pass' },
 };
 const supabaseUmd = fs.readFileSync(__dirname + '/node_modules/@supabase/supabase-js/dist/umd/supabase.js', 'utf8');
-const tailwindStub = `window.tailwind = {}; (function(){ const s=document.createElement('style'); s.textContent='.hidden{display:none!important}.flex{display:flex}.grid{display:grid}@media (min-width:1024px){.lg\\\\:flex{display:flex!important}.lg\\\\:hidden{display:none!important}}'; document.head.appendChild(s); })();`;
+// 大部分測試用「極簡樣式」跑（只有顯示／隱藏），最後另外用真正的 css/app.css 檢查畫面樣式。
+const cssStub = '.hidden{display:none!important}.flex{display:flex}.grid{display:grid}@media (min-width:1024px){.lg\\:flex{display:flex!important}.lg\\:hidden{display:none!important}}';
+const realCss = fs.readFileSync(__dirname + '/../../css/app.css', 'utf8');
 
 const sql = (q) => execSync(`psql -h /tmp -p 5433 -U postgres -d liuliu_pos_e2e -tA -c ${JSON.stringify(q)}`).toString().trim();
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -40,15 +42,16 @@ function check(cond, label) {
 // test knobs
 const knobs = { offline: false, failProducts: false, failPromotions: false, createOrderMode: 'normal' };
 
-async function setupRoutes(context) {
-  // 測試環境沒有 Tailwind：店徽要給固定高度，不然會用原始尺寸擋住別的按鈕
-  await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
-    const st = document.createElement('style');
-    st.textContent = 'img[data-store-logo] { height: 52px; width: auto; }';
-    document.head.appendChild(st);
-  }));
-  await context.route('https://cdn.tailwindcss.com/**', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
-  await context.route('https://cdn.tailwindcss.com', r => r.fulfill({ contentType: 'application/javascript', body: tailwindStub }));
+async function setupRoutes(context, { realStyles = false } = {}) {
+  if (!realStyles) {
+    // 極簡樣式沒有店徽大小：店徽要給固定高度，不然會用原始尺寸擋住別的按鈕
+    await context.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+      const st = document.createElement('style');
+      st.textContent = 'img[data-store-logo] { height: 52px; width: auto; }';
+      document.head.appendChild(st);
+    }));
+    await context.route(/\/css\/app\.css/, r => r.fulfill({ contentType: 'text/css', body: cssStub }));
+  }
   await context.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: supabaseUmd }));
   await context.route(`${SB}/**`, async (route) => {
     const req = route.request();
@@ -1077,6 +1080,67 @@ async function scan(page, code) {
       const pos = await mp.evaluate(() => { const r = document.getElementById('main-nav').getBoundingClientRect(); return { fixed: getComputedStyle(document.getElementById('main-nav')).position, bottom: Math.round(r.bottom), h: innerHeight }; });
       check(pos.fixed === 'fixed' && Math.abs(pos.bottom - pos.h) <= 2, '手機直拿：分頁在畫面最下方');
       await mctx.close();
+
+      // ---- v1.35：畫面樣式改成事先做好的 css/app.css ----
+      check(!fs.readFileSync(__dirname + '/../../index.html', 'utf8').includes('cdn.tailwindcss.com'), '收銀頁不再載入線上即時樣式工具');
+      {
+        // 改了畫面卻忘了跑 css/build.sh → 樣式檔過期，新加的樣式在店裡會沒效果
+        const tmpCss = require('os').tmpdir() + '/liuliu-app-check.css';
+        execSync(`cd ${__dirname}/../../css && npx -y tailwindcss@3.4.19 -c tailwind.config.js -i input.css -o ${tmpCss} --minify`, { stdio: 'ignore' });
+        check(fs.readFileSync(tmpCss, 'utf8') === realCss, 'css/app.css 是最新的（跟 index.html 用到的樣式一致；不一致就跑 css/build.sh）');
+      }
+      const sctx = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+      await setupRoutes(sctx, { realStyles: true });
+      const outside = [];
+      sctx.on('request', r => { if (/tailwind/i.test(r.url())) outside.push(r.url()); });
+      const sp = await sctx.newPage();
+      const cssResp = sp.waitForResponse(r => /\/css\/app\.css\?v=/.test(r.url()));
+      await sp.goto(APP + '?demo=1');
+      const cr = await cssResp;
+      await sp.waitForTimeout(1500);
+      const ver = await sp.evaluate(() => APP_VERSION);
+      check(cr.status() === 200 && cr.url().endsWith('?v=' + ver), `樣式檔 css/app.css 載入成功，網址帶版本號（?v=${ver}），改版時才拿得到新的`);
+      check((await cr.text()) === realCss, '載入的就是 repo 裡的 css/app.css');
+      check(outside.length === 0, '沒有向外部要樣式工具');
+      const st = await sp.evaluate(() => {
+        const cs = (el) => el && getComputedStyle(el);
+        const orange = document.querySelector('.bg-terracotta');
+        return {
+          orange: cs(orange)?.backgroundColor,
+          ver: cs(document.getElementById('app-version-label'))?.display,
+          logoH: Math.max(...[...document.querySelectorAll('img[data-store-logo]')].map(i => Math.round(i.getBoundingClientRect().height))),
+          bodyFont: cs(document.body).fontFamily,
+          hiddenOk: [...document.querySelectorAll('.hidden')].every(e => getComputedStyle(e).display === 'none' || /(^|\s)(sm|md|lg|xl):/.test(e.className)),
+        };
+      });
+      check(st.orange === 'rgb(217, 119, 87)', `店的橘色（terracotta）正常：${st.orange}`);
+      check(st.ver !== 'none', '寬螢幕：左上角版本號有顯示（lg:inline-block）');
+      check(st.logoH === 48, `店徽大小照設定（lg 尺寸 48px）：${st.logoH}px`);
+      check(/PingFang TC/.test(st.bodyFont), '自訂字型沒有被樣式檔蓋掉');
+      check(st.hiddenOk, '「隱藏」的東西都有藏起來');
+      // 程式會用到的每個樣式名稱，樣式檔裡都要有（自訂的放在 index.html 的 <style> 裡也算）
+      const missingCls = await sp.evaluate(() => {
+        const defined = new Set();
+        const walk = rules => { for (const r of rules) { if (r.selectorText) for (const m of r.selectorText.matchAll(/\.((?:\\.|[\w-])+)/g)) defined.add(m[1].replace(/\\(.)/g, '$1')); if (r.cssRules) walk(r.cssRules); } };
+        for (const ss of document.styleSheets) walk(ss.cssRules);
+        const used = new Set();
+        const src = document.documentElement.outerHTML + [...document.scripts].map(s => s.textContent).join('\n');
+        const add = (str) => str.split(/\s+/).forEach(t => t && /^[a-z][\w\-\/:\[\]\.%#]*$/i.test(t) && used.add(t));
+        for (const m of src.matchAll(/class="([^"]*)"/g)) {
+          // class="固定 ${條件 ? ' 名稱' : ''}"：固定的部分 + ${} 裡用引號包起來的名稱
+          add(m[1].replace(/\$\{[^}]*\}/g, ' '));
+          for (const e of m[1].matchAll(/\$\{([^}]*)\}/g)) for (const q of e[1].matchAll(/'([^']*)'/g)) add(q[1]);
+        }
+        for (const m of src.matchAll(/classList\.(?:add|remove|toggle)\(([^)]*)\)/g)) for (const q of m[1].matchAll(/'([^']+)'/g)) used.add(q[1]);
+        const hooks = new Set(['tab-view', 'barcodes', 'collection', 'day', 'month', 'mul', 'on', 'off']); // 只給程式找元素用、沒有樣式的名稱
+        return [...used].filter(t => !defined.has(t) && !hooks.has(t));
+      });
+      check(missingCls.length === 0, `畫面用到的樣式在樣式檔裡都找得到${missingCls.length ? '：缺 ' + missingCls.slice(0, 15).join(' ') : ''}`);
+      await sp.evaluate(() => { closeModal('whats-new-modal'); switchTab('reports'); });
+      await sp.waitForTimeout(400);
+      const repBg = await sp.evaluate(() => getComputedStyle(document.getElementById('profit-card')).backgroundColor);
+      check(repBg === 'rgb(255, 255, 255)', '切到報表：卡片樣式正常');
+      await sctx.close();
     }
   } finally {
     await browser.close();
