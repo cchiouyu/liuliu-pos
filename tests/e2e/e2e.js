@@ -330,6 +330,15 @@ async function scan(page, code) {
     check(sql("select count(*) from orders") === '4', '再按結帳 → 成立 1 張');
 
     // ---------- 6. 清空購物車的警告 ----------
+    // v1.26：平常清空整個購物車也要先確認
+    await scan(page, '107521'); await scan(page, '107522');
+    await page.click('button[onclick="requestClearCart()"]');
+    check(await visible(page, '#confirm-modal') && (await page.textContent('#confirm-modal-msg')).includes('共 2 樣'), '按垃圾桶清空購物車 → 先跳出確認（共 2 樣）');
+    await page.click('#confirm-modal button:has-text("取消")');
+    check((await page.locator('#cart-items .cart-row').count()) === 2, '按「取消」→ 購物車不動');
+    await page.click('button[onclick="requestClearCart()"]');
+    await page.click('#confirm-modal-ok');
+    check((await page.locator('#cart-items .cart-row').count()) === 0, '按「清空購物車」→ 清空');
     await scan(page, '107521');
     await exactCash(page);
     knobs.createOrderMode = 'drop_request';
