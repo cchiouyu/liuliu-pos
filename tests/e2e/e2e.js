@@ -451,6 +451,12 @@ async function scan(page, code) {
     // Esc 取消不會加入
     await scan(page, '107571');
     await page.waitForTimeout(300);
+    await page.keyboard.type('99'); await page.keyboard.press('+'); await page.keyboard.type('15'); await page.keyboard.press('+');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && await visible(page, '#oc-clear-all'), '有加種類時出現「清除全部」');
+    await page.click('#oc-clear-all');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && (await page.textContent('#oc-clear-all')).includes('確定'), '清除全部：按第一下只會問「確定清除全部？」');
+    await page.click('#oc-clear-all');
+    check((await page.locator('#oc-list .oc-row').count()) === 0 && (await page.textContent('#oc-total')) === '$0' && (await page.textContent('#oc-kinds')) === '0' && !(await visible(page, '#oc-clear-all')), '再按一下 → 全部種類清掉、合計 $0');
     await page.keyboard.type('99'); await page.keyboard.press('Escape');
     check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, 'Esc 取消 → 不會加入購物車');
     await exactCash(page);

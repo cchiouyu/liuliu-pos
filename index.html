@@ -1052,6 +1052,10 @@
         </div>
         <button type="button" onclick="closeOpenPriceCalc()" class="ll-sq shrink-0" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
       </div>
+      <div id="oc-list-head" class="hidden items-center justify-between -mb-1">
+        <span id="oc-count" class="text-xs font-bold text-muted"></span>
+        <button type="button" id="oc-clear-all" onclick="ocClearAll()" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-red-200 text-red-600 bg-white">清除全部</button>
+      </div>
       <div id="oc-list" class="oc-list"></div>
       <div id="oc-display" class="bg-cream border-2 border-terracotta rounded-2xl px-3.5 py-1.5 text-right whitespace-nowrap overflow-hidden">
         <small class="text-[15px] text-muted font-bold mr-1">$</small><span id="oc-value" class="font-black tracking-tight" style="font-size:32px"></span>
@@ -7076,6 +7080,7 @@
 
     function openOpenPriceCalc(product, withSound = false) {
       ocState = { product, withSound, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+      ocResetClearAllBtn();
       document.getElementById('oc-name').textContent = `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`;
       renderOpenPriceCalc();
       openModal('open-price-modal');
@@ -7136,6 +7141,32 @@
       return true;
     }
 
+    // 清除全部：按一次變成「確定清除？」，3 秒內再按一次才真的清掉，避免誤觸
+    let ocClearArmTimer = null;
+    function ocClearAll() {
+      const btn = document.getElementById('oc-clear-all');
+      if (!ocClearArmTimer) {
+        btn.textContent = '確定清除全部？';
+        btn.classList.add('bg-red-600', 'text-white');
+        btn.classList.remove('bg-white', 'text-red-600');
+        ocClearArmTimer = setTimeout(ocResetClearAllBtn, 3000);
+        return;
+      }
+      ocResetClearAllBtn();
+      ocState.entries = []; ocState.cur = ''; ocState.mul = ''; ocState.stage = 'price'; ocState.kinds = null;
+      renderOpenPriceCalc();
+      showToast('已清除全部種類');
+    }
+    function ocResetClearAllBtn() {
+      if (ocClearArmTimer) clearTimeout(ocClearArmTimer);
+      ocClearArmTimer = null;
+      const btn = document.getElementById('oc-clear-all');
+      if (!btn) return;
+      btn.textContent = '清除全部';
+      btn.classList.remove('bg-red-600', 'text-white');
+      btn.classList.add('bg-white', 'text-red-600');
+    }
+
     function ocRemoveEntry(idx) {
       ocState.entries.splice(idx, 1);
       if (ocState.kinds != null && ocState.entries.length === 0) ocState.kinds = null;
@@ -7166,6 +7197,10 @@
           <button type="button" onclick="ocRemoveEntry(${i})" title="刪掉這筆"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
         </div>`).join('') : '<div class="text-xs text-muted text-center py-1.5">還沒加任何一種</div>';
       list.scrollTop = list.scrollHeight;
+      const head = document.getElementById('oc-list-head');
+      head.classList.toggle('hidden', !st.entries.length);
+      head.classList.toggle('flex', !!st.entries.length);
+      document.getElementById('oc-count').textContent = `已加 ${st.entries.length} 筆`;
       const val = st.stage === 'mul'
         ? `${st.cur} <span class="text-muted">×</span> ${st.mul || '<span class="text-muted">_</span>'}`
         : (st.cur || '<span class="text-muted">0</span>');
@@ -7543,6 +7578,7 @@
     const APP_CHANGELOG = [
       { v: '1.25', items: [
         '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
+        '分裝膠帶計算機新增「清除全部」：一次清掉所有已加的種類，重新算。為了避免誤觸，要連按兩下（第一下會變成「確定清除全部？」）。',
       ]},
       { v: '1.24', items: [
         '修正：iPad 橫放時點「商品庫」、「促銷」、「報表」、「設定」，上面的分頁有變色，但畫面還停在結帳頁。現在點了就會正常切換。',
