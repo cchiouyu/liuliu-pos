@@ -167,6 +167,25 @@ async function scan(page, code) {
     if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
 
     // ---------- 2. 一般結帳 ----------
+    // v1.25：購物車空的時候不能選付款方式
+    check(await page.locator('.pay-btn.is-disabled').count() === 3, '購物車空的 → 三種付款方式都變淡');
+    await page.click('.pay-btn[data-pay="cash"]', { force: true });
+    check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')) && (await toast(page)).includes('先加入商品'), '購物車空的點「現金」→ 不會選，收現金額不出現，提示先加入商品');
+    await scan(page, '107521');
+    check(await page.locator('.pay-btn.is-disabled').count() === 0, '加入商品後付款方式可以點');
+    // v1.25：購物車刪除要先確認
+    await page.click('#cart-items .cart-row .cart-del');
+    check(await visible(page, '#confirm-modal') && (await page.textContent('#confirm-modal-msg')).includes('鉛筆'), '按 × 刪除 → 先跳出確認視窗（寫出商品名稱）');
+    await page.click('#confirm-modal button:has-text("取消")');
+    check((await page.locator('#cart-items .cart-row').count()) === 1, '按「取消」→ 商品還在購物車');
+    await page.click('#cart-items .cart-row button[aria-label="減少一件"]');
+    check(await visible(page, '#confirm-modal') && (await page.locator('#cart-items .cart-row').count()) === 1, '數量減到 0 → 也要先確認');
+    await page.click('#confirm-modal-ok');
+    check((await page.locator('#cart-items .cart-row').count()) === 0, '按「刪除」→ 從購物車移除');
+    await scan(page, '107521');
+    await page.click('.pay-btn[data-pay="cash"]');
+    await page.evaluate(() => { cart.length = 0; renderCart(); });
+    check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')), '選了現金後把購物車清空 → 付款方式自動取消、收現金額收起來');
     await scan(page, '107521');
     await scan(page, '107523');
     await page.waitForTimeout(300);
@@ -219,9 +238,10 @@ async function scan(page, code) {
     await page.click('#checkout-sound-chips [data-snd="off"]');
     check((await page.evaluate(() => checkoutSoundOn())) === false, '選「關閉」→ 不發出提示音');
     {
-      const r = await page.evaluate(() => {
+      const soundRun = () => page.evaluate(() => {
+        // 只算「真的會響」的次數（依設定開關）
         window.__addSnd = 0; const orig = playAddToCartSound;
-        window.playAddToCartSound = (...a) => { window.__addSnd++; return orig(...a); };
+        window.playAddToCartSound = (f, k = 'manual') => { if (f || (k === 'scan' ? scanCartSoundOn() : addCartSoundOn())) window.__addSnd++; return orig(f, k); };
         const prevTap = allowTapToAdd; allowTapToAdd = true;
         const p = allProducts.find(x => x.published && x.enabled && Number(x.price) > 0 && x.barcode);
         handleBarcodeScan(String(p.barcode), false);
@@ -236,12 +256,25 @@ async function scan(page, code) {
         window.playAddToCartSound = orig;
         return [afterScan, afterTap, afterLib, qty].join(',');
       });
-      check(r === '0,1,2,3', '掃條碼加入不出聲；點商品格、商品庫按鈕加入會「滴」一聲（' + r + '）');
+      const r = await soundRun();
+      check(r === '1,2,3,3', '掃條碼、點商品格、商品庫按鈕加入都會「滴」一聲（' + r + '）');
+      await page.evaluate(() => safeSetLocal('ll_scan_cart_sound', '0'));
+      const r2 = await soundRun();
+      check(r2 === '0,1,2,3', '關掉條碼槍提示音 → 掃條碼不出聲，手動加入照常（' + r2 + '）');
+      await page.evaluate(() => safeSetLocal('ll_scan_cart_sound', '1'));
       check(await page.locator('#add-cart-sound-switch.on').count() === 1, '設定頁有「手動加入購物車提示音」開關（預設開）');
       await page.click('#add-cart-sound-btn');
       check((await page.evaluate(() => addCartSoundOn())) === false && await page.locator('#add-cart-sound-switch.on').count() === 0, '關掉「手動加入購物車提示音」→ 記住設定');
       await page.click('#add-cart-sound-btn');
+      check(await page.locator('#scan-cart-sound-switch.on').count() === 1, '設定頁有「條碼槍掃描提示音」開關（預設開）');
+      await page.click('#scan-cart-sound-btn');
+      check((await page.evaluate(() => scanCartSoundOn())) === false && await page.locator('#scan-cart-sound-switch.on').count() === 0, '關掉「條碼槍掃描提示音」→ 記住設定');
+      check(await page.evaluate(() => addCartSoundOn()), '手動提示音不受影響（仍是開）');
+      await page.click('#scan-cart-sound-btn');
     }
+    await page.click('#checkout-sound-chips [data-snd="woof"]');
+    await page.waitForTimeout(800);
+    check(await page.evaluate(() => !!woofBuffer && Math.abs(woofBuffer.duration - 0.45) < 0.05), '「汪汪」載入柴犬叫聲音檔（v1.25）');
     await page.click('#checkout-sound-chips [data-snd="ding"]');
     await page.evaluate(() => switchTab('pos'));
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');
@@ -448,6 +481,12 @@ async function scan(page, code) {
     // Esc 取消不會加入
     await scan(page, '107571');
     await page.waitForTimeout(300);
+    await page.keyboard.type('99'); await page.keyboard.press('+'); await page.keyboard.type('15'); await page.keyboard.press('+');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && await visible(page, '#oc-clear-all'), '有加種類時出現「清除全部」');
+    await page.click('#oc-clear-all');
+    check((await page.locator('#oc-list .oc-row').count()) === 2 && (await page.textContent('#oc-clear-all')).includes('確定'), '清除全部：按第一下只會問「確定清除全部？」');
+    await page.click('#oc-clear-all');
+    check((await page.locator('#oc-list .oc-row').count()) === 0 && (await page.textContent('#oc-total')) === '$0' && (await page.textContent('#oc-kinds')) === '0' && !(await visible(page, '#oc-clear-all')), '再按一下 → 全部種類清掉、合計 $0');
     await page.keyboard.type('99'); await page.keyboard.press('Escape');
     check(!(await visible(page, '#open-price-modal')) && (await page.locator('#cart-items .cart-row', { hasText: '分裝膠帶' }).count()) === 2, 'Esc 取消 → 不會加入購物車');
     await exactCash(page);
@@ -818,7 +857,6 @@ async function scan(page, code) {
     await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select payment_method||'/'||total from orders order by created_at desc limit 1") === 'pxpay/85', '全支付結帳寫入資料庫');
-    await page.click('.pay-btn[data-pay="cash"]');
     await page.click('[data-pos-chip="recent"]');
     await page.waitForTimeout(300);
     check((await page.locator('#pos-results [data-pos-card]').count()) === 2, '快速分類「最近賣出」列出剛賣掉的 2 樣');
@@ -861,6 +899,7 @@ async function scan(page, code) {
     check((await page.textContent('#set-staff-name')).includes('店員') && await visible(page, '#set-pwd-btn') && await visible(page, '#set-logout-btn'), '一般設定顯示目前登入者、變更密碼、登出');
     check((await page.textContent('#set-prod-count')).includes('3 件商品'), '一般設定顯示商品數量');
     check((await page.textContent('#set-sync-last')).includes('上次同步'), '一般設定顯示上次官網同步');
+    check(await page.evaluate(() => friendlySyncNote('新增 4、更新 0、庫存調整 9')) === '新增 4 種商品、更新 0 種商品、庫存調整 9 筆', '同步結果寫成「新增幾種商品、更新幾種商品」');
     check(await visible(page, '#tap-add-toggle-btn'), '「點選加入購物車」撥鈕在設定頁');
     await page.click('#tap-add-toggle-btn');
     check((await page.evaluate(() => allowTapToAdd)) === false && (await page.getAttribute('#tap-add-toggle-btn', 'aria-checked')) === 'false', '在設定頁關閉「點選加入購物車」');

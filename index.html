@@ -156,6 +156,7 @@
     .pay-btn { height: 44px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
     .pay-btn.is-active { border-color: #d97757; background: #fdf0ea; color: #bf5f40; }
     .pay-btn.flash { animation: payFlash .9s ease; }
+    .pay-btn.is-disabled { opacity: .4; cursor: not-allowed; }
     @keyframes payFlash { 0%, 60% { border-color: #d97757; box-shadow: 0 0 0 3px rgba(217,119,87,.3); } 100% { box-shadow: none; } }
     @media (prefers-reduced-motion: reduce) { .pay-btn.flash { animation: none; border-color: #d97757; } }
     .lp-logo { display: inline-flex; align-items: baseline; gap: 3px; background: #00B900; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
@@ -419,7 +420,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.24</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.25</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -780,8 +781,12 @@
               <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
             </div>
             <div class="set-row">
-              <div class="min-w-0"><b>手動加入購物車提示音</b><p>用手點商品加入購物車時「滴」一聲。用條碼槍掃描時不會出聲（條碼槍自己會嗶）。</p></div>
+              <div class="min-w-0"><b>手動加入購物車提示音</b><p>用手點商品加入購物車時「滴」一聲。</p></div>
               <button type="button" id="add-cart-sound-btn" onclick="toggleAddCartSound()" role="switch" aria-label="手動加入購物車提示音" class="shrink-0 p-1"><span id="add-cart-sound-switch" class="ll-switch on"></span></button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>條碼槍掃描提示音</b><p>用條碼槍掃商品加入購物車時，POS 也「滴」一聲（條碼槍本身的嗶聲照舊）。覺得太吵可以關掉。</p></div>
+              <button type="button" id="scan-cart-sound-btn" onclick="toggleScanCartSound()" role="switch" aria-label="條碼槍掃描提示音" class="shrink-0 p-1"><span id="scan-cart-sound-switch" class="ll-switch on"></span></button>
             </div>
             <div class="flex flex-col gap-2">
               <div class="set-row"><div class="min-w-0"><b>結帳完成提示音</b><p>點一下就會試聽並選用（每台裝置各自設定）。iPad 開著靜音模式時會聽不到。</p></div></div>
@@ -803,7 +808,7 @@
           <div class="set-card">
             <h4><svg class="ico ico-sm"><use href="#i-refresh"/></svg>官網商品同步（EasyStore）</h4>
             <div class="set-row">
-              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
+              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-detail" class="hidden font-bold" style="color:#3d352e"></p><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="openSyncModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>與官網同步</button>
@@ -1051,6 +1056,10 @@
           <p class="text-xs text-muted leading-snug mt-0.5">輸入一捲的價錢按「＋ 加一種」；同價好幾捲按「×」輸入捲數</p>
         </div>
         <button type="button" onclick="closeOpenPriceCalc()" class="ll-sq shrink-0" style="width:34px;height:34px" title="取消"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
+      </div>
+      <div id="oc-list-head" class="hidden items-center justify-between -mb-1">
+        <span id="oc-count" class="text-xs font-bold text-muted"></span>
+        <button type="button" id="oc-clear-all" onclick="ocClearAll()" class="text-xs font-bold px-2.5 py-1 rounded-lg border border-red-200 text-red-600 bg-white">清除全部</button>
       </div>
       <div id="oc-list" class="oc-list"></div>
       <div id="oc-display" class="bg-cream border-2 border-terracotta rounded-2xl px-3.5 py-1.5 text-right whitespace-nowrap overflow-hidden">
@@ -1935,13 +1944,20 @@
       } catch (e) { return null; }
     }
 
+    // 同步結果「新增 4、更新 0、庫存調整 9」→ 店員看得懂的說法
+    function friendlySyncNote(note) {
+      const m = String(note || '').match(/新增\s*(\d+)、更新\s*(\d+)(?:、庫存調整\s*(\d+))?/);
+      if (!m) return String(note || '');
+      return `新增 ${m[1]} 種商品、更新 ${m[2]} 種商品` + (m[3] != null ? `、庫存調整 ${m[3]} 筆` : '');
+    }
+
     function describeSyncInfo(info) {
       if (!info || !info.last_attempt_at) return { title: '上次同步：還沒有紀錄', detail: '下一次自動同步完成後就會顯示。' };
       const src = info.last_attempt_source === 'manual' ? '手動' : '自動';
       const mins = Math.round((Date.now() - new Date(info.last_attempt_at).getTime()) / 60000);
       const ago = mins < 1 ? '剛剛' : mins < 60 ? `${mins} 分鐘前` : mins < 1440 ? `${Math.floor(mins / 60)} 小時前` : `${Math.floor(mins / 1440)} 天前`;
       if (info.last_attempt_ok) {
-        return { ok: true, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，成功）`, detail: info.last_attempt_note || '' };
+        return { ok: true, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，成功）`, detail: friendlySyncNote(info.last_attempt_note) };
       }
       const lastOk = info.last_success_at ? `上次成功：${formatDateTime(info.last_success_at)}。` : '';
       return { ok: false, title: `上次同步：${formatDateTime(info.last_attempt_at)}（${ago}，${src}，失敗）`, detail: `${lastOk}原因：${info.last_attempt_note || '不明'}` };
@@ -1967,12 +1983,18 @@
       updateAutoPrintDefaultSwitch();
       updateCheckoutSoundSwitch();
       updateAddCartSoundSwitch();
+      updateScanCartSoundSwitch();
       document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
       const info = await fetchSyncInfo();
       const d = describeSyncInfo(info);
       const lastEl = document.getElementById('set-sync-last');
       lastEl.textContent = info?.running ? '官網同步進行中…' : d.title;
       lastEl.classList.toggle('text-red-700', d.ok === false);
+      const detailEl = document.getElementById('set-sync-detail');
+      const showDetail = !info?.running && !!d.detail;
+      detailEl.textContent = showDetail ? d.detail : '';
+      detailEl.classList.toggle('hidden', !showDetail);
+      detailEl.style.color = d.ok === false ? '#b91c1c' : '#3d352e';
     }
 
     async function reloadProductsFromSettings() {
@@ -2479,14 +2501,14 @@
     function handleBarcodeScan(code, fromSearchInput) {
       const exact = barcodeMap.get(code);
       if (exact) {
-        addProductToCart(exact, false);
+        addProductToCart(exact, false, 'scan');
         if (fromSearchInput) clearPosSearch();
         return;
       }
       if (fromSearchInput) {
         const matches = filterPosProducts(code);
         if (matches.length === 1) {
-          addProductToCart(matches[0], false);
+          addProductToCart(matches[0], false, 'scan');
           clearPosSearch();
           return;
         }
@@ -2740,7 +2762,7 @@
       if (p) addProductToCart(p, false, true);
     }
 
-    // withSound：手動點選加入時發出提示音（條碼槍本身會嗶，所以掃描不另外出聲）
+    // withSound：要不要「滴」一聲。true＝手動點選加入、'scan'＝條碼槍掃描（各自在設定裡開關）
     function addProductToCart(product, fromTap = false, withSound = false) {
       if (withSound) unlockChime();
       if (!product.published || !product.enabled) {
@@ -2787,7 +2809,7 @@
       lastAddedCartKey = `${product.id}|${unitPrice}`;
       lastAddedAt = Date.now();
       renderCart();
-      if (withSound) playAddToCartSound();
+      if (withSound) playAddToCartSound(false, withSound === 'scan' ? 'scan' : 'manual');
       showToast(`已加入：${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`);
     }
 
@@ -2821,14 +2843,29 @@
 
     function changeCartQty(idx, delta) {
       if (!cart[idx]) return;
+      // 減到 0 等於刪掉，一樣要先確認
+      if (cart[idx].qty + delta <= 0) { removeCartItem(idx); return; }
       cart[idx].qty += delta;
-      if (cart[idx].qty <= 0) cart.splice(idx, 1);
       renderCart();
     }
 
+    // 從購物車刪掉一項：先跳出確認，避免手滑（v1.25）
     function removeCartItem(idx) {
-      cart.splice(idx, 1);
-      renderCart();
+      const item = cart[idx];
+      if (!item) return;
+      const variant = cartItemVariant(item);
+      openConfirmModal(
+        '確定要從購物車刪除？',
+        `${item.product.name}${variant ? '（' + variant + '）' : ''}\n${item.qty} 件，小計 NT$ ${formatNum(item.unitPrice * item.qty)}`,
+        () => {
+          const i = cart.indexOf(item);
+          if (i < 0) return;
+          cart.splice(i, 1);
+          renderCart();
+        },
+        '刪除',
+        'bg-red-500 hover:bg-red-600'
+      );
     }
 
     function setDiscountMode(mode) {
@@ -3010,6 +3047,14 @@
           promoHintEl.classList.remove('flex');
         }
       }
+
+      // 購物車是空的：付款方式不能選；原本選了就取消（收現金額那排會收起來）
+      const cartEmpty = cart.length === 0;
+      document.querySelectorAll('.pay-btn').forEach(b => {
+        b.classList.toggle('is-disabled', cartEmpty);
+        b.setAttribute('aria-disabled', cartEmpty ? 'true' : 'false');
+      });
+      if (cartEmpty && payMethod) selectPayMethod('');
 
       updateChangeDisplay();
       persistActiveCart();
@@ -3394,6 +3439,10 @@
 
     function selectPayMethod(method) {
       if (!['cash', 'line_pay', 'pxpay'].includes(method)) method = '';
+      if (method && cart.length === 0) {
+        showToast('請先加入商品，再選付款方式', 'warn');
+        return;
+      }
       payMethod = method;
       document.getElementById('pay-pick-hint')?.classList.add('hidden');
       document.querySelectorAll('.pay-btn').forEach(b => {
@@ -4105,10 +4154,25 @@
       try {
         if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (chimeCtx.state === 'suspended') chimeCtx.resume();
+        loadWoofSample(chimeCtx);
       } catch (e) { chimeCtx = null; }
     }
 
-    // ---------- 結帳完成提示音：多種音效，全部用程式合成，不需要音檔（v1.15） ----------
+    // 「汪汪」用店長提供的柴犬叫聲音檔（v1.25）；音檔還沒準備好時先用合成的叫聲
+    let woofBuffer = null;
+    let woofLoading = null;
+    function loadWoofSample(ctx) {
+      if (woofBuffer || woofLoading || !ctx) return;
+      woofLoading = fetch('sounds/woof-shiba.wav')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(ab => new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject)))
+        .then(buf => { woofBuffer = buf; })
+        .catch(e => { console.warn('woof sound load failed', e); woofLoading = null; });
+    }
+    // 第一次碰螢幕就先把聲音準備好，結帳時才不會慢一拍
+    document.addEventListener('pointerdown', () => unlockChime(), { once: true, capture: true });
+
+    // ---------- 結帳完成提示音：多種音效，用程式合成；「汪汪」用音檔 sounds/woof-shiba.wav（v1.25） ----------
     const CHECKOUT_SOUNDS = [
       { id: 'ding', label: '叮咚' },
       { id: 'register', label: '收銀機' },
@@ -4204,8 +4268,20 @@
         osc.start(t); lfo.start(t);
         osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
       },
-      // 小狗「汪、汪」：短促、音高往下掉，混一點氣音
+      // 小狗叫聲：播放柴犬音檔；還沒載好就用下面的合成叫聲
       woof(ctx, out, t) {
+        if (woofBuffer) {
+          const src = ctx.createBufferSource();
+          src.buffer = woofBuffer;
+          src.connect(out);
+          src.start(t);
+          return;
+        }
+        loadWoofSample(ctx);
+        SOUND_SYNTH.woofSynth(ctx, out, t);
+      },
+      // 合成的小狗「汪、汪」：短促、音高往下掉，混一點氣音（音檔的備用）
+      woofSynth(ctx, out, t) {
         [[0, 560, 360], [0.2, 600, 380]].forEach(([d, fHi, fLo]) => {
           const tt = t + d, len = 0.15;
           const osc = ctx.createOscillator(); osc.type = 'sawtooth';
@@ -4249,8 +4325,10 @@
 
     // ---------- 手動加入購物車提示音（v1.19）：短短一聲「滴」，比結帳音小聲 ----------
     function addCartSoundOn() { return safeGetLocal('ll_add_cart_sound', '1') !== '0'; }
-    function playAddToCartSound(force = false) {
-      if (!force && !addCartSoundOn()) return;
+    function scanCartSoundOn() { return safeGetLocal('ll_scan_cart_sound', '1') !== '0'; }
+    // kind：'manual'＝手動點選、'scan'＝條碼槍掃描
+    function playAddToCartSound(force = false, kind = 'manual') {
+      if (!force && !(kind === 'scan' ? scanCartSoundOn() : addCartSoundOn())) return;
       unlockChime();
       if (!chimeCtx) return;
       try {
@@ -4268,6 +4346,18 @@
       updateAddCartSoundSwitch();
       if (on) playAddToCartSound(true);
       showToast(on ? '手動加入商品時會「滴」一聲' : '手動加入商品時不出聲');
+    }
+    function toggleScanCartSound() {
+      const on = !scanCartSoundOn();
+      safeSetLocal('ll_scan_cart_sound', on ? '1' : '0');
+      updateScanCartSoundSwitch();
+      if (on) playAddToCartSound(true);
+      showToast(on ? '條碼槍掃描加入時也會「滴」一聲' : '條碼槍掃描加入時不出聲（只有條碼槍自己的嗶聲）');
+    }
+    function updateScanCartSoundSwitch() {
+      const on = scanCartSoundOn();
+      document.getElementById('scan-cart-sound-switch')?.classList.toggle('on', on);
+      document.getElementById('scan-cart-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
     }
     function updateAddCartSoundSwitch() {
       const on = addCartSoundOn();
@@ -6986,7 +7076,7 @@
         } else {
           const nowIso = new Date().toISOString();
           safeSetLocal('ll_last_sync_at', nowIso);
-          document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}`;
+          document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}（新增 ${inserts} 種商品、更新 ${updates} 種商品）`;
           await loadAllProducts(false);
 
           resBox.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3.5 text-xs text-emerald-950 leading-relaxed flex flex-col gap-1';
@@ -7049,6 +7139,7 @@
 
     function openOpenPriceCalc(product, withSound = false) {
       ocState = { product, withSound, entries: [], cur: '', mul: '', stage: 'price', kinds: null };
+      ocResetClearAllBtn();
       document.getElementById('oc-name').textContent = `${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`;
       renderOpenPriceCalc();
       openModal('open-price-modal');
@@ -7109,6 +7200,32 @@
       return true;
     }
 
+    // 清除全部：按一次變成「確定清除？」，3 秒內再按一次才真的清掉，避免誤觸
+    let ocClearArmTimer = null;
+    function ocClearAll() {
+      const btn = document.getElementById('oc-clear-all');
+      if (!ocClearArmTimer) {
+        btn.textContent = '確定清除全部？';
+        btn.classList.add('bg-red-600', 'text-white');
+        btn.classList.remove('bg-white', 'text-red-600');
+        ocClearArmTimer = setTimeout(ocResetClearAllBtn, 3000);
+        return;
+      }
+      ocResetClearAllBtn();
+      ocState.entries = []; ocState.cur = ''; ocState.mul = ''; ocState.stage = 'price'; ocState.kinds = null;
+      renderOpenPriceCalc();
+      showToast('已清除全部種類');
+    }
+    function ocResetClearAllBtn() {
+      if (ocClearArmTimer) clearTimeout(ocClearArmTimer);
+      ocClearArmTimer = null;
+      const btn = document.getElementById('oc-clear-all');
+      if (!btn) return;
+      btn.textContent = '清除全部';
+      btn.classList.remove('bg-red-600', 'text-white');
+      btn.classList.add('bg-white', 'text-red-600');
+    }
+
     function ocRemoveEntry(idx) {
       ocState.entries.splice(idx, 1);
       if (ocState.kinds != null && ocState.entries.length === 0) ocState.kinds = null;
@@ -7139,6 +7256,10 @@
           <button type="button" onclick="ocRemoveEntry(${i})" title="刪掉這筆"><svg class="ico ico-sm"><use href="#i-x"/></svg></button>
         </div>`).join('') : '<div class="text-xs text-muted text-center py-1.5">還沒加任何一種</div>';
       list.scrollTop = list.scrollHeight;
+      const head = document.getElementById('oc-list-head');
+      head.classList.toggle('hidden', !st.entries.length);
+      head.classList.toggle('flex', !!st.entries.length);
+      document.getElementById('oc-count').textContent = `已加 ${st.entries.length} 筆`;
       const val = st.stage === 'mul'
         ? `${st.cur} <span class="text-muted">×</span> ${st.mul || '<span class="text-muted">_</span>'}`
         : (st.cur || '<span class="text-muted">0</span>');
@@ -7514,6 +7635,14 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.25', items: [
+        '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
+        '加入購物車的「滴」聲，現在用條碼槍掃描也會響。到「設定」可以分別開關「手動加入」和「條碼槍掃描」的提示音。',
+        '購物車沒有商品時，「現金」、「LINE Pay」、「全支付」不能點（會變淡），避免點到現金後收現金額那排一直佔著畫面。購物車清空時，已選的付款方式也會自動取消。',
+        '購物車按 ×（或數量減到 0）刪除商品時，會先跳出確認視窗，避免手滑刪錯。',
+        '官網同步成功時，除了時間，也會顯示這次「新增幾種商品、更新幾種商品」（設定頁和同步視窗都看得到）。',
+        '分裝膠帶計算機新增「清除全部」：一次清掉所有已加的種類，重新算。為了避免誤觸，要連按兩下（第一下會變成「確定清除全部？」）。',
+      ]},
       { v: '1.24', items: [
         '修正：iPad 橫放時點「商品庫」、「促銷」、「報表」、「設定」，上面的分頁有變色，但畫面還停在結帳頁。現在點了就會正常切換。',
       ]},
