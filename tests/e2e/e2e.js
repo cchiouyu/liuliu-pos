@@ -99,7 +99,7 @@ async function newPage(browser) {
   // 測試環境沒有 Tailwind，橫放的雙欄格線會讓沒排版的元素互相重疊；測試只驗證功能，這裡改回單欄
   await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style');
-    st.textContent = '.hidden { display: none; } #tab-pos:not(.hidden) { display: block !important; }';
+    st.textContent = '.hidden { display: none; } #tab-pos:not(.hidden) { display: block !important; } img[data-store-logo] { height: 52px; width: auto; }';
     document.head.appendChild(st);
   }));
   return { context, page };
@@ -627,6 +627,8 @@ async function scan(page, code) {
     await page.goto(APP + '?demo=1');
     await page.waitForTimeout(1200);
     check(!(await visible(page, '#pin-screen')) && await visible(page, '#demo-banner'), '?demo=1 → 不需登入、顯示展示模式提示條');
+    await page.waitForFunction(() => { const i = document.querySelector('header img[data-store-logo]'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {});
+    check(await page.evaluate(() => { const i = document.querySelector('header img[data-store-logo]'); return i.src.includes('store-logo-480.png') && i.naturalWidth === 480; }), '店徽用縮小版（480 像素）載入成功');
     await scan(page, '100001');
     await exactCash(page);
     await checkout(page);
