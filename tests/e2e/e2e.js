@@ -242,6 +242,9 @@ async function scan(page, code) {
       check((await page.evaluate(() => addCartSoundOn())) === false && await page.locator('#add-cart-sound-switch.on').count() === 0, '關掉「手動加入購物車提示音」→ 記住設定');
       await page.click('#add-cart-sound-btn');
     }
+    await page.click('#checkout-sound-chips [data-snd="woof"]');
+    await page.waitForTimeout(800);
+    check(await page.evaluate(() => !!woofBuffer && Math.abs(woofBuffer.duration - 0.45) < 0.05), '「汪汪」載入柴犬叫聲音檔（v1.25）');
     await page.click('#checkout-sound-chips [data-snd="ding"]');
     await page.evaluate(() => switchTab('pos'));
     check(sql("select count(*) from orders") === '1', '資料庫有 1 張訂單');

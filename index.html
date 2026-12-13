@@ -419,7 +419,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.24</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.25</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -4105,10 +4105,25 @@
       try {
         if (!chimeCtx) chimeCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (chimeCtx.state === 'suspended') chimeCtx.resume();
+        loadWoofSample(chimeCtx);
       } catch (e) { chimeCtx = null; }
     }
 
-    // ---------- 結帳完成提示音：多種音效，全部用程式合成，不需要音檔（v1.15） ----------
+    // 「汪汪」用店長提供的柴犬叫聲音檔（v1.25）；音檔還沒準備好時先用合成的叫聲
+    let woofBuffer = null;
+    let woofLoading = null;
+    function loadWoofSample(ctx) {
+      if (woofBuffer || woofLoading || !ctx) return;
+      woofLoading = fetch('sounds/woof-shiba.wav')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(ab => new Promise((resolve, reject) => ctx.decodeAudioData(ab, resolve, reject)))
+        .then(buf => { woofBuffer = buf; })
+        .catch(e => { console.warn('woof sound load failed', e); woofLoading = null; });
+    }
+    // 第一次碰螢幕就先把聲音準備好，結帳時才不會慢一拍
+    document.addEventListener('pointerdown', () => unlockChime(), { once: true, capture: true });
+
+    // ---------- 結帳完成提示音：多種音效，用程式合成；「汪汪」用音檔 sounds/woof-shiba.wav（v1.25） ----------
     const CHECKOUT_SOUNDS = [
       { id: 'ding', label: '叮咚' },
       { id: 'register', label: '收銀機' },
@@ -4204,8 +4219,20 @@
         osc.start(t); lfo.start(t);
         osc.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
       },
-      // 小狗「汪、汪」：短促、音高往下掉，混一點氣音
+      // 小狗叫聲：播放柴犬音檔；還沒載好就用下面的合成叫聲
       woof(ctx, out, t) {
+        if (woofBuffer) {
+          const src = ctx.createBufferSource();
+          src.buffer = woofBuffer;
+          src.connect(out);
+          src.start(t);
+          return;
+        }
+        loadWoofSample(ctx);
+        SOUND_SYNTH.woofSynth(ctx, out, t);
+      },
+      // 合成的小狗「汪、汪」：短促、音高往下掉，混一點氣音（音檔的備用）
+      woofSynth(ctx, out, t) {
         [[0, 560, 360], [0.2, 600, 380]].forEach(([d, fHi, fLo]) => {
           const tt = t + d, len = 0.15;
           const osc = ctx.createOscillator(); osc.type = 'sawtooth';
@@ -7514,6 +7541,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.25', items: [
+        '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
+      ]},
       { v: '1.24', items: [
         '修正：iPad 橫放時點「商品庫」、「促銷」、「報表」、「設定」，上面的分頁有變色，但畫面還停在結帳頁。現在點了就會正常切換。',
       ]},
