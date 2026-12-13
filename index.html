@@ -780,8 +780,12 @@
               <button type="button" id="auto-print-default-btn" onclick="toggleAutoPrintDefault()" role="switch" aria-label="結帳後自動印收據" class="shrink-0 p-1"><span id="auto-print-default-switch" class="ll-switch on"></span></button>
             </div>
             <div class="set-row">
-              <div class="min-w-0"><b>手動加入購物車提示音</b><p>用手點商品加入購物車時「滴」一聲。用條碼槍掃描時不會出聲（條碼槍自己會嗶）。</p></div>
+              <div class="min-w-0"><b>手動加入購物車提示音</b><p>用手點商品加入購物車時「滴」一聲。</p></div>
               <button type="button" id="add-cart-sound-btn" onclick="toggleAddCartSound()" role="switch" aria-label="手動加入購物車提示音" class="shrink-0 p-1"><span id="add-cart-sound-switch" class="ll-switch on"></span></button>
+            </div>
+            <div class="set-row">
+              <div class="min-w-0"><b>條碼槍掃描提示音</b><p>用條碼槍掃商品加入購物車時，POS 也「滴」一聲（條碼槍本身的嗶聲照舊）。覺得太吵可以關掉。</p></div>
+              <button type="button" id="scan-cart-sound-btn" onclick="toggleScanCartSound()" role="switch" aria-label="條碼槍掃描提示音" class="shrink-0 p-1"><span id="scan-cart-sound-switch" class="ll-switch on"></span></button>
             </div>
             <div class="flex flex-col gap-2">
               <div class="set-row"><div class="min-w-0"><b>結帳完成提示音</b><p>點一下就會試聽並選用（每台裝置各自設定）。iPad 開著靜音模式時會聽不到。</p></div></div>
@@ -1971,6 +1975,7 @@
       updateAutoPrintDefaultSwitch();
       updateCheckoutSoundSwitch();
       updateAddCartSoundSwitch();
+      updateScanCartSoundSwitch();
       document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
       const info = await fetchSyncInfo();
       const d = describeSyncInfo(info);
@@ -2483,14 +2488,14 @@
     function handleBarcodeScan(code, fromSearchInput) {
       const exact = barcodeMap.get(code);
       if (exact) {
-        addProductToCart(exact, false);
+        addProductToCart(exact, false, 'scan');
         if (fromSearchInput) clearPosSearch();
         return;
       }
       if (fromSearchInput) {
         const matches = filterPosProducts(code);
         if (matches.length === 1) {
-          addProductToCart(matches[0], false);
+          addProductToCart(matches[0], false, 'scan');
           clearPosSearch();
           return;
         }
@@ -2744,7 +2749,7 @@
       if (p) addProductToCart(p, false, true);
     }
 
-    // withSound：手動點選加入時發出提示音（條碼槍本身會嗶，所以掃描不另外出聲）
+    // withSound：要不要「滴」一聲。true＝手動點選加入、'scan'＝條碼槍掃描（各自在設定裡開關）
     function addProductToCart(product, fromTap = false, withSound = false) {
       if (withSound) unlockChime();
       if (!product.published || !product.enabled) {
@@ -2791,7 +2796,7 @@
       lastAddedCartKey = `${product.id}|${unitPrice}`;
       lastAddedAt = Date.now();
       renderCart();
-      if (withSound) playAddToCartSound();
+      if (withSound) playAddToCartSound(false, withSound === 'scan' ? 'scan' : 'manual');
       showToast(`已加入：${product.name}${product.variant_name ? ' (' + product.variant_name + ')' : ''}`);
     }
 
@@ -4280,8 +4285,10 @@
 
     // ---------- 手動加入購物車提示音（v1.19）：短短一聲「滴」，比結帳音小聲 ----------
     function addCartSoundOn() { return safeGetLocal('ll_add_cart_sound', '1') !== '0'; }
-    function playAddToCartSound(force = false) {
-      if (!force && !addCartSoundOn()) return;
+    function scanCartSoundOn() { return safeGetLocal('ll_scan_cart_sound', '1') !== '0'; }
+    // kind：'manual'＝手動點選、'scan'＝條碼槍掃描
+    function playAddToCartSound(force = false, kind = 'manual') {
+      if (!force && !(kind === 'scan' ? scanCartSoundOn() : addCartSoundOn())) return;
       unlockChime();
       if (!chimeCtx) return;
       try {
@@ -4299,6 +4306,18 @@
       updateAddCartSoundSwitch();
       if (on) playAddToCartSound(true);
       showToast(on ? '手動加入商品時會「滴」一聲' : '手動加入商品時不出聲');
+    }
+    function toggleScanCartSound() {
+      const on = !scanCartSoundOn();
+      safeSetLocal('ll_scan_cart_sound', on ? '1' : '0');
+      updateScanCartSoundSwitch();
+      if (on) playAddToCartSound(true);
+      showToast(on ? '條碼槍掃描加入時也會「滴」一聲' : '條碼槍掃描加入時不出聲（只有條碼槍自己的嗶聲）');
+    }
+    function updateScanCartSoundSwitch() {
+      const on = scanCartSoundOn();
+      document.getElementById('scan-cart-sound-switch')?.classList.toggle('on', on);
+      document.getElementById('scan-cart-sound-btn')?.setAttribute('aria-checked', on ? 'true' : 'false');
     }
     function updateAddCartSoundSwitch() {
       const on = addCartSoundOn();
@@ -7578,6 +7597,7 @@
     const APP_CHANGELOG = [
       { v: '1.25', items: [
         '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
+        '加入購物車的「滴」聲，現在用條碼槍掃描也會響。到「設定」可以分別開關「手動加入」和「條碼槍掃描」的提示音。',
         '分裝膠帶計算機新增「清除全部」：一次清掉所有已加的種類，重新算。為了避免誤觸，要連按兩下（第一下會變成「確定清除全部？」）。',
       ]},
       { v: '1.24', items: [

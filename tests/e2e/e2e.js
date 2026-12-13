@@ -219,9 +219,10 @@ async function scan(page, code) {
     await page.click('#checkout-sound-chips [data-snd="off"]');
     check((await page.evaluate(() => checkoutSoundOn())) === false, '選「關閉」→ 不發出提示音');
     {
-      const r = await page.evaluate(() => {
+      const soundRun = () => page.evaluate(() => {
+        // 只算「真的會響」的次數（依設定開關）
         window.__addSnd = 0; const orig = playAddToCartSound;
-        window.playAddToCartSound = (...a) => { window.__addSnd++; return orig(...a); };
+        window.playAddToCartSound = (f, k = 'manual') => { if (f || (k === 'scan' ? scanCartSoundOn() : addCartSoundOn())) window.__addSnd++; return orig(f, k); };
         const prevTap = allowTapToAdd; allowTapToAdd = true;
         const p = allProducts.find(x => x.published && x.enabled && Number(x.price) > 0 && x.barcode);
         handleBarcodeScan(String(p.barcode), false);
@@ -236,11 +237,21 @@ async function scan(page, code) {
         window.playAddToCartSound = orig;
         return [afterScan, afterTap, afterLib, qty].join(',');
       });
-      check(r === '0,1,2,3', '掃條碼加入不出聲；點商品格、商品庫按鈕加入會「滴」一聲（' + r + '）');
+      const r = await soundRun();
+      check(r === '1,2,3,3', '掃條碼、點商品格、商品庫按鈕加入都會「滴」一聲（' + r + '）');
+      await page.evaluate(() => safeSetLocal('ll_scan_cart_sound', '0'));
+      const r2 = await soundRun();
+      check(r2 === '0,1,2,3', '關掉條碼槍提示音 → 掃條碼不出聲，手動加入照常（' + r2 + '）');
+      await page.evaluate(() => safeSetLocal('ll_scan_cart_sound', '1'));
       check(await page.locator('#add-cart-sound-switch.on').count() === 1, '設定頁有「手動加入購物車提示音」開關（預設開）');
       await page.click('#add-cart-sound-btn');
       check((await page.evaluate(() => addCartSoundOn())) === false && await page.locator('#add-cart-sound-switch.on').count() === 0, '關掉「手動加入購物車提示音」→ 記住設定');
       await page.click('#add-cart-sound-btn');
+      check(await page.locator('#scan-cart-sound-switch.on').count() === 1, '設定頁有「條碼槍掃描提示音」開關（預設開）');
+      await page.click('#scan-cart-sound-btn');
+      check((await page.evaluate(() => scanCartSoundOn())) === false && await page.locator('#scan-cart-sound-switch.on').count() === 0, '關掉「條碼槍掃描提示音」→ 記住設定');
+      check(await page.evaluate(() => addCartSoundOn()), '手動提示音不受影響（仍是開）');
+      await page.click('#scan-cart-sound-btn');
     }
     await page.click('#checkout-sound-chips [data-snd="woof"]');
     await page.waitForTimeout(800);
