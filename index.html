@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <title>陸遛ㄦ文具所 POS</title>
-  <link rel="preload" as="image" href="./store-logo-480.png">
+  <link rel="preload" as="image" href="./store-logo-wide.png">
 
   <!-- Tailwind CSS & Supabase JS v2 -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -352,9 +352,9 @@
   <!-- ==================== 員工登入畫面（Supabase Auth） ==================== -->
   <div id="pin-screen" style="display: none;" class="fixed inset-0 z-50 bg-cream flex items-center justify-center p-4">
     <form onsubmit="submitLogin(event)" class="bg-white border border-line rounded-3xl pt-5 px-7 pb-7 w-full max-w-[360px] text-center shadow-lg">
-      <div class="w-44 h-[104px] mx-auto -mb-2 overflow-hidden flex items-center justify-center">
+      <div class="w-44 h-[96px] mx-auto mb-4 overflow-hidden flex items-center justify-center">
         <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
-          class="w-40 h-40 object-contain bg-transparent" />
+          class="w-full h-full object-contain bg-transparent" />
       </div>
       <h1 class="text-xl font-bold text-ink">陸遛ㄦ文具所 POS</h1>
       <p class="text-xs text-muted mt-1 mb-5">請使用員工帳號登入</p>
@@ -419,9 +419,9 @@
   <header class="bg-white border-b border-line px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-20">
     <div class="flex items-center gap-2 shrink-0">
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
-        class="h-[52px] xl:h-[72px] w-auto max-w-[108px] object-contain bg-transparent shrink-0" />
+        class="h-[52px] lg:h-[60px] xl:h-[72px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.30</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.31</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1545,7 +1545,7 @@
         hours2: '週日 13:00–18:00',
         thanks: '謝謝你來玩',
         logoPath: './receipt-logo-bw.png',
-        storeLogoPath: './store-logo-480.png'
+        storeLogoPath: './store-logo-wide.png'
       }
     };
 
@@ -1758,7 +1758,7 @@
       document.querySelectorAll('img[data-store-logo="1"]').forEach(img => {
         // v1.30 先用縮小版（約 17KB）；萬一讀不到再用原圖，最後才用內建圖
         img.onerror = () => {
-          if (img.src.indexOf('store-logo-480') >= 0) { img.src = './store-logo.png'; return; }
+          if (img.src.indexOf('store-logo-wide') >= 0) { img.src = './store-logo.png'; return; }
           img.onerror = null;
           img.src = FALLBACK_STORE_LOGO_SVG;
         };
@@ -7700,6 +7700,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.31', items: [
+        '左上角店徽放大：把圖片四周的透明空白裁掉，圖案本身變大，上下接近標題列的邊。',
+      ]},
       { v: '1.30', items: [
         '左上角店徽換成縮小版（從 5.5MB 變成約 17KB，看起來一樣），打開 POS 時店徽會馬上出來，用手機網路也比較省流量。',
       ]},
