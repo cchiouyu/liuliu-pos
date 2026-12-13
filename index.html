@@ -156,6 +156,7 @@
     .pay-btn { height: 44px; border-radius: 14px; border: 2px solid #e8dfd5; background: #fff; font-size: 15px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 7px; color: #3d352e; transition: all .15s; }
     .pay-btn.is-active { border-color: #d97757; background: #fdf0ea; color: #bf5f40; }
     .pay-btn.flash { animation: payFlash .9s ease; }
+    .pay-btn.is-disabled { opacity: .4; cursor: not-allowed; }
     @keyframes payFlash { 0%, 60% { border-color: #d97757; box-shadow: 0 0 0 3px rgba(217,119,87,.3); } 100% { box-shadow: none; } }
     @media (prefers-reduced-motion: reduce) { .pay-btn.flash { animation: none; border-color: #d97757; } }
     .lp-logo { display: inline-flex; align-items: baseline; gap: 3px; background: #00B900; color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 13px; line-height: 1.2; }
@@ -3020,6 +3021,14 @@
         }
       }
 
+      // 購物車是空的：付款方式不能選；原本選了就取消（收現金額那排會收起來）
+      const cartEmpty = cart.length === 0;
+      document.querySelectorAll('.pay-btn').forEach(b => {
+        b.classList.toggle('is-disabled', cartEmpty);
+        b.setAttribute('aria-disabled', cartEmpty ? 'true' : 'false');
+      });
+      if (cartEmpty && payMethod) selectPayMethod('');
+
       updateChangeDisplay();
       persistActiveCart();
       // 左邊商品格的「購物車已有幾件」小圓點
@@ -3403,6 +3412,10 @@
 
     function selectPayMethod(method) {
       if (!['cash', 'line_pay', 'pxpay'].includes(method)) method = '';
+      if (method && cart.length === 0) {
+        showToast('請先加入商品，再選付款方式', 'warn');
+        return;
+      }
       payMethod = method;
       document.getElementById('pay-pick-hint')?.classList.add('hidden');
       document.querySelectorAll('.pay-btn').forEach(b => {
@@ -7598,6 +7611,7 @@
       { v: '1.25', items: [
         '結帳提示音「汪汪」換成真的柴犬叫聲。到「設定」選「汪汪」就能試聽。',
         '加入購物車的「滴」聲，現在用條碼槍掃描也會響。到「設定」可以分別開關「手動加入」和「條碼槍掃描」的提示音。',
+        '購物車沒有商品時，「現金」、「LINE Pay」、「全支付」不能點（會變淡），避免點到現金後收現金額那排一直佔著畫面。購物車清空時，已選的付款方式也會自動取消。',
         '分裝膠帶計算機新增「清除全部」：一次清掉所有已加的種類，重新算。為了避免誤觸，要連按兩下（第一下會變成「確定清除全部？」）。',
       ]},
       { v: '1.24', items: [

@@ -167,6 +167,15 @@ async function scan(page, code) {
     if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
 
     // ---------- 2. 一般結帳 ----------
+    // v1.25：購物車空的時候不能選付款方式
+    check(await page.locator('.pay-btn.is-disabled').count() === 3, '購物車空的 → 三種付款方式都變淡');
+    await page.click('.pay-btn[data-pay="cash"]', { force: true });
+    check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')) && (await toast(page)).includes('先加入商品'), '購物車空的點「現金」→ 不會選，收現金額不出現，提示先加入商品');
+    await scan(page, '107521');
+    check(await page.locator('.pay-btn.is-disabled').count() === 0, '加入商品後付款方式可以點');
+    await page.click('.pay-btn[data-pay="cash"]');
+    await page.evaluate(() => { cart.length = 0; renderCart(); });
+    check(!(await page.evaluate(() => payMethod)) && !(await visible(page, '#cash-panel')), '選了現金後把購物車清空 → 付款方式自動取消、收現金額收起來');
     await scan(page, '107521');
     await scan(page, '107523');
     await page.waitForTimeout(300);
@@ -838,7 +847,6 @@ async function scan(page, code) {
     await checkout(page);
     await page.waitForTimeout(1500);
     check(sql("select payment_method||'/'||total from orders order by created_at desc limit 1") === 'pxpay/85', '全支付結帳寫入資料庫');
-    await page.click('.pay-btn[data-pay="cash"]');
     await page.click('[data-pos-chip="recent"]');
     await page.waitForTimeout(300);
     check((await page.locator('#pos-results [data-pos-card]').count()) === 2, '快速分類「最近賣出」列出剛賣掉的 2 樣');
