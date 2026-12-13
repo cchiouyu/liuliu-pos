@@ -636,6 +636,29 @@ async function scan(page, code) {
     await page.waitForTimeout(1500);
     check(await visible(page, '#cart-promo-box'), '重新載入後正確套用真正的促銷（滿 500 折 50）');
     check((await page.locator('#cart-total').textContent()).includes('590'), '總額 640 − 50 = 590');
+    // v1.36：掛單前把自動促銷關掉，取回時要維持關掉（金額跟掛單時一樣）
+    {
+      const r = await page.evaluate(() => {
+        toggleAutoPromoForCart();
+        const off = getCartTotals().total;
+        const rec = holdCurrentOrder(true);
+        const held = rec.total;
+        restoreHeldOrder(rec.id);
+        return { off, held, back: getCartTotals().total, promo: autoPromoEnabled };
+      });
+      check(r.off === 640 && r.held === 640 && r.back === 640 && r.promo === false, `掛單時關掉自動促銷 → 取回後仍是關掉、金額一樣（${r.off}/${r.held}/${r.back}）`);
+      await page.evaluate(() => { toggleAutoPromoForCart(); });
+      check((await page.locator('#cart-total').textContent()).includes('590'), '再打開自動促銷 → 回到 590');
+      // 「更新內容」視窗開著時掃條碼：視窗關掉、商品照常加入
+      const qBefore = await page.evaluate(() => cart.reduce((s, x) => s + x.qty, 0));
+      await page.evaluate(() => showWhatsNew(true));
+      check(await visible(page, '#whats-new-modal'), '打開「更新內容」視窗');
+      await page.evaluate(() => document.activeElement && document.activeElement.blur());
+      await page.keyboard.type('107523', { delay: 5 }); await page.keyboard.press('Enter');
+      await page.waitForTimeout(300);
+      const qAfter = await page.evaluate(() => cart.reduce((s, x) => s + x.qty, 0));
+      check(!(await visible(page, '#whats-new-modal')) && qAfter === qBefore + 1, `視窗開著時掃條碼 → 視窗關掉、購物車 ${qBefore} → ${qAfter} 件`);
+    }
     await context.close();
 
     // ---------- 13. 展示模式只在 ?demo=1 ----------
@@ -968,6 +991,35 @@ async function scan(page, code) {
     await page.click('#profit-scope-day');
     await page.waitForTimeout(200);
     check((await page.textContent('#profit-coverage')).startsWith('這天'), '切回「這天」');
+    // v1.36：資料庫一次最多給 1000 筆，報表要一頁一頁讀完。把每頁縮成 2 筆，結果要跟一次讀完一樣
+    {
+      const r = await page.evaluate(async () => {
+        const ds = document.getElementById('report-date').value || getLocalDateStr();
+        const month = ds.slice(0, 7);
+        const sum = (t) => Object.values(t || {}).reduce((a, b) => a + b, 0);
+        CONFIG.FETCH_PAGE_SIZE = 1000;
+        const full = await fetchReportData(ds);
+        calMonthTotals.delete(month); await loadCalMonthTotals(month);
+        const calFull = calMonthTotals.get(month);
+        const monthFull = await fetchMonthOrdersForProfit(month);
+        CONFIG.FETCH_PAGE_SIZE = 2;
+        const paged = await fetchReportData(ds);
+        calMonthTotals.delete(month); await loadCalMonthTotals(month);
+        const calPaged = calMonthTotals.get(month);
+        const monthPaged = await fetchMonthOrdersForProfit(month);
+        CONFIG.FETCH_PAGE_SIZE = 1000;
+        const ids = (a) => a.map(o => o.id).sort().join(',');
+        return {
+          n: full.orders.length, nm: monthFull.length,
+          sameDay: ids(full.orders) === ids(paged.orders) && full.refunds.length === paged.refunds.length,
+          sameCal: JSON.stringify(calFull) === JSON.stringify(calPaged), calSum: sum(calFull),
+          sameMonth: ids(monthFull) === ids(monthPaged),
+        };
+      });
+      check(r.n > 2 && r.sameDay, `報表分頁讀取：每頁 2 筆也讀到全部 ${r.n} 張單（和退款）`);
+      check(r.nm > 2 && r.sameCal && r.calSum !== 0, `日曆每天的營業額：分頁讀取結果一樣（整月 ${r.nm} 張單）`);
+      check(r.sameMonth, '整月毛利：分頁讀取結果一樣');
+    }
     await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107521'); openProductModal(p.id); });
     check((await page.textContent('#pm-cost-info')).includes('NT$ 30') && (await page.textContent('#pm-cost-info')).includes('毛利率'), '商品視窗顯示進價 NT$ 30 和毛利率');
     await page.evaluate(() => { const p = allProducts.find(x => x.barcode === '107522'); openProductModal(p.id); });

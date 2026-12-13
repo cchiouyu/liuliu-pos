@@ -271,7 +271,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.35">
+  <link rel="stylesheet" href="css/app.css?v=1.36">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -406,7 +406,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.35</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.36</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1536,6 +1536,8 @@
       SYNC_TIMEOUT_MS: 120000,
       CHECKOUT_TIMEOUT_MS: 20000,
       PRINT_MAX_AGE_MINUTES: 10,
+      // 資料庫一次最多給 1000 筆；超過要分頁讀，不然報表會少算（v1.36）
+      FETCH_PAGE_SIZE: 1000,
       BARCODE_BASE_MIN: 107520,
       STORE: {
         name: '陸遛ㄦ文具所',
@@ -2502,6 +2504,8 @@
     }
 
     function handleBarcodeScan(code, fromSearchInput) {
+      // 「更新內容」視窗開著時掃條碼：關掉視窗，商品照常加入（不要加在看不到的地方）
+      if (!document.getElementById('whats-new-modal').classList.contains('hidden')) closeModal('whats-new-modal');
       const exact = barcodeMap.get(code);
       if (exact) {
         addProductToCart(exact, false, 'scan');
@@ -3292,6 +3296,7 @@
         discountMode,
         discountAmount: Number(document.getElementById('cart-discount')?.value) || 0,
         discountRate: document.getElementById('cart-discount-rate')?.value || '',
+        autoPromoEnabled,
         discountLabel,
         subtotal,
         discount,
@@ -3421,6 +3426,7 @@
       });
 
       document.getElementById('cash-received').value = '';
+      autoPromoEnabled = record.autoPromoEnabled !== false; // 掛單前關掉的自動促銷，取回時也維持關掉
       if (record.discountMode === 'percent' && record.discountRate) {
         document.getElementById('cart-discount').value = 0;
         const sel = document.getElementById('cart-discount-rate');
@@ -5512,6 +5518,19 @@
     const reportCache = new Map();
     let reportLoadSeq = 0;
 
+    // 分頁讀完全部資料：makeQuery() 每次回傳一個新的查詢（要有固定排序），這裡負責一頁一頁讀到底
+    async function fetchAllPages(makeQuery) {
+      const size = Math.max(1, CONFIG.FETCH_PAGE_SIZE || 1000);
+      const all = [];
+      for (let from = 0; from < 1000000; from += size) {
+        const { data, error } = await makeQuery().range(from, from + size - 1);
+        if (error) return { data: null, error };
+        all.push(...(data || []));
+        if (!data || data.length < size) break;
+      }
+      return { data: all, error: null };
+    }
+
     async function fetchReportData(dateStr) {
       const startIso = new Date(`${dateStr}T00:00:00`).toISOString();
       const endIso = new Date(`${dateStr}T23:59:59.999`).toISOString();
@@ -5524,24 +5543,15 @@
       }
       // 訂單（每批 1000 筆，防止高單量漏單）和日結紀錄同時讀取
       const loadOrders = async () => {
-        const collected = [];
-        const batchSize = 1000;
-        let from = 0;
-        while (true) {
-          const { data, error } = await sb
-            .from('orders')
-            .select('*, order_items(*)')
-            .gte('created_at', startIso)
-            .lte('created_at', endIso)
-            .order('created_at', { ascending: false })
-            .range(from, from + batchSize - 1);
-          if (error) throw error;
-          if (!data || data.length === 0) break;
-          collected.push(...data);
-          if (data.length < batchSize) break;
-          from += batchSize;
-        }
-        return collected;
+        const { data, error } = await fetchAllPages(() => sb
+          .from('orders')
+          .select('*, order_items(*)')
+          .gte('created_at', startIso)
+          .lte('created_at', endIso)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false }));
+        if (error) throw error;
+        return data;
       };
       const loadClosing = async () => {
         const { data } = await sb.from('daily_closings').select('*').eq('closing_date', dateStr).maybeSingle();
@@ -5549,10 +5559,10 @@
       };
       // 這天退出去的錢（不管是哪天的訂單），日結對帳要扣掉
       const loadRefunds = async () => {
-        const { data, error } = await sb.from('refunds').select('order_id, amount, refund_method, kind, created_at')
-          .gte('created_at', startIso).lte('created_at', endIso).limit(5000);
+        const { data, error } = await fetchAllPages(() => sb.from('refunds').select('order_id, amount, refund_method, kind, created_at')
+          .gte('created_at', startIso).lte('created_at', endIso).order('created_at').order('id'));
         if (error) throw error;
-        return data || [];
+        return data;
       };
       const [orders, closing, refunds] = await Promise.all([loadOrders(), loadClosing(), loadRefunds()]);
       return { orders, closing, refunds };
@@ -5658,19 +5668,11 @@
       const endIso = new Date(y, m, 1).toISOString();
       if (isDemoMode) return demoOrders.filter(o => o.created_at >= startIso && o.created_at < endIso);
       if (!sb) return null;
-      const all = [];
-      const page = 1000;
-      for (let from = 0; from < 100000; from += page) {
-        const { data, error } = await sb.from('orders')
-          .select('id,total,status,created_at,order_items(product_id,barcode,name,variant_name,subtotal,quantity,refunded_qty)')
-          .gte('created_at', startIso).lt('created_at', endIso)
-          .order('created_at', { ascending: true }).order('id', { ascending: true })
-          .range(from, from + page - 1);
-        if (error) return null;
-        all.push(...(data || []));
-        if (!data || data.length < page) break;
-      }
-      return all;
+      const { data, error } = await fetchAllPages(() => sb.from('orders')
+        .select('id,total,status,created_at,order_items(product_id,barcode,name,variant_name,subtotal,quantity,refunded_qty)')
+        .gte('created_at', startIso).lt('created_at', endIso)
+        .order('created_at', { ascending: true }).order('id', { ascending: true }));
+      return error ? null : data;
     }
     async function renderProfitArea() {
       document.getElementById('profit-scope-day')?.classList.toggle('is-active', profitScope === 'day');
@@ -5860,8 +5862,8 @@
         } else {
           if (!sb) return;
           const [ordRes, refRes] = await Promise.all([
-            sb.from('orders').select('total,status,payment_method,created_at,order_items(subtotal,barcode)').gte('created_at', startIso).lt('created_at', endIso).limit(10000),
-            sb.from('refunds').select('amount,refund_method,created_at').gte('created_at', startIso).lt('created_at', endIso).limit(10000)
+            fetchAllPages(() => sb.from('orders').select('id,total,status,payment_method,created_at,order_items(subtotal,barcode)').gte('created_at', startIso).lt('created_at', endIso).order('created_at').order('id')),
+            fetchAllPages(() => sb.from('refunds').select('id,amount,refund_method,created_at').gte('created_at', startIso).lt('created_at', endIso).order('created_at').order('id'))
           ]);
           if (ordRes.error || refRes.error) return;
           rows = ordRes.data || [];
@@ -5985,8 +5987,8 @@
         } else {
           if (!sb) return;
           const [ordRes, refRes] = await Promise.all([
-            sb.from('orders').select('total,status,payment_method,order_items(subtotal,barcode)').gte('created_at', startIso).lte('created_at', endIso).limit(5000),
-            sb.from('refunds').select('amount,refund_method').gte('created_at', startIso).lte('created_at', endIso).limit(5000)
+            fetchAllPages(() => sb.from('orders').select('id,total,status,payment_method,order_items(subtotal,barcode)').gte('created_at', startIso).lte('created_at', endIso).order('created_at').order('id')),
+            fetchAllPages(() => sb.from('refunds').select('id,amount,refund_method').gte('created_at', startIso).lte('created_at', endIso).order('created_at').order('id'))
           ]);
           if (ordRes.error || refRes.error) return;
           prev = ordRes.data || [];
@@ -7886,6 +7888,11 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.36', items: [
+        '報表的日曆（每天的營業額）和「比上週」：一個月超過 1000 張單時，之前會少算，現在全部都會算進去。',
+        '掛單時如果有把「自動促銷」關掉，取回結帳時會維持關掉，金額跟掛單時一樣。',
+        '「更新內容」視窗開著時掃條碼，視窗會自動關掉、商品照常加進購物車。',
+      ]},
       { v: '1.35', items: [
         '按按鈕、開視窗、切換頁面變得比較快、比較不會慢半拍（尤其是筆電）。畫面和操作方式都沒有改變。',
       ]},
