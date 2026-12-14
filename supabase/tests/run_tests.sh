@@ -71,3 +71,7 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261214000011_refund_promo_ba
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261215000012_product_cost_price.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261215000012_product_cost_price.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_refund_promo_back.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
+echo "== 裝置上次上線時間 migration =="
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261215000013_pos_devices.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/20261215000013_pos_devices.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/test_pos_devices.sql 2>&1 | grep -E 'PASS|FAIL|ERROR|====' | sed 's/^psql:[^:]*:[0-9]*: NOTICE:  //'
