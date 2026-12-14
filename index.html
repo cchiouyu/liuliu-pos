@@ -271,7 +271,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.38">
+  <link rel="stylesheet" href="css/app.css?v=1.39">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -406,7 +406,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.38</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.39</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1842,6 +1842,9 @@
     let productsLoadedAt = null;
     let presenceChannel = null;
     let presenceList = [];
+    let knownDevices = [];   // v1.39：資料庫記錄的裝置（含已離線的上次上線時間）
+    let deviceHeartbeatTimer = null;
+    const DEVICE_HEARTBEAT_MS = 2 * 60 * 1000;
     const DEVICE_ID = (() => {
       let id = safeGetLocal('ll_device_id', '');
       if (!id) { id = Math.random().toString(36).slice(2, 10); safeSetLocal('ll_device_id', id); }
@@ -1897,18 +1900,55 @@
             if (status === 'SUBSCRIBED') await presenceChannel.track(presencePayload());
           });
       } catch (e) { console.warn('presence failed', e); presenceChannel = null; }
+      sendDeviceHeartbeat();
+      if (!deviceHeartbeatTimer) deviceHeartbeatTimer = setInterval(sendDeviceHeartbeat, DEVICE_HEARTBEAT_MS);
+    }
+
+    // 回報「這台還在線上」，讓其他裝置看得到上次上線時間（畫面在背景時不回報）
+    function sendDeviceHeartbeat() {
+      if (isDemoMode || !sb || !currentStaff || document.hidden) return;
+      Promise.resolve(sb.rpc('pos_device_heartbeat', { p_device_id: DEVICE_ID, p_kind: deviceKind(), p_bridge: !!bridgeEnabled }))
+        .catch(() => {});
+    }
+
+    async function loadKnownDevices() {
+      if (isDemoMode || !sb || !currentStaff) return;
+      try {
+        const { data, error } = await sb.rpc('pos_devices_recent');
+        if (!error && Array.isArray(data)) { knownDevices = data; renderPresenceList(); }
+      } catch (e) { /* 舊資料庫還沒有這個功能時忽略 */ }
+    }
+
+    function fmtLastSeen(iso) {
+      const t = new Date(iso);
+      if (isNaN(t)) return '';
+      const now = new Date();
+      const mins = Math.floor((now - t) / 60000);
+      if (mins < 2) return '剛剛';
+      const hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+      const day0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const days = Math.round((day0(now) - day0(t)) / 86400000);
+      if (days === 0) return mins < 60 ? `今天 ${hm}（${mins} 分鐘前）` : `今天 ${hm}`;
+      if (days === 1) return `昨天 ${hm}`;
+      const wk = '日一二三四五六'[t.getDay()];
+      return `${t.getMonth() + 1}/${t.getDate()}（${wk}）${hm}${days < 7 ? '' : `・${days} 天前`}`;
     }
 
     function refreshPresence() {
       if (presenceChannel) presenceChannel.track(presencePayload()).catch(() => {});
+      sendDeviceHeartbeat();
     }
 
     function stopPresence() {
       if (presenceChannel && sb) sb.removeChannel(presenceChannel);
       presenceChannel = null;
       presenceList = [];
+      knownDevices = [];
+      if (deviceHeartbeatTimer) { clearInterval(deviceHeartbeatTimer); deviceHeartbeatTimer = null; }
       updateConnDotCount();
     }
+
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) sendDeviceHeartbeat(); });
 
     function renderPresenceList() {
       const countEl = document.getElementById('conn-device-count');
@@ -1916,9 +1956,21 @@
       if (!countEl || !listEl) return;
       let list = presenceList;
       if (isDemoMode) list = [presencePayload()];
+      const onlineIds = new Set(list.map(d => d.device_id));
+      const offline = knownDevices.filter(d => d && d.device_id && !onlineIds.has(d.device_id) && d.device_id !== DEVICE_ID);
+      const offlineHtml = offline.length ? `
+        <div class="text-sm font-bold mt-2">已離線的裝置：${offline.length} 台</div>
+        ${offline.map(d => `
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-offline-device>
+          <span class="w-2 h-2 rounded-full bg-gray-300 shrink-0"></span>
+          <span class="font-bold">${escapeHtml(d.kind || '裝置')}</span>
+          <span class="text-muted truncate">${escapeHtml(d.staff || '')}</span>
+          ${d.bridge ? `<span class="text-[11px] font-bold px-1.5 rounded-full bg-blue-100 text-blue-700">列印橋接</span>` : ''}
+          <span class="ml-auto text-muted whitespace-nowrap">上次上線：${escapeHtml(fmtLastSeen(d.last_seen))}</span>
+        </div>`).join('')}` : '';
       if (!list.length) {
         countEl.textContent = dbReady || isDemoMode ? '讀取中…' : '—';
-        listEl.innerHTML = '';
+        listEl.innerHTML = offlineHtml;
         return;
       }
       countEl.textContent = `${list.length} 台`;
@@ -1930,7 +1982,7 @@
           <span class="text-muted truncate">${escapeHtml(d.staff || '')}</span>
           ${d.bridge ? `<span class="text-[11px] font-bold px-1.5 rounded-full bg-blue-100 text-blue-700">列印橋接</span>` : ''}
           ${d.device_id === DEVICE_ID ? `<span class="ml-auto text-[11px] font-bold text-terracotta">這台</span>` : ''}
-        </div>`).join('');
+        </div>`).join('') + offlineHtml;
     }
 
     function nextAutoSyncTime(from = new Date()) {
@@ -2186,6 +2238,7 @@
     function openConnectionModal() {
       document.getElementById('conn-modal-dot').dataset.state = document.getElementById('db-status-btn').dataset.state;
       renderPresenceList();
+      loadKnownDevices();
       document.getElementById('conn-mode-desc').textContent = isDemoMode
         ? '目前為「展示模式」（網址含 ?demo=1），使用內建範例資料，所有操作都不會寫入資料庫。'
         : (dbReady
@@ -7908,6 +7961,9 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.39', items: [
+        '「連線狀態」視窗會列出已離線的裝置和「上次上線」時間（例如：今天 14:32、昨天 18:05），可以看筆電有沒有一直開著。',
+      ]},
       { v: '1.38', items: [
         '「使用說明」改成在收銀系統裡面打開，看完按上方的「回到收銀畫面」就回來了，購物車不會不見。',
       ]},

@@ -1079,6 +1079,19 @@ async function scan(page, code) {
     check(await page.evaluate(() => !document.querySelector('header #tap-add-toggle-btn') && !document.querySelector('header #sync-status-badge')), '右上角只留登入者與連線燈號');
     await page.click('#db-status-btn');
     check(await visible(page, '#conn-modal') && (await page.textContent('#conn-modal')).includes('目前在線的裝置'), '點連線燈號 → 顯示在線裝置');
+    {
+      // v1.39：另一台裝置回報過 → 顯示在「已離線的裝置」和上次上線時間；這台自己不會出現在離線清單
+      await page.evaluate(() => sb.rpc('pos_device_heartbeat', { p_device_id: 'e2e-other', p_kind: '電腦', p_bridge: true }));
+      await page.evaluate(() => sendDeviceHeartbeat());
+      await page.waitForTimeout(300);
+      await page.evaluate(() => loadKnownDevices());
+      await page.waitForTimeout(400);
+      const off = await page.$$eval('[data-offline-device]', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+      const mine = await page.evaluate(() => knownDevices.some(d => d.device_id === DEVICE_ID) && !document.querySelector('#conn-device-list').textContent.includes(DEVICE_ID));
+      check(off.length >= 1 && off.some(t => t.includes('電腦') && t.includes('列印橋接') && t.includes('上次上線：剛剛')) && off.length === (await page.evaluate(() => knownDevices.length)) - 1 && mine, '連線狀態列出已離線裝置和上次上線時間（這台自己不算離線）：' + off.length + ' 台');
+      const ago = await page.evaluate(() => { const t = new Date(Date.now() - 86400000); t.setHours(18, 5, 0, 0); return fmtLastSeen(t.toISOString()); });
+      check(ago === '昨天 18:05', '上次上線時間顯示「昨天 18:05」：' + ago);
+    }
     await page.click('#conn-modal button:has-text("關閉")');
     await page.click('[data-print-tab="receipt"]');
     check(await visible(page, '#print-panel-receipt') && !(await visible(page, '#print-panel-labels')), '設定頁可切到「收據樣式」');
