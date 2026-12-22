@@ -275,7 +275,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.40">
+  <link rel="stylesheet" href="css/app.css?v=1.41">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -410,7 +410,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.40</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.41</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -1166,7 +1166,7 @@
   </div>
 
   <!-- 3. 自訂確認 Modal（取代 confirm()，用於作廢訂單／未上架一鍵上架） -->
-  <div id="confirm-modal" class="fixed inset-0 z-40 bg-black/45 hidden items-center justify-center p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-[45] bg-black/45 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl p-5 w-full max-w-sm flex flex-col gap-3 shadow-xl">
       <h3 id="confirm-modal-title" class="font-bold text-base text-red-600">確認操作</h3>
       <p id="confirm-modal-msg" class="text-sm text-ink whitespace-pre-line leading-relaxed"></p>
@@ -3582,13 +3582,22 @@
       showToast(msg);
     }
 
+    // 刪除掛單前先確認（客人寄放的購物車，誤點就不見了）
     function deleteHeldOrder(id) {
       const target = heldOrders.find(h => h.id === id);
       if (!target) return;
-      heldOrders = heldOrders.filter(h => h.id !== id);
-      persistHeldOrders();
-      renderHeldOrdersList();
-      showToast(`已刪除「${target.label}」`);
+      openConfirmModal(
+        '確定刪除這筆掛單？',
+        `「${target.label}」共 ${target.totalQty} 件，NT$ ${formatNum(target.total)}${target.note ? `\n備註：${target.note}` : ''}\n\n刪除後無法復原。`,
+        () => {
+          if (!heldOrders.some(h => h.id === id)) return;
+          heldOrders = heldOrders.filter(h => h.id !== id);
+          persistHeldOrders();
+          renderHeldOrdersList();
+          showToast(`已刪除「${target.label}」`);
+        },
+        '刪除掛單'
+      );
     }
 
     function requestClearAllHeldOrders() {
@@ -3609,11 +3618,17 @@
 
     function editCartItemPrice(idx) {
       const item = cart[idx];
+      if (!item) return;
       openPriceModal(
         '單品改價',
         `${item.product.name} ${cartItemVariant(item) ? '(' + cartItemVariant(item) + ')' : ''}`,
         item.unitPrice,
-        (newPrice) => { cart[idx].unitPrice = newPrice; renderCart(); }
+        (newPrice) => {
+          // 鍵盤開著時購物車可能變了（例如又掃了一件）：改的是當初點的那一筆，不是同一個位置的別筆
+          if (!cart.includes(item)) { showToast('這一筆已經不在購物車了', 'warn'); return; }
+          item.unitPrice = newPrice;
+          renderCart();
+        }
       );
     }
 
@@ -4858,7 +4873,7 @@
         if (rpcResult?.inventories) applyReturnedInventories(rpcResult.inventories);
         openConfirmModal(
           '先前的結帳已經成立',
-          `網路中斷前送出的那一筆其實已成立：單號 ${committedNumber}，金額 NT$ ${formatNum(committedTotal)}。\n目前購物車金額 NT$ ${formatNum(expectedTotal)} 與該筆不同，購物車已保留未結帳。\n\n請核對後，若仍需要結帳，再按一次「確認結帳」（會建立新的一筆）。`,
+          `網路中斷前送出的那一筆其實已成立：單號 ${committedNumber}，金額 NT$ ${formatNum(committedTotal)}。\n目前購物車金額 NT$ ${formatNum(expectedTotal)} 與該筆不同，購物車已保留未結帳。\n\n請核對後，若仍需要結帳，再按一次「確認結帳」（會建立新的一筆）。\n先前那一筆的收據沒有自動印出，需要的話請到「報表」找這張單按補印。`,
           () => {},
           '我知道了',
           'bg-terracotta hover:bg-terracotta-dark'
@@ -8070,6 +8085,7 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
 
     function npConfirm() {
       if (!npState) return;
+      if (npState.requireValue && npState.buffer === '') { showToast(npState.requireValue, 'warn'); return; }
       const err = npState.validate ? npState.validate(npState.buffer) : '';
       if (err) { showToast(err, 'warn'); return; }
       const cb = npState.onConfirm;
@@ -8123,6 +8139,8 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
         prefix: isMoney ? 'NT$' : '',
         suffix: isMoney ? '' : '件',
         value: defaultVal === '' ? '' : String(defaultVal),
+        // 什麼都沒輸入就按確定：不要當成 0（盤點會把庫存變 0、改價會變免費）
+        requireValue: '請先輸入數字（要設成 0 請按 0）',
         onConfirm: (v) => {
           if (typeof callback === 'function') callback(Math.round(Number(v) || 0));
         }
@@ -8341,6 +8359,13 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.41', items: [
+        '刪除掛單前會先問一次，避免誤點把客人寄放的購物車刪掉。',
+        '盤點、進貨、單品改價的數字鍵盤：什麼都沒輸入就按「確定」，不會再被當成 0（以前盤點會把庫存變成 0、改價會變成免費），會提醒先輸入數字。要設成 0 請直接按 0。',
+        '單品改價時，如果鍵盤開著又掃了別的商品，改的價錢仍然是當初點的那一筆，不會改到別筆。',
+        '確認視窗一定會蓋在其他視窗上面，不會被擋住。',
+        '網路中斷後發現「先前的結帳已經成立」時，會提醒到報表補印那一筆的收據。',
+      ] },
       { v: '1.40', items: [
         '條碼標籤可以選標籤機：「Brother QL-800」（照舊匯出 CSV）或「Xprinter XP-365B」（直接從 POS 列印）。到「設定 → 條碼標籤」選，每台裝置各自記住，隨時可以切換。',
         '選 XP-365B 時可以選標籤紙尺寸（30×20、40×30、50×30、60×40 或自訂）、要印哪些內容（品名、款式、價格、條碼），還有預覽。',

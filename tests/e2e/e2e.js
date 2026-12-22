@@ -404,6 +404,15 @@ async function scan(page, code) {
     await numpad(page, '52');
     await page.waitForTimeout(800);
     check(sql("select inventory from products where barcode='107523'") === '52', '盤點實際 52 → 52');
+    // v1.41：盤點什麼都沒輸入就按確定 → 不會變成 0
+    await page.click('button:has-text("盤點（輸入實際數量）")');
+    await page.waitForSelector('#numpad-modal:not(.hidden)');
+    await page.click('#numpad-modal button:has-text("清除")');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(500);
+    check(await visible(page, '#numpad-modal') && (await toast(page)).includes('請先輸入數字') && sql("select inventory from products where barcode='107523'") === '52', '盤點沒輸入數字就按確定 → 提醒先輸入，庫存維持 52（不會變 0）');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
     await page.click('#product-modal button:has-text("取消")');
 
     // ---------- 7b. 官網商品：價格以官網為準 ----------
@@ -652,6 +661,31 @@ async function scan(page, code) {
         return { off, held, back: getCartTotals().total, promo: autoPromoEnabled };
       });
       check(r.off === 640 && r.held === 640 && r.back === 640 && r.promo === false, `掛單時關掉自動促銷 → 取回後仍是關掉、金額一樣（${r.off}/${r.held}/${r.back}）`);
+      // v1.41：刪除掛單要先確認，確認視窗蓋在掛單視窗上面
+      {
+        const hid = await page.evaluate(() => {
+          heldOrders.unshift({ id: 'e2e-del', label: '測試掛單', createdAt: Date.now(), items: [], totalQty: 2, total: 99, note: '' });
+          persistHeldOrders();
+          openHeldOrdersModal();
+          return 'e2e-del';
+        });
+        await page.waitForTimeout(200);
+        await page.locator(`#held-orders-modal button[onclick="deleteHeldOrder('${hid}')"]`).click();
+        await page.waitForTimeout(200);
+        const onTop = await page.evaluate(() => {
+          const r = document.querySelector('#confirm-modal-ok').getBoundingClientRect();
+          const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!el?.closest('#confirm-modal');
+        });
+        check(await visible(page, '#confirm-modal') && onTop && (await page.textContent('#confirm-modal-msg')).includes('測試掛單') && (await page.evaluate(() => heldOrders.some(h => h.id === 'e2e-del'))), '刪除掛單 → 先跳出確認（蓋在掛單視窗上、寫出掛單名稱），還沒刪');
+        await page.click('#confirm-modal button:has-text("取消")');
+        check(await page.evaluate(() => heldOrders.some(h => h.id === 'e2e-del')), '按「取消」→ 掛單還在');
+        await page.locator(`#held-orders-modal button[onclick="deleteHeldOrder('${hid}')"]`).click();
+        await page.click('#confirm-modal-ok');
+        await page.waitForTimeout(200);
+        check(!(await page.evaluate(() => heldOrders.some(h => h.id === 'e2e-del'))) && (await page.locator(`#held-orders-modal button[onclick="deleteHeldOrder('${hid}')"]`).count()) === 0, '按「刪除掛單」→ 才真的刪掉');
+        await page.evaluate(() => closeModal('held-orders-modal'));
+      }
       await page.evaluate(() => { toggleAutoPromoForCart(); });
       check((await page.locator('#cart-total').textContent()).includes('590'), '再打開自動促銷 → 回到 590');
       // 「更新內容」視窗開著時掃條碼：視窗關掉、商品照常加入
@@ -903,6 +937,26 @@ async function scan(page, code) {
     await numpad(page, '50');
     await page.waitForTimeout(200);
     check((await page.locator('#cart-items .cart-row').first().locator('.cart-unit').getAttribute('class')).includes('changed'), '改價後那一行變黃色並顯示原價');
+    // v1.41：改價鍵盤開著時購物車變了 → 改的還是當初點的那一筆；沒輸入就按確定 → 不會變 0 元
+    {
+      const r = await page.evaluate(() => {
+        const target = cart[0];
+        const before = cart.map(x => x.unitPrice);
+        editCartItemPrice(0);
+        npState.buffer = '';
+        npConfirm();
+        const emptyKept = !!npState && target.unitPrice === before[0];
+        cart.unshift({ ...cart[cart.length - 1], unitPrice: 7, qty: 1 });
+        npState.buffer = '33';
+        npConfirm();
+        const res = { emptyKept, target: target.unitPrice, inserted: cart[0].unitPrice };
+        cart.shift();
+        target.unitPrice = before[0];
+        renderCart();
+        return res;
+      });
+      check(r.emptyKept && r.target === 33 && r.inserted === 7, `改價：沒輸入按確定不會變 0；鍵盤開著時購物車多一筆 → 仍改到原本那一筆（${JSON.stringify(r)}）`);
+    }
     const t2 = await totalOf();
     await page.click('.pay-btn[data-pay="cash"]');
     const quick = page.locator('#quick-cash-row button').nth(1);
