@@ -228,6 +228,10 @@
     .tpl-chip.is-selected { border-color: #d97757; background: #fdf6f2; }
     .tpl-chip.add { border-style: dashed; color: #8c7f73; }
 
+    /* XP-365B 標籤預覽：標籤用 mm 排版，畫面上放大 2 倍看 */
+    .xpl-preview { zoom: 2; width: max-content; }
+    .xpl-preview .xpl { background: #fff; box-shadow: 0 0 0 0.3mm #d6ccc1; border-radius: 1mm; }
+
     /* 提示訊息只顯示，不攔截點擊（v1.13：以前淡出後還擋著分頁） */
     #toast { pointer-events: none !important; }
     .nav-ico-wrap { position: relative; display: inline-flex; }
@@ -271,7 +275,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.39">
+  <link rel="stylesheet" href="css/app.css?v=1.40">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -406,7 +410,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.39</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.40</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -910,11 +914,24 @@
         </div>
       </div>
 
-      <!-- Brother QL-800 標籤匯出 -->
+      <!-- 條碼標籤：Brother QL-800（匯出 P-touch CSV）／Xprinter XP-365B（直接列印），每台裝置各自選 -->
       <div id="print-panel-labels" data-print-panel="labels" class="hidden bg-white border border-line rounded-[18px] p-4 flex-col gap-3">
         <div>
-          <h3 class="font-bold text-base">Brother QL-800 條碼標籤（DK-11209 29×62mm）</h3>
-          <p class="text-xs text-muted mt-1">搜尋商品加入待印清單並設定張數，匯出 CSV 後用 Brother P-touch Editor 批次套版列印。</p>
+          <h3 class="font-bold text-base">條碼標籤</h3>
+          <p class="text-xs text-muted mt-1">搜尋商品加入待印清單並設定張數，再用這台選的標籤機印出來。</p>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-muted mb-1.5">這台用哪一台標籤機（每台裝置各自記住，之後可以隨時切換）</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" class="print-subtab" data-label-printer="brother" onclick="setLabelPrinter('brother')">
+              <svg class="ico ico-lg text-muted"><use href="#i-download"/></svg>
+              <span class="min-w-0"><b>Brother QL-800</b><small>匯出 CSV，用 P-touch Editor 套版列印</small></span>
+            </button>
+            <button type="button" class="print-subtab" data-label-printer="xprinter" onclick="setLabelPrinter('xprinter')">
+              <svg class="ico ico-lg text-muted"><use href="#i-printer"/></svg>
+              <span class="min-w-0"><b>Xprinter XP-365B</b><small>直接從 POS 列印，可選標籤尺寸</small></span>
+            </button>
+          </div>
         </div>
         <div class="flex items-center gap-2 border border-line rounded-2xl px-3 h-[48px] focus-within:border-terracotta">
           <svg class="ico text-muted"><use href="#i-search"/></svg>
@@ -926,10 +943,57 @@
             <strong class="text-sm">待印清單（<span id="label-queue-count">0</span> 張）</strong>
             <div class="flex gap-2">
               <button type="button" onclick="labelQueue=[]; renderLabelQueue();" class="ll-btn sm">清空</button>
-              <button type="button" onclick="exportBrotherCSV()" class="ll-btn sm pri"><svg class="ico ico-sm"><use href="#i-download"/></svg>匯出 P-touch CSV</button>
+              <button type="button" id="label-action-btn" onclick="runLabelPrint()" class="ll-btn sm pri"><svg class="ico ico-sm"><use href="#i-download"/></svg>匯出 P-touch CSV</button>
             </div>
           </div>
           <div id="label-queue-list" class="text-[13px] divide-y divide-dashed divide-line"></div>
+        </div>
+        <p id="brother-label-note" class="text-xs text-muted border-t border-line pt-3">Brother：標籤紙 DK-11209（29×62mm）。匯出的 CSV 用電腦上的 Brother P-touch Editor 打開，批次套版列印。</p>
+        <!-- Xprinter XP-365B 設定（只有選 Xprinter 時顯示） -->
+        <div id="xp-label-settings" class="hidden border-t border-line pt-3 flex-col gap-3">
+          <div id="xp-bridge-warn" class="hidden text-xs leading-relaxed rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2">
+            這台有開「收據印表機橋接」：橋接用的 Chrome 會不跳視窗、直接印到收據機，標籤可能會印到收據紙上。
+            <b>印標籤請改用筆電上的 Microsoft Edge 打開 POS</b>（第一次要登入），在列印視窗選 XP-365B。
+          </div>
+          <div>
+            <div class="text-xs font-bold text-muted mb-1.5">標籤紙尺寸（寬 × 高，跟機器裡的標籤紙一樣）</div>
+            <div id="xp-size-chips" class="flex flex-wrap gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-2 mt-2 text-[13px]">
+              <span class="text-muted">自訂：寬</span>
+              <input id="xp-size-w" type="number" min="20" max="80" step="1" inputmode="numeric" onchange="setXpLabelCustomSize()" class="w-16 border border-line rounded-lg px-2 py-1 text-center" />
+              <span class="text-muted">×　高</span>
+              <input id="xp-size-h" type="number" min="10" max="100" step="1" inputmode="numeric" onchange="setXpLabelCustomSize()" class="w-16 border border-line rounded-lg px-2 py-1 text-center" />
+              <span class="text-muted">mm</span>
+            </div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-muted mb-1.5">標籤上要印什麼</div>
+            <div id="xp-field-chips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-muted mb-1.5">預覽（第一張，放大 2 倍）</div>
+            <div class="bg-cream rounded-xl p-3 overflow-x-auto"><div id="xp-label-preview" class="xpl-preview"></div></div>
+          </div>
+          <details class="text-[13px]">
+            <summary class="cursor-pointer font-bold text-muted">印出來位置偏掉？微調位置</summary>
+            <div class="flex flex-wrap items-center gap-2 mt-2">
+              <span class="text-muted">往右</span>
+              <input id="xp-offset-x" type="number" min="-5" max="5" step="0.5" onchange="setXpLabelOffset()" class="w-16 border border-line rounded-lg px-2 py-1 text-center" />
+              <span class="text-muted">mm　往下</span>
+              <input id="xp-offset-y" type="number" min="-5" max="5" step="0.5" onchange="setXpLabelOffset()" class="w-16 border border-line rounded-lg px-2 py-1 text-center" />
+              <span class="text-muted">mm（負數是往左／往上）</span>
+            </div>
+          </details>
+          <details class="text-[13px]">
+            <summary class="cursor-pointer font-bold text-muted">第一次用 XP-365B 要怎麼設定</summary>
+            <ol class="list-decimal pl-5 mt-2 space-y-1 text-muted leading-relaxed">
+              <li>用 USB 線接到筆電，安裝 Xprinter 官方的 Windows 驅動程式。</li>
+              <li>放好標籤紙後，按住機器的 FEED 鍵到「嗶」一聲放開，機器會自己量好標籤長度。</li>
+              <li>Windows「印表機」→ XP-365B →「列印喜好設定」，把紙張大小設成跟上面一樣（例如 40×30mm）。</li>
+              <li>按「列印標籤」→ 印表機選 XP-365B；「更多設定」裡：紙張大小選一樣的尺寸、邊界選「無」、縮放「預設」、不要勾「頁首和頁尾」。之後瀏覽器會記住。</li>
+              <li>如果這台筆電有開收據橋接，請用 Microsoft Edge 開 POS 來印標籤（避免印到收據機）。</li>
+            </ol>
+          </details>
         </div>
       </div>
     </section>
@@ -1735,6 +1799,17 @@
     let demoRefunds = [];
     let demoPrintJobs = [];
     let labelQueue = [];
+    let labelQueueRestored = false; // 重新整理後先把這台存的待印清單接回來，再開始存
+    const XP_LABEL_SIZES = [[30, 20], [40, 30], [50, 30], [60, 40]]; // XP-365B 常見標籤紙（寬×高 mm）
+    const XP_LABEL_FIELDS = [
+      { key: 'name', label: '品名' },
+      { key: 'variant', label: '款式' },
+      { key: 'price', label: '價格' },
+      { key: 'barcode', label: '條碼' },
+      { key: 'digits', label: '條碼數字' }
+    ];
+    let labelPrinter = safeGetLocal('ll_label_printer', 'brother') === 'xprinter' ? 'xprinter' : 'brother';
+    let xpLabelOpts = loadXpLabelOpts();
     let bridgeEnabled = false;
     let bridgeChannel = null;
     let bridgePollTimer = null;
@@ -2318,6 +2393,7 @@
         restoreActiveCartIfNeeded();
         renderPosSearchResults();
         renderProductsTable();
+        restoreLabelQueue();
         renderLabelQueue();
         if (showFeedback) {
           showToast(isDemoMode ? '已載入展示商品' : `已重新載入 ${allProducts.length} 件商品`);
@@ -6564,7 +6640,7 @@
     }
 
     // =========================================================================
-    // TAB 4: 列印中心、80mm 收據、Windows 筆電橋接、Brother QL-800 標籤 CSV
+    // TAB 4: 列印中心、80mm 收據、Windows 筆電橋接、條碼標籤（Brother CSV／XP-365B 直接列印）
     // =========================================================================
     function adjustLogoScale(delta) {
       logoScale = Math.min(120, Math.max(40, logoScale + delta));
@@ -6773,6 +6849,7 @@
       });
       if (tab === 'bridge') loadPrintJobs();
       if (tab === 'general') renderSettingsPanel();
+      if (tab === 'labels') renderLabelPrinterUI();
     }
 
     function updatePrintSubtabStatus(jobs) {
@@ -6783,7 +6860,7 @@
       }
       const labelTotal = labelQueue.reduce((s, x) => s + x.qty, 0);
       const l = document.getElementById('ps-label-sub');
-      if (l) l.textContent = `待印 ${labelTotal} 張`;
+      if (l) l.textContent = `待印 ${labelTotal} 張・${labelPrinter === 'xprinter' ? 'XP-365B' : 'Brother'}`;
       const badge = document.getElementById('print-tab-badge');
       if (badge) {
         badge.textContent = labelTotal > 99 ? '99+' : String(labelTotal);
@@ -7154,6 +7231,8 @@
       const totalLabels = labelQueue.reduce((s, x) => s + x.qty, 0);
       countEl.textContent = String(totalLabels);
       updatePrintSubtabStatus(null);
+      saveLabelQueue();
+      if (labelPrinter === 'xprinter') renderXpLabelPreview();
 
       if (labelQueue.length === 0) {
         listEl.innerHTML = `<div class="py-4 text-center text-muted">尚未加入任何待印標籤</div>`;
@@ -7200,6 +7279,306 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('已匯出 Brother P-touch 標籤 CSV');
+    }
+
+    // =========================================================================
+    // 條碼標籤：選標籤機（Brother 匯出 CSV／Xprinter XP-365B 直接列印）
+    // =========================================================================
+    function runLabelPrint() {
+      if (labelPrinter === 'xprinter') printXpLabels();
+      else exportBrotherCSV();
+    }
+
+    function setLabelPrinter(id) {
+      labelPrinter = id === 'xprinter' ? 'xprinter' : 'brother';
+      safeSetLocal('ll_label_printer', labelPrinter);
+      renderLabelPrinterUI();
+      updatePrintSubtabStatus(null);
+      showToast(`這台的標籤機：${labelPrinter === 'xprinter' ? 'Xprinter XP-365B（直接列印）' : 'Brother QL-800（匯出 CSV）'}`);
+    }
+
+    function xpClamp(v, min, max, fallback) {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, Math.round(n * 2) / 2)); // 以 0.5mm 為單位
+    }
+
+    function normalizeXpLabelOpts(raw) {
+      const def = { w: 40, h: 30, dx: 0, dy: 0 };
+      const o = raw && typeof raw === 'object' ? raw : {};
+      const out = {
+        w: xpClamp(o.w, 20, 80, def.w),
+        h: xpClamp(o.h, 10, 100, def.h),
+        dx: xpClamp(o.dx, -5, 5, 0),
+        dy: xpClamp(o.dy, -5, 5, 0)
+      };
+      for (const f of XP_LABEL_FIELDS) out[f.key] = o[f.key] !== false;
+      return out;
+    }
+
+    function loadXpLabelOpts() {
+      let saved = null;
+      try { saved = JSON.parse(safeGetLocal('ll_xp_label_opts', '') || 'null'); } catch (_) { saved = null; }
+      return normalizeXpLabelOpts(saved);
+    }
+
+    function saveXpLabelOpts(next) {
+      xpLabelOpts = normalizeXpLabelOpts(next);
+      safeSetLocal('ll_xp_label_opts', JSON.stringify(xpLabelOpts));
+      renderLabelPrinterUI();
+    }
+
+    function setXpLabelSize(w, h) { saveXpLabelOpts({ ...xpLabelOpts, w, h }); }
+
+    function setXpLabelCustomSize() {
+      const w = document.getElementById('xp-size-w')?.value;
+      const h = document.getElementById('xp-size-h')?.value;
+      saveXpLabelOpts({ ...xpLabelOpts, w: w === '' ? xpLabelOpts.w : w, h: h === '' ? xpLabelOpts.h : h });
+    }
+
+    function setXpLabelOffset() {
+      const dx = document.getElementById('xp-offset-x')?.value;
+      const dy = document.getElementById('xp-offset-y')?.value;
+      saveXpLabelOpts({ ...xpLabelOpts, dx: dx === '' ? 0 : dx, dy: dy === '' ? 0 : dy });
+    }
+
+    function toggleXpLabelField(key) {
+      if (!XP_LABEL_FIELDS.some(f => f.key === key)) return;
+      saveXpLabelOpts({ ...xpLabelOpts, [key]: !xpLabelOpts[key] });
+    }
+
+    function renderLabelPrinterUI() {
+      const isXp = labelPrinter === 'xprinter';
+      updateXpLabelStyle();
+      document.querySelectorAll('[data-label-printer]').forEach(b => {
+        const on = b.dataset.labelPrinter === labelPrinter;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      const btn = document.getElementById('label-action-btn');
+      if (btn) btn.innerHTML = isXp ? `${icon('printer', 'ico-sm')}列印標籤` : `${icon('download', 'ico-sm')}匯出 P-touch CSV`;
+      document.getElementById('brother-label-note')?.classList.toggle('hidden', isXp);
+      const box = document.getElementById('xp-label-settings');
+      if (box) {
+        box.classList.toggle('hidden', !isXp);
+        box.classList.toggle('flex', isXp);
+      }
+      if (!isXp) return;
+      document.getElementById('xp-bridge-warn')?.classList.toggle('hidden', !bridgeEnabled);
+      const o = xpLabelOpts;
+      const sizes = document.getElementById('xp-size-chips');
+      if (sizes) {
+        sizes.innerHTML = XP_LABEL_SIZES.map(([w, h]) => {
+          const on = o.w === w && o.h === h;
+          return `<button type="button" class="ll-chip${on ? ' is-active' : ''}" data-xp-size="${w}x${h}" onclick="setXpLabelSize(${w}, ${h})">${w}×${h}mm</button>`;
+        }).join('');
+      }
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = String(v); };
+      setVal('xp-size-w', o.w);
+      setVal('xp-size-h', o.h);
+      setVal('xp-offset-x', o.dx);
+      setVal('xp-offset-y', o.dy);
+      const fields = document.getElementById('xp-field-chips');
+      if (fields) {
+        fields.innerHTML = XP_LABEL_FIELDS.map(f => `<button type="button" class="ll-chip${o[f.key] ? ' is-active' : ''}" data-xp-field="${f.key}" aria-pressed="${o[f.key] ? 'true' : 'false'}" onclick="toggleXpLabelField('${f.key}')">${o[f.key] ? icon('check', 'ico-xs') : ''}${f.label}</button>`).join('');
+      }
+      renderXpLabelPreview();
+    }
+
+    // ---------- Code 128 條碼（掃描槍都讀得到；本店 6 位數條碼用數字壓縮模式，印起來比較短） ----------
+    const CODE128_PATTERNS = (
+      '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
+      '221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 ' +
+      '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 ' +
+      '212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 ' +
+      '231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 ' +
+      '231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 ' +
+      '314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 ' +
+      '112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 ' +
+      '111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 ' +
+      '214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 ' +
+      '114131 311141 411131 211412 211214 211232 2331112'
+    ).split(' ');
+
+    function code128Values(text) {
+      const s = String(text ?? '');
+      if (!s) return null;
+      if (/^\d{2,}$/.test(s)) {
+        // 數字：兩位一組（Code C），單數位時最後一位改用 Code B
+        const vals = [105];
+        const even = s.length - (s.length % 2);
+        for (let i = 0; i < even; i += 2) vals.push(Number(s.slice(i, i + 2)));
+        if (even < s.length) vals.push(100, s.charCodeAt(even) - 32);
+        return vals;
+      }
+      if (!/^[\x20-\x7e]+$/.test(s)) return null; // 只支援英數和一般符號
+      return [104, ...[...s].map(c => c.charCodeAt(0) - 32)];
+    }
+
+    // 回傳每一條黑線／白線的寬度（以最細的線為 1 格），黑白交替、從黑線開始
+    function code128Modules(text) {
+      const vals = code128Values(text);
+      if (!vals) return null;
+      let sum = vals[0];
+      for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
+      vals.push(sum % 103, 106);
+      return vals.map(v => CODE128_PATTERNS[v]).join('').split('').map(Number);
+    }
+
+    const XP_DOT_MM = 25.4 / 203; // XP-365B 是 203 dpi：一個印點約 0.125mm
+
+    function xpBarcodeHeight(o) {
+      return Math.max(4, Math.min(14, Math.round(o.h * 0.28 * 2) / 2));
+    }
+
+    function xpBarcodeSvg(text, maxWidthMm, heightMm) {
+      const mods = code128Modules(text);
+      if (!mods) return '';
+      const quiet = 10; // 左右各留 10 格空白，掃描槍才讀得到
+      const total = mods.reduce((a, b) => a + b, 0) + quiet * 2;
+      // 每一格用整數個印點，印出來線條粗細才一致（至少 2 點、最多 4 點）
+      const dots = Math.min(4, Math.floor(maxWidthMm / XP_DOT_MM / total));
+      const unit = dots >= 2 ? dots * XP_DOT_MM : maxWidthMm / total;
+      let x = quiet;
+      let bars = '';
+      mods.forEach((w, i) => {
+        if (i % 2 === 0) bars += `<rect x="${x}" y="0" width="${w}" height="1"/>`;
+        x += w;
+      });
+      return `<svg class="xpl-bc" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="width:${(total * unit).toFixed(3)}mm;height:${heightMm}mm" aria-label="條碼 ${escapeHtml(text)}">${bars}</svg>`;
+    }
+
+    // ---------- 一張標籤的版面（單位都是 mm，預覽和列印用同一份） ----------
+    function xpLabelCss(o) {
+      const small = o.h < 25;
+      return `
+.xpl{width:${o.w}mm;height:${(o.h - 0.2).toFixed(1)}mm;overflow:hidden;box-sizing:border-box;color:#000;background:#fff;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;}
+.xpl-in{position:relative;left:${o.dx}mm;top:${o.dy}mm;width:100%;height:100%;box-sizing:border-box;padding:${small ? 0.8 : 1.2}mm 1.5mm;display:flex;flex-direction:column;}
+.xpl-name{font-weight:700;font-size:${small ? 2.4 : 2.9}mm;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${small ? 1 : 2};overflow:hidden;word-break:break-all;}
+.xpl-var{font-size:${small ? 2 : 2.4}mm;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.xpl-fill{flex:1;min-height:0;}
+.xpl-price{font-weight:800;font-size:${small ? 3.2 : 4.2}mm;line-height:1.1;text-align:right;white-space:nowrap;}
+.xpl-price small{font-size:.6em;font-weight:700;margin-right:.3mm;}
+.xpl-bc{display:block;flex-shrink:0;margin:.4mm auto 0;fill:#000;}
+.xpl-digits{font-size:${small ? 1.9 : 2.3}mm;line-height:1.15;text-align:center;letter-spacing:.3mm;white-space:nowrap;}
+`;
+    }
+
+    function xpLabelHtml(p, o) {
+      const code = String(p.barcode || '');
+      const parts = [];
+      if (o.name) parts.push(`<div class="xpl-name">${escapeHtml(p.name || '')}</div>`);
+      if (o.variant && p.variant_name) parts.push(`<div class="xpl-var">${escapeHtml(p.variant_name)}</div>`);
+      parts.push('<div class="xpl-fill"></div>');
+      if (o.price) parts.push(`<div class="xpl-price"><small>NT$</small>${formatNum(p.price)}</div>`);
+      if (o.barcode && code) parts.push(xpBarcodeSvg(code, o.w - 3, xpBarcodeHeight(o)));
+      if (o.digits && code) parts.push(`<div class="xpl-digits">${escapeHtml(code)}</div>`);
+      return `<div class="xpl"><div class="xpl-in">${parts.join('')}</div></div>`;
+    }
+
+    // 標籤版面的樣式放進畫面（預覽用；跟著尺寸設定更新）
+    function updateXpLabelStyle() {
+      let st = document.getElementById('xpl-style');
+      if (!st) {
+        st = document.createElement('style');
+        st.id = 'xpl-style';
+        document.head.appendChild(st);
+      }
+      st.textContent = xpLabelCss(xpLabelOpts);
+    }
+
+    function renderXpLabelPreview() {
+      updateXpLabelStyle();
+      const el = document.getElementById('xp-label-preview');
+      if (!el) return;
+      const sample = labelQueue[0]?.product || { name: '範例商品 自動鉛筆 0.5mm', variant_name: '黑色', price: 120, barcode: '123456' };
+      el.innerHTML = xpLabelHtml(sample, xpLabelOpts);
+    }
+
+    // 整份列印文件：一張標籤一頁，紙張大小跟標籤一樣、沒有邊界
+    function buildXpLabelDocument(items, o) {
+      const pages = [];
+      for (const it of items) {
+        for (let i = 0; i < it.qty; i++) pages.push(xpLabelHtml(it.product, o));
+      }
+      return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>條碼標籤</title><style>
+@page{size:${o.w}mm ${o.h}mm;margin:0;}
+html,body{margin:0;padding:0;background:#fff;}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.xpl{break-after:page;page-break-after:always;}
+.xpl:last-child{break-after:auto;page-break-after:auto;}
+${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
+    }
+
+    function printXpLabels() {
+      const total = labelQueue.reduce((s, x) => s + x.qty, 0);
+      if (!total) {
+        showToast('待印清單是空的', 'warn');
+        return;
+      }
+      if (bridgeEnabled) {
+        openConfirmModal(
+          '這台開著收據橋接',
+          '橋接用的 Chrome 會不跳視窗、直接印到收據機，標籤可能會印在收據紙上。建議改用筆電上的 Microsoft Edge 打開 POS 來印標籤。確定還是要從這裡印嗎？',
+          () => doPrintXpLabels(),
+          '還是要印',
+          'bg-terracotta hover:bg-terracotta-dark'
+        );
+        return;
+      }
+      doPrintXpLabels();
+    }
+
+    function doPrintXpLabels() {
+      const total = labelQueue.reduce((s, x) => s + x.qty, 0);
+      if (!total) return;
+      document.getElementById('xp-label-print-frame')?.remove();
+      const frame = document.createElement('iframe');
+      frame.id = 'xp-label-print-frame';
+      frame.title = '條碼標籤列印';
+      frame.setAttribute('aria-hidden', 'true');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument;
+      doc.open();
+      doc.write(buildXpLabelDocument(labelQueue, xpLabelOpts));
+      doc.close();
+      const go = () => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (err) {
+          console.error(err);
+          showToast('打不開列印視窗：' + (err.message || err), 'error');
+        }
+      };
+      // 等中文字型準備好再叫出列印視窗（最多等 0.8 秒）
+      const fontsReady = doc.fonts?.ready || Promise.resolve();
+      Promise.race([fontsReady, new Promise(r => setTimeout(r, 800))]).then(() => setTimeout(go, 50));
+      showToast(`已打開列印視窗：${total} 張標籤，印表機請選 XP-365B`);
+    }
+
+    // ---------- 待印清單存在這台（重新整理不會不見） ----------
+    function labelQueueKey() { return isDemoMode ? 'll_demo_label_queue' : 'll_label_queue'; } // 展示模式不要蓋掉正式的清單
+
+    function saveLabelQueue() {
+      if (!labelQueueRestored) return;
+      safeSetLocal(labelQueueKey(), JSON.stringify(labelQueue.map(x => ({ id: String(x.product.id), qty: x.qty }))));
+    }
+
+    function restoreLabelQueue() {
+      if (!labelQueueRestored) {
+        labelQueueRestored = true;
+        if (!labelQueue.length) {
+          for (const x of safeParseJsonArray(safeGetLocal(labelQueueKey(), '[]'))) {
+            const p = productIdMap.get(String(x?.id));
+            const qty = Math.floor(Number(x?.qty));
+            if (p && qty > 0) labelQueue.push({ product: p, qty: Math.min(qty, 999) });
+          }
+        }
+      }
+      // 商品重新載入後改用最新的品名、價格
+      labelQueue = labelQueue.map(x => ({ ...x, product: productIdMap.get(String(x.product.id)) || x.product }));
     }
 
     // =========================================================================
@@ -7833,6 +8212,7 @@
     window.addEventListener('DOMContentLoaded', async () => {
       initStoreLogos();
       cleanupLegacyLocalKeys();
+      renderLabelPrinterUI();
 
       if (DEMO_MODE_REQUESTED) {
         isDemoMode = true;
@@ -7961,6 +8341,11 @@
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.40', items: [
+        '條碼標籤可以選標籤機：「Brother QL-800」（照舊匯出 CSV）或「Xprinter XP-365B」（直接從 POS 列印）。到「設定 → 條碼標籤」選，每台裝置各自記住，隨時可以切換。',
+        '選 XP-365B 時可以選標籤紙尺寸（30×20、40×30、50×30、60×40 或自訂）、要印哪些內容（品名、款式、價格、條碼），還有預覽。',
+        '條碼標籤的待印清單會存在這台裝置，重新整理頁面也不會不見。',
+      ]},
       { v: '1.39', items: [
         '「連線狀態」視窗會列出已離線的裝置和「上次上線」時間（例如：今天 14:32、昨天 18:05），可以看筆電有沒有一直開著。',
       ]},

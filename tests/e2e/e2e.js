@@ -1100,6 +1100,48 @@ async function scan(page, code) {
     await page.click('#label-search-results button:has-text("加入")');
     await page.waitForTimeout(200);
     check((await page.locator('#ps-label-sub').textContent()).includes('待印 1 張'), '條碼標籤卡片顯示待印張數');
+    // v1.40：標籤機切換（Brother 匯出 CSV／Xprinter XP-365B 直接列印）
+    check((await page.textContent('#label-action-btn')).includes('匯出 P-touch CSV') && !(await visible(page, '#xp-label-settings')) && (await page.locator('#ps-label-sub').textContent()).includes('Brother'), '條碼標籤預設用 Brother（匯出 P-touch CSV）');
+    await page.click('[data-label-printer="xprinter"]');
+    await page.waitForTimeout(200);
+    check(await visible(page, '#xp-label-settings') && (await page.textContent('#label-action-btn')).includes('列印標籤') && (await page.evaluate(() => localStorage.getItem('ll_label_printer'))) === 'xprinter' && (await page.locator('#ps-label-sub').textContent()).includes('XP-365B'), '切到 Xprinter XP-365B → 顯示標籤設定、按鈕變「列印標籤」、這台記住');
+    check((await page.locator('#xp-label-preview .xpl svg rect').count()) > 10 && (await page.textContent('#xp-label-preview')).includes('鉛筆') && (await page.textContent('#xp-label-preview')).includes('NT$'), 'XP-365B 預覽顯示待印清單第一張（品名、價格、條碼）');
+    const c128 = await page.evaluate(() => {
+      const m = code128Modules('123456');
+      const patsOk = CODE128_PATTERNS.length === 107 && CODE128_PATTERNS.every((p, i) => p.split('').reduce((a, c) => a + Number(c), 0) === (i === 106 ? 13 : 11));
+      return { width: m.reduce((a, b) => a + b, 0), patsOk, vals: code128Values('123456').join(','), odd: code128Values('12345').join(','), bad: code128Values('鉛筆') };
+    });
+    check(c128.patsOk && c128.width === 68 && c128.vals === '105,12,34,56' && c128.odd === '105,12,34,100,21' && c128.bad === null, 'Code 128 條碼：6 位數用數字壓縮（68 格寬）、單數位最後一位改英數模式、中文不產生條碼');
+    await page.click('[data-xp-size="50x30"]');
+    await page.click('[data-xp-field="price"]');
+    await page.waitForTimeout(150);
+    check(!(await page.textContent('#xp-label-preview')).includes('NT$') && (await page.getAttribute('[data-xp-field="price"]', 'aria-pressed')) === 'false', '關掉「價格」→ 預覽就不印價格');
+    await page.click('[data-xp-field="price"]');
+    await page.fill('#label-search', '鉛筆');
+    await page.click('#label-search-results button:has-text("加入")');
+    await page.waitForTimeout(150);
+    const xpDoc = await page.evaluate(() => buildXpLabelDocument(labelQueue, xpLabelOpts));
+    check(xpDoc.includes('@page{size:50mm 30mm;margin:0;}') && (xpDoc.match(/class="xpl"/g) || []).length === 2 && xpDoc.includes('NT$'), '選 50×30 → 列印文件每張標籤一頁、紙張 50×30mm、2 張');
+    await page.click('#label-action-btn');
+    await page.waitForTimeout(1200);
+    const frameLabels = await page.evaluate(() => document.getElementById('xp-label-print-frame')?.contentDocument?.querySelectorAll('.xpl').length || 0);
+    check(frameLabels === 2 && (await toast(page)).includes('XP-365B'), '按「列印標籤」→ 打開列印視窗，裡面 2 張標籤');
+    await page.evaluate(() => { bridgeEnabled = true; renderLabelPrinterUI(); });
+    check(await visible(page, '#xp-bridge-warn'), '這台開著收據橋接 → 提醒改用 Edge 印標籤');
+    await page.click('#label-action-btn');
+    await page.waitForTimeout(200);
+    check(await visible(page, '#confirm-modal') && (await page.textContent('#confirm-modal-msg')).includes('Edge'), '開著橋接按「列印標籤」→ 先跳出確認（避免印到收據機）');
+    await page.click('#confirm-modal button:has-text("取消")');
+    await page.evaluate(() => { bridgeEnabled = false; });
+    await page.reload();
+    await page.waitForTimeout(2500);
+    if (await visible(page, '#whats-new-modal')) await page.click('#whats-new-ok');
+    await page.evaluate(() => { switchTab('print'); setPrintSubtab('labels'); });
+    await page.waitForTimeout(200);
+    check((await page.textContent('#label-queue-count')) === '2' && (await page.textContent('#label-action-btn')).includes('列印標籤') && (await page.getAttribute('[data-xp-size="50x30"]', 'class')).includes('is-active'), '重新整理後：待印清單、標籤機、標籤尺寸都還在');
+    await page.click('[data-label-printer="brother"]');
+    await page.waitForTimeout(150);
+    check((await page.textContent('#label-action-btn')).includes('匯出 P-touch CSV') && !(await visible(page, '#xp-label-settings')), '切回 Brother → 回到匯出 P-touch CSV');
     // 使用者選單
     await page.click('#staff-badge');
     check(await visible(page, '#pin-config-btn') && await visible(page, '#pin-lock-btn'), '點右上角名字 → 打開「變更密碼／登出」');
