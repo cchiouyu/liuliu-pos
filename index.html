@@ -275,7 +275,7 @@
 
   <!-- 畫面樣式：事先做好的檔案（css/build.sh 產生），不用在瀏覽器裡現場計算。
        ?v= 跟著版本號走，改版時裝置才會拿到新的樣式檔。 -->
-  <link rel="stylesheet" href="css/app.css?v=1.41">
+  <link rel="stylesheet" href="css/app.css?v=1.42">
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -410,7 +410,7 @@
       <img alt="陸遛ㄦ文具所店徽" data-store-logo="1"
         class="h-[42px] lg:h-[48px] xl:h-[58px] w-auto object-contain bg-transparent shrink-0" />
       <span class="font-bold text-base sm:text-lg tracking-tight whitespace-nowrap">陸遛ㄦ文具所</span>
-      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.41</span>
+      <span id="app-version-label" onclick="showWhatsNew(true)" title="點一下看各版本更新內容" class="hidden lg:inline-block cursor-pointer bg-terracotta/15 text-terracotta text-xs font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">POS v1.42</span>
     </div>
 
     <nav id="main-nav" class="order-3 w-full lg:order-2 lg:w-auto">
@@ -812,7 +812,7 @@
           <div class="set-card">
             <h4><svg class="ico ico-sm"><use href="#i-refresh"/></svg>官網商品同步（EasyStore）</h4>
             <div class="set-row">
-              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-detail" class="hidden font-bold" style="color:#3d352e"></p><p id="set-sync-next">每 30 分鐘自動同步一次（每小時 7 分、37 分）</p></div>
+              <div class="min-w-0"><b id="set-sync-last">上次同步：讀取中…</b><p id="set-sync-detail" class="hidden font-bold" style="color:#3d352e"></p><p id="set-sync-next">官網商品會自動同步</p></div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" onclick="openSyncModal()" class="ll-btn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>與官網同步</button>
@@ -1701,7 +1701,7 @@
       </svg>`
     )}`;
 
-    // 內建彩色店徽 SVG（去背透明、無圓框、無文字，當 ./store-logo.png 尚未放入時的預覽備援）
+    // 內建彩色店徽 SVG（去背透明、無圓框、無文字，店徽圖檔都讀不到時的最後備援）
     const FALLBACK_STORE_LOGO_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 52 162 104">
         <path d="M66 116 L66 138 C66 149 134 149 134 138 L134 116 Z" fill="#d9c3ae" stroke="#766e68" stroke-width="2.6" stroke-linejoin="round"/>
@@ -1753,15 +1753,6 @@
     }
     function safeRemoveLocal(key) {
       try { localStorage.removeItem(key); } catch (e) {}
-    }
-    function safeGetSession(key, fallback = '') {
-      try {
-        const v = sessionStorage.getItem(key);
-        return v === null ? fallback : v;
-      } catch (e) { return fallback; }
-    }
-    function safeSetSession(key, val) {
-      try { sessionStorage.setItem(key, val); } catch (e) {}
     }
     function safeRemoveSession(key) {
       try { sessionStorage.removeItem(key); } catch (e) {}
@@ -1842,9 +1833,9 @@
     // =========================================================================
     function initStoreLogos() {
       document.querySelectorAll('img[data-store-logo="1"]').forEach(img => {
-        // v1.30 先用縮小版（約 17KB）；萬一讀不到再用原圖，最後才用內建圖
+        // v1.30 先用縮小版（約 17KB）；萬一讀不到再用方形小圖，最後才用內建圖
         img.onerror = () => {
-          if (img.src.indexOf('store-logo-wide') >= 0) { img.src = './store-logo.png'; return; }
+          if (img.src.indexOf('store-logo-wide') >= 0) { img.src = './store-logo-480.png'; return; }
           img.onerror = null;
           img.src = FALLBACK_STORE_LOGO_SVG;
         };
@@ -1855,7 +1846,7 @@
     // 清除舊版本留在 iPad 上的本機資料（舊密碼雜湊、自填金鑰、本機暫存促銷等）
     function cleanupLegacyLocalKeys() {
       ['ll_access_pwd_hash', 'll_device_unlocked', 'll_device_unlock_sig', 'll_custom_anon_key',
-        'll_local_promotions', 'll_demo_promotions'].forEach(safeRemoveLocal);
+        'll_local_promotions', 'll_demo_promotions', 'll_last_sync_at'].forEach(safeRemoveLocal);
       ['ll_pos_unlocked', 'll_session_unlock_sig'].forEach(safeRemoveSession);
     }
 
@@ -2060,14 +2051,19 @@
         </div>`).join('') + offlineHtml;
     }
 
+    // 官網自動同步的時間，要跟資料庫排程 easystore-pull 一致（時間以 UTC 計）。
+    // POS 暫停營業期間：每 6 小時（台灣 02:07、08:07、14:07、20:07）。
+    // 重新開張改回每 30 分鐘：{ minutes: [7, 37], hourStep: 1, every: '30 分鐘' }（資料庫排程也要一起改）
+    const AUTO_SYNC = { minutes: [7], hourStep: 6, every: '6 小時' };
+
     function nextAutoSyncTime(from = new Date()) {
-      const d = new Date(from);
-      d.setSeconds(0, 0);
-      const m = d.getMinutes();
-      if (m < 7) d.setMinutes(7);
-      else if (m < 37) d.setMinutes(37);
-      else { d.setHours(d.getHours() + 1); d.setMinutes(7); }
-      return d;
+      const start = new Date(from);
+      start.setSeconds(0, 0);
+      for (let i = 1; i <= 48 * 60; i++) {
+        const c = new Date(start.getTime() + i * 60000);
+        if (AUTO_SYNC.minutes.includes(c.getUTCMinutes()) && c.getUTCHours() % AUTO_SYNC.hourStep === 0) return c;
+      }
+      return start;
     }
 
     function hhmm(d) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
@@ -2125,7 +2121,7 @@
       updateCheckoutSoundSwitch();
       updateAddCartSoundSwitch();
       updateScanCartSoundSwitch();
-      document.getElementById('set-sync-next').textContent = `每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
+      document.getElementById('set-sync-next').textContent = `每 ${AUTO_SYNC.every}自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}`;
       const info = await fetchSyncInfo();
       const d = describeSyncInfo(info);
       const lastEl = document.getElementById('set-sync-last');
@@ -2469,22 +2465,10 @@
       updateHeldOrdersBadge();
       renderReceiptPreview();
       bindPosScanInput();
-      setupCategoryWheelScroll();
       setupGlobalKeyboardListener();
       setupNumpadInputs();
       updateChangeDisplay();
       setupConnectionAndLoad();
-    }
-
-    function setupCategoryWheelScroll() {
-      const pills = document.getElementById('prod-category-pills');
-      if (!pills) return;
-      pills.addEventListener('wheel', (e) => {
-        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-          pills.scrollLeft += e.deltaY;
-          e.preventDefault();
-        }
-      }, { passive: false });
     }
 
     function switchTab(tab) {
@@ -4255,12 +4239,6 @@
       document.getElementById('auto-print-label').classList.toggle('off', !on);
     }
 
-    function clearCashReceived() {
-      const inp = document.getElementById('cash-received');
-      if (inp) inp.value = '';
-      updateChangeDisplay();
-    }
-
     function openCashNumpad() {
       const cur = (document.getElementById('cash-received').value || '').replace(/[^\d]/g, '');
       cashNumpadBuffer = cur === '0' ? '' : cur;
@@ -5460,7 +5438,7 @@
         const price = Number(p.price) || 0;
         costBox.innerHTML = cost != null
           ? `進價（成本價）<b class="text-ink">NT$ ${formatNum(cost)}</b>${price > 0 ? `・一件賺 NT$ ${formatNum(Math.round((price - cost) * 100) / 100)}（毛利率 ${Math.round((price - cost) / price * 100)}%）` : ''}`
-          : `進價（成本價）<b class="text-ink">還沒填</b>・到官網這個商品的「成本價」填上，約 30 分鐘內會同步過來，報表就能算毛利。`;
+          : `進價（成本價）<b class="text-ink">還沒填</b>・到官網這個商品的「成本價」填上，約 ${AUTO_SYNC.every}內會同步過來，報表就能算毛利。`;
       }
       const stockBox = document.getElementById('pm-stock-actions');
       stockBox.classList.toggle('hidden', !p);
@@ -5869,7 +5847,7 @@
         </div>` : '';
       if (r.knownRev <= 0) {
         cov.textContent = `${label}賣的商品都還沒填進價`;
-        body.innerHTML = `<div class="text-[13.5px] leading-relaxed">到官網商品的「成本價」填上進價，約 30 分鐘內會同步過來，這裡就會算出賺多少。不知道進價的商品空著就好，不會算錯，只是不算進去。</div>${missingHtml}`;
+        body.innerHTML = `<div class="text-[13.5px] leading-relaxed">到官網商品的「成本價」填上進價，約 ${AUTO_SYNC.every}內會同步過來，這裡就會算出賺多少。不知道進價的商品空著就好，不會算錯，只是不算進去。</div>${missingHtml}`;
         return;
       }
       cov.textContent = `${label}：已算到 ${Math.round(r.coverage * 100)}% 的營業額`;
@@ -7614,7 +7592,7 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
           const d = describeSyncInfo(info);
           lastTimeEl.innerHTML = `<div class="font-bold ${d.ok === false ? 'text-red-700' : 'text-ink'}">${escapeHtml(info?.running ? '官網同步進行中…' : d.title)}</div>`
             + (d.detail ? `<div>${escapeHtml(d.detail)}</div>` : '')
-            + `<div>每 30 分鐘自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}</div>`;
+            + `<div>每 ${AUTO_SYNC.every}自動同步一次，下一次約 ${hhmm(nextAutoSyncTime())}</div>`;
         });
       }
 
@@ -7755,7 +7733,6 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
           showToast(`試跑預覽完成：預計新增 ${inserts} 款、更新 ${updates} 款`);
         } else {
           const nowIso = new Date().toISOString();
-          safeSetLocal('ll_last_sync_at', nowIso);
           document.getElementById('sync-last-time').textContent = `上次正式同步時間：${formatDateTime(nowIso)}（新增 ${inserts} 種商品、更新 ${updates} 種商品）`;
           await loadAllProducts(false);
 
@@ -8359,6 +8336,10 @@ ${xpLabelCss(o)}</style></head><body>${pages.join('')}</body></html>`;
     // ==================== 更新內容 ====================
     // 每次升版本號都要在最上面加一筆（白話說明店員看得到的改變）。
     const APP_CHANGELOG = [
+      { v: '1.42', items: [
+        'POS 暫停營業期間，官網商品改成每 6 小時自動同步一次（台灣時間 02:07、08:07、14:07、20:07）。設定頁和同步視窗會顯示下一次是幾點。重新開張時會改回每 30 分鐘。',
+        '整理程式、拿掉用不到的檔案，畫面和操作都沒有改變。',
+      ] },
       { v: '1.41', items: [
         '刪除掛單前會先問一次，避免誤點把客人寄放的購物車刪掉。',
         '盤點、進貨、單品改價的數字鍵盤：什麼都沒輸入就按「確定」，不會再被當成 0（以前盤點會把庫存變成 0、改價會變成免費），會提醒先輸入數字。要設成 0 請直接按 0。',

@@ -75,7 +75,8 @@ from public.staff s join auth.users u on u.id = s.user_id;
     review 推送中斷不確定是否已扣（不會自動重送，需人工核對網店庫存）。
   - **網店 → 店內**：品名、價格等以官網為準；網店庫存變動以「差額」在資料庫內套用並留紀錄（`easystore_sync`），
     不會蓋掉同時發生的店內結帳。手動同步按鈕會先推送再拉取。
-    另有排程 `easystore-pull` 每小時 07、37 分自動完整同步一次（先推送再拉取，與推送共用執行鎖）。
+    另有排程 `easystore-pull` 自動完整同步（先推送再拉取，與推送共用執行鎖）：營業時每小時 07、37 分；POS 暫停營業期間（2026-12-24 起）改成每 6 小時，見 `migrations/20261224000014_cron_housekeeping.sql`。
+    排程 `cron-history-cleanup` 每天清掉 7 天前的排程執行紀錄，避免資料庫一直變大。
   - 已對應 EasyStore 的商品，POS 不能改品名／價格／SKU／分類／上架狀態（資料庫觸發器擋下），只能改條碼與進貨／盤點。
   - 檢查待送狀況：`select status, count(*) from easystore_outbox group by 1;`
   - 排程：`select * from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'easystore-push') order by start_time desc limit 5;`（自動拉取把 `easystore-push` 換成 `easystore-pull`）

@@ -390,7 +390,7 @@ html{scroll-padding-top:84px}
 <section class="band alt" id="products">
  <div class="wrap">
   <div class="head"><h2>商品庫：找商品、新增、進貨、盤點</h2><span class="who-tag boss">店長為主</span></div>
-  <p class="lead">官網的商品每 30 分鐘自動同步過來，<b>大部分商品不用在這裡新增</b>。結帳、退貨、進貨、盤點造成的庫存變動，大約 1 分鐘內會同步到官網，兩邊是同一份庫存。</p>
+  <p class="lead">官網的商品會定時自動同步過來（下一次是幾點，看「設定」頁），<b>大部分商品不用在這裡新增</b>。結帳、退貨、進貨、盤點造成的庫存變動，大約 1 分鐘內會同步到官網，兩邊是同一份庫存。</p>
 
   <div class="pair">
    <figure><img src="img/products.jpg" alt="商品庫畫面：搜尋框、左側篩選、排序、新增商品按鈕"></figure>
@@ -415,7 +415,7 @@ html{scroll-padding-top:84px}
   <div class="tw"><table>
    <thead><tr><th>項目</th><th>官網同步來的商品</th><th>店內自己新增的</th></tr></thead>
    <tbody>
-    <tr><td>品名、售價、分類、上下架</td><td>到官網後台改，30 分鐘內同步過來</td><td>在這裡直接改</td></tr>
+    <tr><td>品名、售價、分類、上下架</td><td>到官網後台改，下一次自動同步時過來</td><td>在這裡直接改</td></tr>
     <tr><td>本店條碼、原廠條碼</td><td>在這裡改</td><td>在這裡改</td></tr>
     <tr><td>庫存</td><td>用「進貨」「盤點」，會同步到官網</td><td>用「進貨」「盤點」</td></tr>
     <tr><td>進價（成本價）</td><td>到官網填「成本價」</td><td>目前不能填</td></tr>
@@ -509,7 +509,7 @@ html{scroll-padding-top:84px}
   <ul class="check">
    <li><span>用官網每個商品填的「<b>成本價</b>」來算。<b>沒填成本價的商品不算進去</b>。可切換「這天」「這個月」。</span></li>
    <li><span>右上角「已算到 N% 的營業額」：N 越接近 100，數字越準。</span></li>
-   <li><span>下面列出賣得多、但還沒填進價的商品，照著到官網補上，大約半小時後算進來。</span></li>
+   <li><span>下面列出賣得多、但還沒填進價的商品，照著到官網補上，下一次自動同步後就會算進來。</span></li>
    <li><span>用的是商品<b>現在</b>的進價，所以之後補的，以前的單也會一起算。</span></li>
   </ul>
  </div>
@@ -530,7 +530,7 @@ html{scroll-padding-top:84px}
      <div><b>點選加入購物車</b><span>打開：點卡片就加入。關掉（防誤觸）：只能用條碼槍。</span></div>
      <div><b>結帳後自動印收據（預設）</b><span>這台打開時「印收據」預設開或關。</span></div>
      <div><b>提示音</b><span>手動加入、條碼槍掃描、結帳完成各自可開關。結帳完成音點一下會試聽並選用，iPad 靜音時聽不到。</span></div>
-     <div><b>官網商品同步</b><span>顯示上次同步時間。每 30 分鐘自動同步（每小時 7 分、37 分），平常不用按。</span></div>
+     <div><b>官網商品同步</b><span>顯示上次同步時間和下一次大約幾點。會定時自動同步，平常不用按。</span></div>
      <div><b>這台裝置</b><span>看更新內容、連線狀態、在線裝置，和「重新整理頁面」。</span></div>
     </div>
    </div>
@@ -617,7 +617,7 @@ html{scroll-padding-top:84px}
    <div>
     <h3 id="boss-1">進價（成本價）</h3>
     <ul class="check">
-     <li><span>在官網每個商品、每個款式的「<b>成本價</b>」欄位填進價，大約半小時內同步到 POS，報表就能算毛利。</span></li>
+     <li><span>在官網每個商品、每個款式的「<b>成本價</b>」欄位填進價，下一次自動同步後就會到 POS，報表就能算毛利。</span></li>
      <li><span>不知道或忘記的就空著，系統不會把它當成 0 元。</span></li>
      <li><span>注意打錯的數字：例如「墨瓶集 描圖紙 便箋組」目前進價 1 元、售價 180 元，看起來像打錯，會讓毛利偏高。</span></li>
     </ul>
