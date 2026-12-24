@@ -242,6 +242,17 @@ async function scan(page, code) {
     check((await page.evaluate(() => payMethod)) === '' && !(await visible(page, '#cash-panel')) && (await page.locator('.pay-btn.is-active').count()) === 0, '結完一單 → 付款方式回到沒選');
     await page.evaluate(() => { switchTab('print'); setPrintSubtab('general'); });
     check((await page.locator('#checkout-sound-chips [data-snd]').count()) === 12, '設定頁有 12 種提示音選項（含關閉、新增 5 種音檔）');
+    // v1.42：暫停營業期間官網每 6 小時同步（UTC 0/6/12/18 點 07 分）；設定頁顯示的下一次時間要對得上
+    {
+      await page.waitForFunction(() => /下一次約/.test(document.getElementById('set-sync-next').textContent), null, { timeout: 3000 }).catch(() => {});
+      const r = await page.evaluate(() => {
+        const n = nextAutoSyncTime(new Date());
+        return { text: document.getElementById('set-sync-next').textContent, ok: n.getUTCMinutes() === 7 && n.getUTCHours() % 6 === 0 && n - Date.now() > 0 && n - Date.now() <= 6 * 3600000 };
+      });
+      check(r.ok && /^每 6 小時自動同步一次，下一次約 \d\d:07$/.test(r.text), '設定頁：官網每 6 小時自動同步，下一次時間正確（' + r.text + '）');
+      const fb = await page.evaluate(async () => (await fetch('store-logo-480.png')).status);
+      check(fb === 200, '備用店徽（方形小圖）讀得到');
+    }
     await page.click('#checkout-sound-chips [data-snd="meow"]');
     check((await page.evaluate(() => checkoutSoundId())) === 'meow' && (await page.getAttribute('#checkout-sound-chips [data-snd="meow"]', 'class')).includes('is-active'), '選「喵喵」→ 記住並標示選取');
     await page.click('#checkout-sound-chips [data-snd="off"]');
